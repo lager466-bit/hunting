@@ -59,7 +59,7 @@ h1,h2,h3{margin:0;line-height:1.1}
 #wSub{display:block;font-size:12px;color:var(--mute);white-space:nowrap}
 .up{color:var(--up)}.dn{color:var(--dn)}.mx{color:var(--mx)}.wd{color:#eee}
 #navBar,#measBar{position:fixed;left:10px;right:10px;z-index:4;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px}
-#navBar{top:calc(var(--st) + 84px);right:78px;background:rgba(18,26,19,.95);border:1px solid var(--acc)}
+#navBar{position:static;align-self:stretch;background:rgba(18,26,19,.95);border:1px solid var(--acc)}
 #navArrow{width:40px;height:40px;flex:none;color:var(--acc)}
 #navName{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #navTxt{display:block;font-size:13px;color:var(--mute)}
@@ -75,8 +75,15 @@ h1,h2,h3{margin:0;line-height:1.1}
   <div style="display:flex;gap:6px;flex-wrap:wrap">
     <button id="gpsChip" class="chip"><i class="dot"></i>GPS off</button>
     <button id="recChip" class="chip" hidden></button>
+    <button id="cmpChip" class="chip" hidden>Tap to turn on the compass</button>
   </div>
+  <button id="solChip" class="chip" hidden></button>
   <button id="crossInfo" class="chip" title="Tap to change coordinate format"><span id="crossTxt">—</span></button>
+  <div id="navBar" hidden>
+    <svg id="navArrow" viewBox="-20 -20 40 40"><path d="M0-17L11 14L0 7L-11 14Z" fill="currentColor" stroke="#000" stroke-width="1"/></svg>
+    <span style="flex:1;min-width:0"><span id="navName">—</span><span id="navTxt">—</span></span>
+    <button id="navX" class="chip" aria-label="Stop navigating">End</button>
+  </div>
 </div>
 
 <div id="rightCol">
@@ -94,11 +101,6 @@ h1,h2,h3{margin:0;line-height:1.1}
   <span><span id="wTxt">Wind —</span><span id="wSub">no forecast yet</span></span>
 </button>
 
-<div id="navBar" hidden>
-  <svg id="navArrow" viewBox="-20 -20 40 40"><path d="M0-17L11 14L0 7L-11 14Z" fill="currentColor" stroke="#000" stroke-width="1"/></svg>
-  <span style="flex:1;min-width:0"><span id="navName">—</span><span id="navTxt">—</span></span>
-  <button id="navX" class="chip" aria-label="Stop navigating">End</button>
-</div>
 
 <div id="measBar" class="glass" hidden>
   <span id="measTxt">Tap the map to add points</span>
@@ -171,8 +173,36 @@ p{margin:8px 0}
 .lg{margin:8px 0}.lg b{display:block;margin-bottom:4px}
 .lg div{display:flex;align-items:center;gap:8px;margin:2px 0}.lg img{width:20px;height:20px;flex:none}
 details summary{cursor:pointer;padding:10px 0;color:var(--mute);font-size:14px}
-#tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabH) + var(--sb));padding-bottom:var(--sb);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#090d0a;border-top:1px solid var(--ln);z-index:6}
-#tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--mute)}
+#tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabH) + var(--sb));padding-bottom:var(--sb);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#090d0a;border-top:1px solid var(--ln);z-index:6}
+#tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--mute);letter-spacing:-.1px}
+#flow{position:absolute;left:0;top:0;pointer-events:none}
+#solChip{background:rgba(24,34,66,.92);color:#dfe8ff}
+#cmpChip{background:rgba(130,95,0,.94);color:#fff}
+.swatches{display:flex;flex-wrap:wrap;gap:9px;margin:8px 0;align-items:center}
+.swatches button{width:34px;height:34px;border-radius:50%;background:var(--c);border:3px solid #111a12;box-shadow:0 0 0 1px rgba(255,255,255,.3)}
+.swatches button.on{box-shadow:0 0 0 3px #fff}
+.swatches input[type=color]{width:38px;height:38px;padding:0;border:0;border-radius:50%;background:none}
+.solTop{display:flex;align-items:center;gap:14px;margin-bottom:4px}
+.stars{color:#ffcc00;font-size:19px;letter-spacing:1px;white-space:nowrap}.stars s{color:#4a5548;text-decoration:none}
+.tl{position:relative;height:44px;background:#0b100c;border:1px solid var(--ln);border-radius:10px;margin:10px 0 3px;overflow:hidden}
+.tl i{position:absolute;top:0;bottom:0}
+.tl .day{background:rgba(255,204,0,.14)}.tl .tw{background:rgba(255,204,0,.06)}
+.tl .maj{top:7px;bottom:7px;background:var(--acc);border-radius:4px}
+.tl .min{top:14px;bottom:14px;background:var(--dn);border-radius:4px}
+.tl .now{width:2px;background:#fff;box-shadow:0 0 0 1px #000}
+.tlx{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+.per{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln)}
+.per b{font-variant-numeric:tabular-nums}
+.tag{font-size:11px;font-weight:800;padding:3px 0;border-radius:6px;flex:none;width:56px;text-align:center}
+.tag.maj{background:var(--acc);color:#1a0b02}.tag.min{background:var(--dn);color:#021220}
+.prime{color:#ffcc00;font-size:12px;font-weight:700}
+.wk .item{cursor:pointer}
+#updBar{position:fixed;left:10px;right:10px;top:calc(var(--st) + 8px);z-index:45;display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:14px;background:#f2f4ee;color:#111;font-weight:650;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#updBar span{flex:1}
+#updBar .btn{min-height:36px;padding:6px 12px;color:#111;background:#dfe5da}
+#updBar .btn.pri{background:var(--acc)}
+select{-webkit-appearance:menulist;appearance:auto}
+.warn{color:#ffcc00}
 #tabs svg{width:24px;height:24px}
 #tabs button.on{color:var(--acc)}
 </style>
@@ -184,6 +214,7 @@ details summary{cursor:pointer;padding:10px 0;color:var(--mute);font-size:14px}
   <button data-tab="marks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Marks</button>
   <button data-tab="wind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/></svg>Wind</button>
   <button data-tab="therm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V5"/><path d="M4 9l4-4 4 4"/><path d="M16 4v15"/><path d="M12 15l4 4 4-4"/></svg>Thermals</button>
+  <button data-tab="sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Solunar</button>
   <button data-tab="layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers</button>
   <button data-tab="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
 </nav>
@@ -215,6 +246,7 @@ details summary{cursor:pointer;padding:10px 0;color:var(--mute);font-size:14px}
 <div id="modal" hidden><div class="card" id="mCard"></div></div>
 <div id="ask" hidden><div class="card" style="max-width:380px"><p id="askMsg" style="font-size:16px;margin:4px 0 14px"></p><div class="row"><button class="btn grow" id="askNo">Cancel</button><button class="btn red grow" id="askOk">OK</button></div></div></div>
 <div id="toast" role="status"></div>
+<div id="updBar" hidden><span>The app was updated.</span><button class="btn pri" id="updGo">Reload</button><button class="btn" id="updX">Later</button></div>
 
 <div id="start">
   <div class="in">
@@ -247,8 +279,17 @@ const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
 const empty = { type: 'FeatureCollection', features: [] };
 
 /* ---------- saved state ---------- */
-const DEF = { units: 'metric', coord: 'dd', base: 'sat', wb: null, wbOp: 1, labels: false, roads: false, hill: false, crown: false, wild: false, therm: true, tmode: 'drift', cone: true, coneFrom: 'me', cross: true, awake: true, decl: 'auto', declOff: 0, t3d: false, wxFrom: 'me' };
-const S = Object.assign({}, DEF, LS.get('suha.set', {}));
+const DEF = {
+  coord: 'dd', base: 'sat', wb: null, wbOp: 1, labels: false, roads: false, hill: false, crown: false, wild: false, prop: false,
+  tview: 'flow', fT: true, fW: true, fP: true, tmode: 'drift', cone: true, coneFrom: 'me', cross: true, awake: true, decl: 'auto', declOff: 0, t3d: false, wxFrom: 'me',
+  dUnit: 'auto-m', aUnit: 'm', sUnit: 'kmh', tUnit: 'c', trkColor: '#ff6b1a', solChip: true, autoGps: false
+};
+const S0 = LS.get('suha.set', {}) || {};
+const S = Object.assign({}, DEF, S0);
+// settings saved by the first version of the app
+if (!('dUnit' in S0) && S0.units === 'imperial') Object.assign(S, { dUnit: 'auto-yd', aUnit: 'ft', sUnit: 'mph', tUnit: 'f' });
+if (!('tview' in S0) && S0.therm === false) S.tview = 'off';
+delete S.units; delete S.therm;
 const saveS = () => LS.set('suha.set', S);
 let wpts = LS.get('suha.wpts', []);
 let tracks = LS.get('suha.trks', []);
@@ -271,10 +312,30 @@ function enu(a, b) {
   const M = WA * (1 - WE2) / (w * Math.sqrt(w)), N = WA / Math.sqrt(w);
   return [(((b[0] - a[0]) + 540) % 360 - 180) * rad * N * Math.cos(p), (b[1] - a[1]) * rad * M];
 }
-function dist(a, b) { const [x, y] = enu(a, b), d = Math.hypot(x, y); return d < 5e4 ? d : hav(a, b); }
+// Vincenty's inverse formula on the WGS84 ellipsoid: exact to well under a millimetre (used past 5 km)
+function vinc(a, b) {
+  const f = 1 / 298.257223563, bb = WA * (1 - f), L = (b[0] - a[0]) * rad;
+  const U1 = Math.atan((1 - f) * Math.tan(a[1] * rad)), U2 = Math.atan((1 - f) * Math.tan(b[1] * rad));
+  const sU1 = Math.sin(U1), cU1 = Math.cos(U1), sU2 = Math.sin(U2), cU2 = Math.cos(U2);
+  let lam = L, it = 0, sS, cS, sig, sA, c2A, c2m, lp;
+  do {
+    const sl = Math.sin(lam), cl = Math.cos(lam);
+    sS = Math.hypot(cU2 * sl, cU1 * sU2 - sU1 * cU2 * cl); if (sS === 0) return { d: 0, az: 0 };
+    cS = sU1 * sU2 + cU1 * cU2 * cl; sig = Math.atan2(sS, cS);
+    sA = cU1 * cU2 * sl / sS; c2A = 1 - sA * sA; c2m = c2A ? cS - 2 * sU1 * sU2 / c2A : 0;
+    const C = f / 16 * c2A * (4 + f * (4 - 3 * c2A));
+    lp = lam; lam = L + (1 - C) * f * sA * (sig + C * sS * (c2m + C * cS * (-1 + 2 * c2m * c2m)));
+  } while (Math.abs(lam - lp) > 1e-12 && ++it < 200);
+  if (it >= 200) return null;
+  const u2 = c2A * (WA * WA - bb * bb) / (bb * bb), A = 1 + u2 / 16384 * (4096 + u2 * (-768 + u2 * (320 - 175 * u2))), B = u2 / 1024 * (256 + u2 * (-128 + u2 * (74 - 47 * u2)));
+  const dS = B * sS * (c2m + B / 4 * (cS * (-1 + 2 * c2m * c2m) - B / 6 * c2m * (-3 + 4 * sS * sS) * (-3 + 4 * c2m * c2m)));
+  return { d: bb * A * (sig - dS), az: norm(Math.atan2(cU2 * Math.sin(lam), cU1 * sU2 - sU1 * cU2 * Math.cos(lam)) * deg) };
+}
+function dist(a, b) { const [x, y] = enu(a, b), d = Math.hypot(x, y); if (d < 5e3) return d; const v = vinc(a, b); return v ? v.d : hav(a, b); }
 function brg(a, b) {
   const [x, y] = enu(a, b);
-  if (Math.hypot(x, y) < 5e4) return norm(Math.atan2(x, y) * deg);
+  if (Math.hypot(x, y) < 5e3) return norm(Math.atan2(x, y) * deg);
+  const v = vinc(a, b); if (v) return v.az;
   const p1 = a[1] * rad, p2 = b[1] * rad, dl = (b[0] - a[0]) * rad;
   return norm(Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) * deg);
 }
@@ -302,18 +363,37 @@ const CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW'
 const card = d => CARD[Math.round(norm(d) / 22.5) % 16];
 
 /* ---------- formatting ---------- */
-const imp = () => S.units === 'imperial';
-const bad = v => v == null || Number.isNaN(+v);
-function fDist(m) { if (bad(m)) return '—'; if (imp()) { const yd = m * 1.09361; return yd < 1760 ? `${Math.round(yd)} yd` : `${(m / 1609.344).toFixed(m < 16093 ? 2 : 1)} mi`; } return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 2 : 1)} km`; }
-function fSpd(ms) { if (bad(ms)) return '—'; return imp() ? `${(ms * 2.23694).toFixed(ms < 4.5 ? 1 : 0)} mph` : `${(ms * 3.6).toFixed(ms < 2.8 ? 1 : 0)} km/h`; }
-function fAlt(m) { if (bad(m)) return '—'; return imp() ? `${Math.round(m * 3.28084)} ft` : `${Math.round(m)} m`; }
-function fTemp(c) { if (bad(c)) return '—'; return imp() ? `${Math.round(c * 9 / 5 + 32)}°F` : `${Math.round(c)}°C`; }
-const fArea = m2 => `${(m2 / 4046.856).toFixed(m2 < 40468 ? 2 : 1)} acres · ${(m2 / 1e4).toFixed(2)} ha`;
+const bad = v => v == null || v === '' || Number.isNaN(+v);
+const M2FT = 3.2808399, M2YD = 1.0936133, MI = 1609.344;
+const nf = (v, d = 0) => (+v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const DUNITS = [['auto-m', 'Metres, then km'], ['m', 'Metres'], ['km', 'Kilometres'], ['auto-yd', 'Yards, then miles'], ['yd', 'Yards'], ['auto-ft', 'Feet, then miles'], ['ft', 'Feet'], ['mi', 'Miles']];
+const impD = () => /yd|ft|mi/.test(S.dUnit);
+function fDist(m) {
+  if (bad(m)) return '—'; m = Math.abs(+m);
+  switch (S.dUnit) {
+    case 'm': return `${nf(Math.round(m))} m`;
+    case 'km': return `${nf(m / 1000, m < 1000 ? 3 : m < 10000 ? 2 : 1)} km`;
+    case 'yd': return `${nf(Math.round(m * M2YD))} yd`;
+    case 'ft': return `${nf(Math.round(m * M2FT))} ft`;
+    case 'mi': return `${nf(m / MI, m < MI ? 3 : m < 10 * MI ? 2 : 1)} mi`;
+    case 'auto-yd': return m * M2YD < 1760 ? `${Math.round(m * M2YD)} yd` : `${nf(m / MI, m < 10 * MI ? 2 : 1)} mi`;
+    case 'auto-ft': return m * M2FT < 1000 ? `${Math.round(m * M2FT)} ft` : `${nf(m / MI, m < 10 * MI ? 2 : 1)} mi`;
+    default: return m < 1000 ? `${Math.round(m)} m` : `${nf(m / 1000, m < 10000 ? 2 : 1)} km`;
+  }
+}
+// short distances (GPS accuracy, arrival radius): stays in the small unit that goes with the chosen distance unit
+function fAcc(m) { if (bad(m)) return '—'; return /yd/.test(S.dUnit) ? `${Math.round(m * M2YD)} yd` : impD() ? `${Math.round(m * M2FT)} ft` : `${Math.round(m)} m`; }
+const SPD = { kmh: [3.6, 'km/h'], mph: [2.2369363, 'mph'], ms: [1, 'm/s'], kn: [1.9438445, 'knots'] };
+const spdK = () => SPD[S.sUnit] || SPD.kmh;
+function fSpd(ms) { if (bad(ms)) return '—'; const v = ms * spdK()[0]; return `${v.toFixed(v < 10 ? 1 : 0)} ${spdK()[1]}`; }
+function fAlt(m) { if (bad(m)) return '—'; return S.aUnit === 'ft' ? `${nf(Math.round(m * M2FT))} ft` : `${nf(Math.round(m))} m`; }
+function fTemp(c) { if (bad(c)) return '—'; return S.tUnit === 'f' ? `${Math.round(c * 9 / 5 + 32)}°F` : `${Math.round(c)}°C`; }
+const fArea = m2 => `${nf(m2 / 4046.856, m2 < 40468 ? 2 : 1)} acres · ${nf(m2 / 1e4, 2)} ha`;
 const fTime = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const fDate = t => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
 function fDur(ms) { const s = Math.max(0, Math.round((ms || 0) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; }
-const windU = ms => bad(ms) ? '—' : Math.round(imp() ? ms * 2.23694 : ms * 3.6);
-const windUnit = () => imp() ? 'mph' : 'km/h';
+const windU = ms => { if (bad(ms)) return '—'; const v = ms * spdK()[0]; return S.sUnit === 'ms' ? v.toFixed(1) : Math.round(v); };
+const windUnit = () => spdK()[1];
 const ago = ms => ms < 36e5 ? `${Math.max(1, Math.round(ms / 6e4))} min ago` : `${Math.round(ms / 36e5)} h ago`;
 const localDay = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -436,29 +516,108 @@ function sunTimes(t, lat, lon) {
   sunCache.set(key, res);
   return res;
 }
+const n180 = d => { d = norm(d); return d > 180 ? d - 360 : d; };
+// Moon position: orbital elements plus the main perturbations (P. Schlyter). Checked against PyEphem:
+// moonrise/moonset within about 40 s, overhead/underfoot within about 30 s, illumination within 0.2%.
+function moonPos(t, lat, lon) {
+  const d = t / 864e5 + 2440587.5 - 2451543.5;
+  const N = norm(125.1228 - 0.0529538083 * d) * rad, i = 5.1454 * rad, w = norm(318.0634 + 0.1643573223 * d) * rad;
+  const a = 60.2666, e = 0.0549, M = norm(115.3654 + 13.0649929509 * d) * rad;
+  let E = M + e * Math.sin(M) * (1 + e * Math.cos(M));
+  for (let k = 0; k < 6; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const xv = a * (Math.cos(E) - e), yv = a * Math.sqrt(1 - e * e) * Math.sin(E), v = Math.atan2(yv, xv);
+  let r = Math.hypot(xv, yv);
+  const xh = r * (Math.cos(N) * Math.cos(v + w) - Math.sin(N) * Math.sin(v + w) * Math.cos(i));
+  const yh = r * (Math.sin(N) * Math.cos(v + w) + Math.cos(N) * Math.sin(v + w) * Math.cos(i));
+  const zh = r * Math.sin(v + w) * Math.sin(i);
+  let lo = Math.atan2(yh, xh) * deg, la = Math.atan2(zh, Math.hypot(xh, yh)) * deg;
+  const Ms = norm(356.047 + 0.9856002585 * d) * rad, ws = (282.9404 + 4.70935e-5 * d) * rad;
+  const Lm = M + w + N, D = Lm - (Ms + ws), F = Lm - N;
+  lo += -1.274 * Math.sin(M - 2 * D) + 0.658 * Math.sin(2 * D) - 0.186 * Math.sin(Ms) - 0.059 * Math.sin(2 * M - 2 * D) - 0.057 * Math.sin(M - 2 * D + Ms)
+    + 0.053 * Math.sin(M + 2 * D) + 0.046 * Math.sin(2 * D - Ms) + 0.041 * Math.sin(M - Ms) - 0.035 * Math.sin(D) - 0.031 * Math.sin(M + Ms)
+    - 0.015 * Math.sin(2 * F - 2 * D) + 0.011 * Math.sin(M - 4 * D);
+  la += -0.173 * Math.sin(F - 2 * D) - 0.055 * Math.sin(M - F - 2 * D) - 0.046 * Math.sin(M + F - 2 * D) + 0.033 * Math.sin(F + 2 * D) + 0.017 * Math.sin(2 * M + F);
+  r += -0.58 * Math.cos(M - 2 * D) - 0.46 * Math.cos(2 * D);
+  const ecl = (23.4393 - 3.563e-7 * d) * rad, L = lo * rad, B = la * rad;
+  const x = Math.cos(B) * Math.cos(L), y = Math.cos(B) * Math.sin(L), z = Math.sin(B);
+  const ye = y * Math.cos(ecl) - z * Math.sin(ecl), ze = y * Math.sin(ecl) + z * Math.cos(ecl);
+  const ra = Math.atan2(ye, x), dec = Math.atan2(ze, Math.hypot(x, ye));
+  const n = t / 864e5 + 2440587.5 - 2451545, T = n / 36525;
+  const H = n180(280.46061837 + 360.98564736629 * n + 0.000387933 * T * T + lon - ra * deg), p = lat * rad, h = H * rad;
+  const alt = Math.asin(Math.sin(p) * Math.sin(dec) + Math.cos(p) * Math.cos(dec) * Math.cos(h)) * deg;
+  const az = norm(Math.atan2(Math.sin(h), Math.cos(h) * Math.sin(p) - Math.tan(dec) * Math.cos(p)) * deg + 180);
+  return { alt, az, H, r, lon: norm(lo), lat: la, par: Math.asin(1 / r) * deg };
+}
+function sunLon(t) {
+  const n = t / 864e5 + 2440587.5 - 2451545, T = n / 36525;
+  const L0 = 280.46646 + T * (36000.76983 + T * 0.0003032), M = rad * (357.52911 + T * (35999.05029 - 0.0001537 * T));
+  const C = Math.sin(M) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M) * (0.019993 - 0.000101 * T) + Math.sin(3 * M) * 0.000289;
+  return norm(L0 + C - 0.00569 - 0.00478 * Math.sin(rad * (125.04 - 1934.136 * T)));
+}
 function moon(t) {
-  const d = t / 864e5 - 10957.5;
-  const Ms = rad * (357.5291 + 0.98560028 * d);
-  const sunL = Ms + rad * (1.9148 * Math.sin(Ms) + 0.02 * Math.sin(2 * Ms) + 0.0003 * Math.sin(3 * Ms)) + rad * 102.9372 + Math.PI;
-  const L = 218.316 + 13.176396 * d, M = rad * (134.963 + 13.064993 * d), F = rad * (93.272 + 13.22935 * d), D = rad * (297.8502 + 12.190749 * d);
-  const lon = rad * (L + 6.289 * Math.sin(M) + 1.274 * Math.sin(2 * D - M) + 0.658 * Math.sin(2 * D) + 0.214 * Math.sin(2 * M) - 0.186 * Math.sin(Ms) - 0.114 * Math.sin(2 * F));
-  const lat = rad * 5.128 * Math.sin(F);
-  const el = norm((lon - sunL) * deg);                       // 0 new, 90 first quarter, 180 full
-  const phi = Math.acos(Math.cos(lat) * Math.cos(lon - sunL)); // true sun-moon angle
-  const ill = (1 - Math.cos(phi)) / 2;
-  const wax = el < 180;
-  const name = ill < 0.02 ? 'New moon' : ill > 0.98 ? 'Full moon' : Math.abs(ill - 0.5) < 0.04 ? (wax ? 'First quarter' : 'Last quarter') : ill < 0.5 ? (wax ? 'Waxing crescent' : 'Waning crescent') : (wax ? 'Waxing gibbous' : 'Waning gibbous');
-  return { el, ill, name };
+  const m = moonPos(t, 0, 0), sl = sunLon(t), el = norm(m.lon - sl);   // elongation: 0 new, 90 first quarter, 180 full
+  const ill = (1 - Math.cos(m.lat * rad) * Math.cos((m.lon - sl) * rad)) / 2, wax = el < 180;
+  const name = el < 7 || el > 353 ? 'New moon' : Math.abs(el - 180) < 7 ? 'Full moon' : Math.abs(el - 90) < 7 ? 'First quarter' : Math.abs(el - 270) < 7 ? 'Last quarter'
+    : el < 90 ? 'Waxing crescent' : el < 180 ? 'Waxing gibbous' : el < 270 ? 'Waning gibbous' : 'Waning crescent';
+  return { el, ill, wax, name, r: m.r, age: el / 12.1907 };
 }
 function nextMoon(t, target) { // target elongation: 180 = full, 0 = new
-  let prev = norm(moon(t).el - target + 180) - 180;
-  for (let x = t + 36e5; x < t + 31 * 864e5; x += 36e5) {
-    const v = norm(moon(x).el - target + 180) - 180;
-    if (prev < 0 && v >= 0) { let a = x - 36e5, b = x; for (let k = 0; k < 16; k++) { const m = (a + b) / 2; if (norm(moon(m).el - target + 180) - 180 < 0) a = m; else b = m; } return (a + b) / 2; }
+  const f = x => n180(moon(x).el - target);
+  let prev = f(t);
+  for (let x = t + 6 * 36e5; x < t + 32 * 864e5; x += 6 * 36e5) {
+    const v = f(x);
+    if (prev < 0 && v >= 0 && v - prev < 90) { let a = x - 6 * 36e5, b = x; for (let k = 0; k < 20; k++) { const m = (a + b) / 2; if (f(m) < 0) a = m; else b = m; } return (a + b) / 2; }
     prev = v;
   }
   return null;
 }
+function bisect(f, a, b, fa, n = 22) { for (let k = 0; k < n; k++) { const m = (a + b) / 2, fm = f(m); if ((fa < 0) === (fm < 0)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
+// moonrise / moonset (upper limb on the horizon, with refraction) and moon overhead / underfoot between s0 and s1
+function moonEvents(s0, s1, lat, lon) {
+  const out = { rise: [], set: [], over: [], under: [] }, step = 6e5;
+  const fA = t => { const m = moonPos(t, lat, lon); return m.alt - (0.7275 * m.par - 0.5667); };
+  const fU = t => moonPos(t, lat, lon).H, fL = t => n180(moonPos(t, lat, lon).H - 180);
+  let m = moonPos(s0, lat, lon), pa = m.alt - (0.7275 * m.par - 0.5667), pu = m.H, pl = n180(m.H - 180);
+  for (let t = s0 + step; t <= s1; t += step) {
+    m = moonPos(t, lat, lon);
+    const a = m.alt - (0.7275 * m.par - 0.5667), u = m.H, l = n180(m.H - 180);
+    if ((pa < 0) !== (a < 0)) out[pa < 0 ? 'rise' : 'set'].push(bisect(fA, t - step, t, pa));
+    if (pu < 0 && u >= 0 && u - pu < 90) out.over.push(bisect(fU, t - step, t, pu));
+    if (pl < 0 && l >= 0 && l - pl < 90) out.under.push(bisect(fL, t - step, t, pl));
+    pa = a; pu = u; pl = l;
+  }
+  return out;
+}
+const dayStart = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return +d; };
+const dayAdd = (s0, n) => { const d = new Date(s0); d.setDate(d.getDate() + n); d.setHours(0, 0, 0, 0); return +d; };
+// Solunar periods (John Alden Knight's theory): major = moon overhead or underfoot, about 2 hours;
+// minor = moonrise or moonset, about 1 hour. The day rating is this app's own blend of the usual factors.
+const solCache = new Map();
+function solunar(s0, lat, lon) {
+  const key = `${s0}|${lat.toFixed(2)}|${lon.toFixed(2)}`; if (solCache.has(key)) return solCache.get(key);
+  const s1 = dayAdd(s0, 1), ev = moonEvents(s0 - 2 * 36e5, s1 + 2 * 36e5, lat, lon), P = [];
+  for (const c of ev.over) P.push({ k: 'maj', c, a: c - 36e5, b: c + 36e5, why: 'Moon overhead' });
+  for (const c of ev.under) P.push({ k: 'maj', c, a: c - 36e5, b: c + 36e5, why: 'Moon underfoot' });
+  for (const c of ev.rise) P.push({ k: 'min', c, a: c - 18e5, b: c + 18e5, why: 'Moonrise' });
+  for (const c of ev.set) P.push({ k: 'min', c, a: c - 18e5, b: c + 18e5, why: 'Moonset' });
+  const per = P.filter(p => p.b > s0 && p.a < s1).sort((x, y) => x.a - y.a);
+  const st = sunTimes(s0 + 12 * 36e5, lat, lon), win = [st.rise, st.set].filter(Boolean).map(x => [x - 36e5, x + 36e5]);
+  for (const p of per) p.prime = win.some(([a, b]) => p.a < b && p.b > a);
+  const ph = moon(s0 + 12 * 36e5), dnf = Math.min(ph.el, Math.abs(ph.el - 180), 360 - ph.el) / 12.19;
+  const phaseS = clamp(1 - dnf / 5, 0, 1), primeS = per.some(p => p.prime && p.k === 'maj') ? 1 : per.some(p => p.prime) ? 0.6 : 0, distS = clamp((61 - ph.r) / 4.5, 0, 1);
+  const score = Math.round(100 * (0.5 * phaseS + 0.35 * primeS + 0.15 * distS)), stars = score >= 70 ? 4 : score >= 50 ? 3 : score >= 30 ? 2 : 1;
+  const inDay = a => a.filter(x => x >= s0 && x < s1);
+  const res = { s0, s1, per, rise: inDay(ev.rise), set: inDay(ev.set), over: inDay(ev.over), under: inDay(ev.under), ph, dnf, score, stars, label: ['', 'Poor', 'Fair', 'Good', 'Excellent'][stars], st };
+  if (solCache.size > 60) solCache.clear();
+  solCache.set(key, res);
+  return res;
+}
+function moonIcon(ill, wax, s = 44) {
+  const r = 20, k = Math.abs(1 - 2 * ill) * r, lit = '#f4f1e4';
+  const path = ill < 0.01 ? '' : ill > 0.99 ? `<circle r="${r}" fill="${lit}"/>` : `<path transform="scale(${wax ? 1 : -1},1)" d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${k.toFixed(2)} ${r} 0 0 ${ill < 0.5 ? 0 : 1} 0 ${-r}Z" fill="${lit}"/>`;
+  return `<svg viewBox="-22 -22 44 44" width="${s}" height="${s}" aria-hidden="true"><circle r="${r}" fill="#2a2f35" stroke="rgba(255,255,255,.25)"/>${path}</svg>`;
+}
+const starsHtml = n => `<span class="stars" aria-label="${n} of 4">${'★'.repeat(n)}<s>${'★'.repeat(4 - n)}</s></span>`;
 
 /* ---------- map ---------- */
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
@@ -466,6 +625,9 @@ const TERR = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y
 const CROWN = 'https://nsgiwa.novascotia.ca/arcgis/rest/services/PLAN/PLANCrownLandsWM84V1/MapServer';
 const NOVAROC = 'https://novarocmaps.novascotia.ca/arcgis/rest/services/NovaRoc/MapServer';
 const WILD_IDS = [43, 44, 25, 26, 27, 23, 41];
+// Nova Scotia Property Records Database boundaries (Service Nova Scotia), drawn yellow with PID labels so they show on satellite
+const NSPRD = 'https://nsgiwa2.novascotia.ca/arcgis/rest/services/PLAN/PLAN_NSPRD_WM84/MapServer';
+const PROP_DL = JSON.stringify([{ id: 0, source: { type: 'mapLayer', mapLayerId: 0 }, drawingInfo: { renderer: { type: 'simple', symbol: { type: 'esriSFS', style: 'esriSFSNull', outline: { type: 'esriSLS', style: 'esriSLSSolid', color: [255, 224, 40, 255], width: 1.2 } } }, showLabels: true, labelingInfo: [{ labelExpression: '[PID]', labelPlacement: 'esriServerPolygonPlacementAlwaysHorizontal', useCodedValues: false, symbol: { type: 'esriTS', color: [255, 244, 170, 255], haloColor: [0, 0, 0, 255], haloSize: 1.2, font: { family: 'Arial', size: 9, weight: 'bold' } } }] } }]);
 const exportUrl = (svc, extra = '') => `${svc}/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true${extra}&f=image`;
 const gj = () => ({ type: 'geojson', data: empty });
 const raster = (url, max, attr) => Object.assign({ type: 'raster', tiles: [url], tileSize: 256, maxzoom: max }, attr ? { attribution: attr } : {});
@@ -485,7 +647,8 @@ const map = new maplibregl.Map({
       dem3d: { type: 'raster-dem', tiles: [TERR], tileSize: 256, maxzoom: 14, encoding: 'terrarium' },
       crown: { type: 'raster', tiles: [exportUrl(CROWN)], tileSize: 512, minzoom: 5, attribution: 'Crown land © Province of Nova Scotia' },
       wild: { type: 'raster', tiles: [exportUrl(NOVAROC, '&layers=show:' + WILD_IDS.join(','))], tileSize: 512, minzoom: 5, attribution: 'Wildlife & protected areas © Province of Nova Scotia' },
-      acc: gj(), cone: gj(), trks: gj(), live: gj(), meas: gj(), nav: gj(), therm: gj()
+      prop: { type: 'raster', tiles: [`${NSPRD}/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=1024,1024&dpi=192&format=png32&transparent=true&dynamicLayers=${encodeURIComponent(PROP_DL)}&f=image`], tileSize: 512, minzoom: 13, attribution: 'Property boundaries © Service Nova Scotia (NSPRD)' },
+      acc: gj(), cone: gj(), trks: gj(), live: gj(), meas: gj(), nav: gj(), therm: gj(), parcel: gj(), pool: gj(), lift: gj()
     },
     layers: [
       { id: 'sat', type: 'raster', source: 'sat' },
@@ -494,6 +657,11 @@ const map = new maplibregl.Map({
       { id: 'hill', type: 'hillshade', source: 'dem', layout: { visibility: 'none' }, paint: { 'hillshade-exaggeration': 0.45 } },
       { id: 'crown', type: 'raster', source: 'crown', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62 } },
       { id: 'wild', type: 'raster', source: 'wild', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72 } },
+      { id: 'prop', type: 'raster', source: 'prop', layout: { visibility: 'none' } },
+      { id: 'parcel-f', type: 'fill', source: 'parcel', paint: { 'fill-color': '#00e5ff', 'fill-opacity': 0.12 } },
+      { id: 'parcel-l', type: 'line', source: 'parcel', paint: { 'line-color': '#00e5ff', 'line-width': 3 } },
+      { id: 'pool', type: 'heatmap', source: 'pool', layout: { visibility: 'none' }, paint: { 'heatmap-weight': ['min', 1, ['*', 2.2, ['get', 'w']]], 'heatmap-intensity': 1.6, 'heatmap-opacity': 0.9, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(40,140,255,0)', 0.15, 'rgba(40,140,255,0.16)', 0.45, 'rgba(60,160,255,0.36)', 0.8, 'rgba(110,190,255,0.5)', 1, 'rgba(160,215,255,0.6)'] } },
+      { id: 'lift', type: 'heatmap', source: 'lift', layout: { visibility: 'none' }, paint: { 'heatmap-weight': ['min', 1, ['*', 2, ['get', 'w']]], 'heatmap-intensity': 1.4, 'heatmap-opacity': 0.85, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,120,20,0)', 0.2, 'rgba(255,120,20,0.12)', 0.6, 'rgba(255,145,40,0.3)', 1, 'rgba(255,190,90,0.48)'] } },
       { id: 'roads', type: 'raster', source: 'roads', layout: { visibility: 'none' } },
       { id: 'labels', type: 'raster', source: 'labels', layout: { visibility: 'none' } },
       { id: 'acc', type: 'fill', source: 'acc', paint: { 'fill-color': '#3fa9ff', 'fill-opacity': 0.12 } },
@@ -518,8 +686,10 @@ function applyLayers() {
   if (!ready) return;
   vis('sat', S.base !== 'topo'); vis('topo', S.base === 'topo'); vis('wb', S.base === 'hist' && !!wbCur());
   map.setPaintProperty('wb', 'raster-opacity', S.wbOp);
-  vis('hill', S.hill); vis('crown', S.crown); vis('wild', S.wild); vis('roads', S.roads); vis('labels', S.labels);
-  vis('therm', S.therm); vis('cone', S.cone); vis('cone-l', S.cone);
+  vis('hill', S.hill); vis('crown', S.crown); vis('wild', S.wild); vis('prop', S.prop); vis('roads', S.roads); vis('labels', S.labels);
+  vis('therm', S.tview === 'arrows'); vis('cone', S.cone); vis('cone-l', S.cone);
+  vis('pool', S.tview === 'flow' && S.fP); vis('lift', S.tview === 'flow' && S.fP);
+  if (map.getLayer('live')) map.setPaintProperty('live', 'line-color', S.trkColor);
   crossVis();
 }
 function crossVis() { $('cross').hidden = !S.cross || (follow > 0 && !!me); $('crossInfo').hidden = !S.cross; }
@@ -577,12 +747,13 @@ function demTile(z, x, y) {
     im.src = TERR.replace('{z}', z).replace('{x}', x).replace('{y}', y);
   });
   demC.set(k, e);
-  if (demC.size > 64) demC.delete(demC.keys().next().value);
+  if (demC.size > 96) demC.delete(demC.keys().next().value);
   return e.p;
 }
 function tileXY(lon, lat, z) { const n = 2 ** z, s = Math.sin(lat * rad); return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; }
-function elev(lon, lat, z) {
-  const [fx, fy] = tileXY(lon, lat, z), tx = Math.floor(fx), ty = Math.floor(fy);
+function elev(lon, lat, z) { const [fx, fy] = tileXY(lon, lat, z); return elevT(fx, fy, z); }
+function elevT(fx, fy, z) { // fx, fy in tile units at zoom z
+  const tx = Math.floor(fx), ty = Math.floor(fy);
   const e = demC.get(`${z}/${tx}/${ty}`); if (!e || !e.a) return NaN;
   const px = (fx - tx) * 256 - 0.5, py = (fy - ty) * 256 - 0.5;
   const x0 = clamp(Math.floor(px), 0, 255), y0 = clamp(Math.floor(py), 0, 255), x1 = Math.min(255, x0 + 1), y1 = Math.min(255, y0 + 1);
@@ -625,7 +796,7 @@ async function fetchWx(p) {
       h: { t: h.time.map(x => x * 1000), temp: h.temperature_2m, pop: h.precipitation_probability, cloud: h.cloud_cover, ws: h.wind_speed_10m, wd: h.wind_direction_10m, wg: h.wind_gusts_10m }
     };
     LS.set('suha.wx', wx);
-    thermSoon(true); thermPos(true); refreshHud();
+    thermSoon(true); thermPos(true); refreshHud(); flowSoon(0);
     if (panel === 'wind' || panel === 'therm') rerender();
   } catch { if (panel === 'wind') toast('Weather update failed. Showing the last saved forecast.'); }
   finally { wxBusy = false; }
@@ -655,7 +826,7 @@ let thermKey = '', thermTimer = 0, tOff = 0, thermInfo = null;
 const thermSoon = force => { clearTimeout(thermTimer); thermTimer = setTimeout(() => computeTherm(force), force ? 30 : 300); };
 async function computeTherm(force) {
   const src = map.getSource('therm'); if (!ready || !src) return;
-  if (!S.therm || map.getZoom() < 11.5) { src.setData(empty); thermKey = ''; return; }
+  if (S.tview !== 'arrows' || map.getZoom() < 11.5) { src.setData(empty); thermKey = ''; return; }
   const L = Math.floor(map.getZoom()), cv = map.getCanvas(), W = cv.clientWidth, H = cv.clientHeight;
   const cs = [[0, 0], [W, 0], [0, H], [W, H]].map(p => maplibregl.MercatorCoordinate.fromLngLat(map.unproject(p)));
   const minx = Math.min(...cs.map(c => c.x)), maxx = Math.max(...cs.map(c => c.x)), miny = Math.min(...cs.map(c => c.y)), maxy = Math.max(...cs.map(c => c.y));
@@ -678,7 +849,8 @@ async function computeTherm(force) {
     const sl = slopeAt(p[0], p[1], d, dz); if (!sl) continue;
     const r = thermal(sl, sun, w), v = drift ? r.dv : r.tv;
     if (v < 0.08) continue;
-    feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { b: Math.round(drift ? r.db : r.tb), s: +(0.55 + Math.min(1, v / 2.5) * 0.6).toFixed(2), k: drift && r.windDom ? 'wind' : r.k, o: +(0.6 + 0.4 * Math.min(1, v / 2)).toFixed(2) } });
+    // colour always shows the thermal (rising/falling/switching); in scent-drift mode the arrow points where wind + thermal carry scent
+    feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { b: Math.round(drift ? r.db : r.tb), s: +(0.55 + Math.min(1, v / 2.5) * 0.6).toFixed(2), k: r.k, o: +(0.6 + 0.4 * Math.min(1, v / 2)).toFixed(2) } });
   }
   src.setData({ type: 'FeatureCollection', features: feats });
 }
@@ -717,22 +889,224 @@ function switchTimes(sl, p) {
   return { upAt, downAt };
 }
 function thermLabel(r) {
-  if (S.tmode === 'drift' && r.windDom) return '<span class="wd">Wind-driven</span>';
-  return r.k === 'up' ? '<span class="up">▲ Thermals rising</span>' : r.k === 'down' ? '<span class="dn">▼ Thermals falling</span>' : '<span class="mx">≈ Thermals switching</span>';
+  const t = r.k === 'up' ? '<span class="up">▲ Thermals rising</span>' : r.k === 'down' ? '<span class="dn">▼ Thermals falling</span>' : '<span class="mx">≈ Thermals switching</span>';
+  return r.windDom ? `${t} <span class="wd">· wind stronger</span>` : t;
 }
 function thermStatusHtml() {
   const r = thermInfo;
   if (!r) return navigator.onLine ? 'Getting terrain for this spot…' : 'Terrain for this spot needs a signal the first time.';
   const where = S.coneFrom === 'cross' ? 'At the crosshair' : (me ? 'Where you are' : 'At the map centre');
   let h, tip;
-  if (S.tmode === 'drift' && r.windDom) { h = '<b>Wind-driven.</b> The wind is overriding thermals here'; tip = 'Play the wind. Keep it in your face or quartering.'; }
-  else if (r.k === 'up') { h = '<b class="up">Thermals rising.</b> Sun-warmed air is pulling scent uphill'; tip = 'Set up above where you expect deer. Your scent lifts away from them.'; }
+  if (r.k === 'up') { h = '<b class="up">Thermals rising.</b> Sun-warmed air is pulling scent uphill'; tip = 'Set up above where you expect deer. Your scent lifts away from them.'; }
   else if (r.k === 'down') { h = '<b class="dn">Thermals falling.</b> Cooling air is sinking scent downhill into low ground'; tip = 'Set up below, or on the downhill side of, where deer will be. Scent pools in hollows and creek bottoms.'; }
   else { h = '<b class="mx">Thermals switching.</b> Expect swirling, unpredictable scent'; tip = 'Give it time to settle, or hunt where the wind is steady.'; }
+  if (r.windDom) { h += `, <b>but the wind is stronger</b> (${windU(r.w?.ws)} ${windUnit()} from the ${card(r.w?.wd ?? 0)}), so it wins out`; tip = 'Play the wind first. Keep it in your face or quartering; the thermal takes over again when the wind drops.'; }
   let sw = '';
   if (r.sl.slope < 2) sw = 'The ground here is nearly flat, so thermals are weak and the wind rules.';
   else { const x = switchTimes(r.sl, r.p); sw = x && x.upAt ? `On this slope today: rising from about ${fTime(x.upAt)}${x.downAt ? `, falling again from about ${fTime(x.downAt)}` : ''}.` : 'On this slope today, no strong rising thermals are expected (low sun, shade or cloud).'; }
   return `<div class="sm mute">${where} · ${r.sl.slope.toFixed(0)}° slope facing ${card(norm(r.sl.up + 180))}</div><div>${h}. Scent drifts toward the <b>${card(r.db)}</b>.</div><div class="sm">${tip}</div><div class="sm mute">${sw}</div>`;
+}
+
+/* ---------- animated flow: thermals and wind moving over the terrain ----------
+   A grid covering the screen gets, for each cell, the ground's slope and facing (from the terrain tiles, smoothed),
+   how high or low it sits against the ground around it, and the sun. From that comes a thermal vector (up or down
+   the slope) and a ground-wind vector (faster on ridges, slower in hollows, bent along steep slopes). Particles
+   ride those vectors: falling thermals run downhill, gather in gullies and pool in low flat ground. */
+const FL = { cv: null, g: null, F: null, key: '', N: 0, nT: 0, nW: 0, X: null, Y: null, A: null, L: null, U: null, V: null, last: 0, moving: false, drawn: false, msg: '' };
+const FLCOL = ['rgba(255,145,30,.95)', 'rgba(70,175,255,.95)', 'rgba(200,130,255,.95)', 'rgba(255,255,255,.8)'];
+function flowSetup() {
+  const cv = document.createElement('canvas'); cv.id = 'flow'; cv.setAttribute('aria-hidden', 'true');
+  map.getCanvas().after(cv); // inside the map, under the GPS arrow and waypoint pins
+  FL.cv = cv; FL.g = cv.getContext('2d'); flowSize();
+  map.on('resize', () => { flowSize(); flowSoon(); });
+  map.on('movestart', () => { FL.moving = true; }); map.on('moveend', () => { FL.moving = false; });
+  requestAnimationFrame(flowFrame);
+}
+function flowSize() {
+  if (!FL.cv) return;
+  const c = map.getCanvas(), w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  Object.assign(FL, { w, h, dpr }); FL.cv.width = Math.round(w * dpr); FL.cv.height = Math.round(h * dpr); FL.cv.style.width = w + 'px'; FL.cv.style.height = h + 'px';
+  FL.N = 0; // particle count depends on screen size: re-seed
+}
+const flowOn = () => S.tview === 'flow' && (S.fT || S.fW || S.fP);
+let flowTm = 0;
+function flowSoon(ms = 300) { clearTimeout(flowTm); flowTm = setTimeout(flowBuild, ms); }
+function flowClear() { if (FL.g) { FL.g.setTransform(1, 0, 0, 1, 0, 0); FL.g.clearRect(0, 0, FL.cv.width, FL.cv.height); } FL.drawn = false; }
+function blur3(A, nx, ny) {
+  const B = new Float32Array(A.length);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    let s = 0, n = 0;
+    for (let dj = -1; dj <= 1; dj++) { const jj = j + dj; if (jj < 0 || jj >= ny) continue; for (let di = -1; di <= 1; di++) { const ii = i + di; if (ii < 0 || ii >= nx) continue; const v = A[jj * nx + ii]; if (v === v) { s += v; n++; } } }
+    B[j * nx + i] = n ? s / n : NaN;
+  }
+  return B;
+}
+async function flowBuild() {
+  if (!ready || !FL.cv) return;
+  if (!flowOn()) { FL.F = null; FL.key = ''; FL.keyA = ''; FL.msg = ''; flowClear(); map.getSource('pool')?.setData(empty); map.getSource('lift')?.setData(empty); return; }
+  const z = map.getZoom(), W = FL.w, H = FL.h, top = map.getPitch() > 62 ? H * 0.22 : 0;
+  const cs = [[0, top], [W, top], [0, H], [W, H]].map(p => maplibregl.MercatorCoordinate.fromLngLat(map.unproject(p)));
+  let minx = Math.min(...cs.map(c => c.x)), maxx = Math.max(...cs.map(c => c.x)), miny = Math.min(...cs.map(c => c.y)), maxy = Math.max(...cs.map(c => c.y));
+  let sp = 7 / (512 * 2 ** z);
+  while (((maxx - minx) * 1.3 / sp) * ((maxy - miny) * 1.3 / sp) > 9000) sp *= 1.25;
+  const t = Date.now() + tOff * 36e5, w = wxAt(t);
+  const keyA = [sp, tOff, w ? w.t : 0, wx?.t, S.fT, S.fW, S.fP, Math.floor(Date.now() / 6e4)].join('|'), F0 = FL.F;
+  // still inside the area the current field covers (e.g. the map following you as you walk): keep it
+  if (F0 && FL.keyA === keyA && minx / sp >= F0.i0 && miny / sp >= F0.j0 && maxx / sp <= F0.i0 + F0.nx - 1 && maxy / sp <= F0.j0 + F0.ny - 1) return;
+  const mx = (maxx - minx) * 0.15, my = (maxy - miny) * 0.15; minx -= mx; maxx += mx; miny -= my; maxy += my;
+  const i0 = Math.floor(minx / sp), j0 = Math.floor(miny / sp), nx = Math.ceil(maxx / sp) - i0 + 1, ny = Math.ceil(maxy / sp) - j0 + 1, n = nx * ny;
+  const key = [keyA, i0, j0, nx, ny].join('|');
+  if (key === FL.key) return; FL.key = key; FL.keyA = keyA;
+  const c = map.getCenter(), cl = Math.cos(c.lat * rad), cellM = sp * 40075016.686 * cl;
+  const terr = z >= 11 && cellM < 400;
+  let E = new Float32Array(n).fill(NaN);
+  if (terr) {
+    let dz = clamp(Math.round(Math.log2(40075016.686 * cl / 256 / (cellM / 1.5))), 9, 14), tiles;
+    for (;;) {
+      const Z = 2 ** dz, x0 = Math.floor(minx * Z), x1 = Math.floor(maxx * Z), y0 = Math.floor(miny * Z), y1 = Math.floor(maxy * Z);
+      tiles = []; for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) tiles.push([x, y]);
+      if (tiles.length <= 40 || dz <= 9) break; dz--;
+    }
+    await Promise.all(tiles.map(([x, y]) => demTile(dz, x, y)));
+    if (key !== FL.key) return;
+    const Z = 2 ** dz;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) E[j * nx + i] = elevT((i0 + i + 0.5) * sp * Z, (j0 + j + 0.5) * sp * Z, dz);
+    E = blur3(blur3(E, nx, ny), nx, ny);
+  }
+  // how high each cell sits against the ground within ~150 m (ridges +, hollows and gullies -)
+  const R = clamp(Math.round(150 / cellM), 2, 10), I = new Float64Array((nx + 1) * (ny + 1)), C = new Float64Array((nx + 1) * (ny + 1));
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const v = E[j * nx + i], ok = v === v, k = (j + 1) * (nx + 1) + i + 1;
+    I[k] = (ok ? v : 0) + I[k - 1] + I[k - nx - 1] - I[k - nx - 2]; C[k] = (ok ? 1 : 0) + C[k - 1] + C[k - nx - 1] - C[k - nx - 2];
+  }
+  const box = (a, b, cc, d) => [I[d] - I[b] - I[cc] + I[a], C[d] - C[b] - C[cc] + C[a]];
+  const sun = sunPos(t, c.lat, c.lng), cloud = clamp((w?.cloud ?? 30) / 100, 0, 1), ws = w?.ws ?? 0;
+  const wb = norm((w?.wd ?? 0) + 180) * rad, gw = w ? ws * 0.35 : 0;
+  const TX = new Float32Array(n), TY = new Float32Array(n), WX = new Float32Array(n), WY = new Float32Array(n), K = new Uint8Array(n), PL = new Float32Array(n);
+  const pool = [], lift = [], mix = clamp(1 - (ws - 2.5) / 6, 0, 1), supW = clamp(1 - (ws - 2) / 8, 0.15, 1);
+  let nUp = 0, nDn = 0;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const q = j * nx + i, e0 = E[q];
+    let wx_ = gw * Math.sin(wb), wy_ = gw * Math.cos(wb);
+    if (terr && e0 === e0) {
+      const el = E[j * nx + Math.max(0, i - 1)], er = E[j * nx + Math.min(nx - 1, i + 1)], eu = E[Math.max(0, j - 1) * nx + i], ed = E[Math.min(ny - 1, j + 1) * nx + i];
+      const gx = ((er === er ? er : e0) - (el === el ? el : e0)) / (2 * cellM), gy = ((eu === eu ? eu : e0) - (ed === ed ? ed : e0)) / (2 * cellM);
+      const gm = Math.hypot(gx, gy), slope = Math.atan(gm) * deg, up = norm(Math.atan2(gx, gy) * deg);
+      const a = Math.max(0, j - R) * (nx + 1) + Math.max(0, i - R), b = Math.max(0, j - R) * (nx + 1) + Math.min(nx, i + R + 1), cc = Math.min(ny, j + R + 1) * (nx + 1) + Math.max(0, i - R), d = Math.min(ny, j + R + 1) * (nx + 1) + Math.min(nx, i + R + 1);
+      const [s, cnt] = box(a, b, cc, d), tpi = cnt ? e0 - s / cnt : 0;
+      const r = thermal({ slope, up }, sun, w);
+      K[q] = r.k === 'up' ? 0 : r.k === 'down' ? 1 : 2; r.k === 'up' ? nUp++ : nDn++;
+      // strong wind weakens thermals (the model scales them down); keep enough speed on screen that their direction still shows
+      const tvis = r.tv / supW * Math.max(supW, 0.45);
+      TX[q] = tvis * Math.sin(r.tb * rad); TY[q] = tvis * Math.cos(r.tb * rad);
+      // ground wind: more on high ground, less in hollows; bent along steep slopes
+      const ex = clamp(1 + tpi / 25, 0.35, 1.6); wx_ *= ex; wy_ *= ex;
+      if (slope > 6 && gm > 0) { const ux = gx / gm, uy = gy / gm, dot = wx_ * ux + wy_ * uy, f = clamp((slope - 6) / 25, 0, 0.6); wx_ -= f * dot * ux; wy_ -= f * dot * uy; }
+      // cool air collects in low, flat ground when thermals fall; warm air lifts off sunny high ground
+      const cool = r.k === 'down' ? (sun.alt <= 0 ? 1 : clamp((TH - r.heat) / TH, 0.3, 1)) * (1 - 0.65 * cloud) : 0;
+      PL[q] = cool * mix * clamp(-tpi / 8, 0, 1) * clamp(1.15 - slope / 8, 0, 1);
+      const lf = r.k === 'up' ? clamp((r.heat - TH) / (1 - TH) * 2, 0, 1) * mix * clamp(tpi / 8, 0, 1) : 0;
+      if ((i & 1) === 0 && (j & 1) === 0) {
+        const ll = new maplibregl.MercatorCoordinate((i0 + i + 0.5) * sp, (j0 + j + 0.5) * sp, 0).toLngLat();
+        if (PL[q] > 0.12) pool.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [ll.lng, ll.lat] }, properties: { w: +PL[q].toFixed(2) } });
+        if (lf > 0.15) lift.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [ll.lng, ll.lat] }, properties: { w: +lf.toFixed(2) } });
+      }
+    }
+    WX[q] = wx_; WY[q] = wy_;
+  }
+  FL.F = { i0, j0, nx, ny, sp, TX, TY, WX, WY, K, PL, terr: terr && nUp + nDn > 0, hasW: gw > 0.02 };
+  FL.msg = !terr ? 'Zoom in closer to see thermals moving over the ground.' : nUp + nDn === 0 ? (navigator.onLine ? 'Getting terrain…' : 'Terrain for this area needs a signal the first time.') : '';
+  const spx = sp * 2 * 512 * 2 ** z, rad0 = clamp(spx * 1.6, 8, 60), hr = ['interpolate', ['exponential', 2], ['zoom'], z - 4, rad0 / 16, z, rad0, z + 4, rad0 * 16];
+  for (const id of ['pool', 'lift']) if (map.getLayer(id)) map.setPaintProperty(id, 'heatmap-radius', hr);
+  map.getSource('pool')?.setData({ type: 'FeatureCollection', features: S.fP ? pool : [] });
+  map.getSource('lift')?.setData({ type: 'FeatureCollection', features: S.fP ? lift : [] });
+  if (panel === 'therm') panels.therm.refresh();
+}
+// map ↔ screen for flat ground: a homography from four points, refreshed every frame (cheap, and exact without 3D terrain)
+function homog() {
+  const W = FL.w, H = FL.h, top = Math.max(H * 0.1, map.getPitch() > 62 ? H * 0.25 : 0);
+  const scr = [[W * 0.1, top], [W * 0.9, top], [W * 0.9, H * 0.92], [W * 0.1, H * 0.92]];
+  const c0 = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()), s = W / (512 * 2 ** map.getZoom());
+  const src = scr.map(p => { const m = maplibregl.MercatorCoordinate.fromLngLat(map.unproject(p)); return [(m.x - c0.x) / s, (m.y - c0.y) / s]; });
+  const A = [], b = [];
+  for (let k = 0; k < 4; k++) { const [x, y] = src[k], [u, v] = scr[k]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+  for (let col = 0; col < 8; col++) { // Gaussian elimination
+    let piv = col; for (let r = col + 1; r < 8; r++) if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+    if (Math.abs(A[piv][col]) < 1e-12) return false;
+    [A[col], A[piv]] = [A[piv], A[col]]; [b[col], b[piv]] = [b[piv], b[col]];
+    for (let r = 0; r < 8; r++) if (r !== col) { const f = A[r][col] / A[col][col]; for (let k = col; k < 8; k++) A[r][k] -= f * A[col][k]; b[r] -= f * b[col]; }
+  }
+  const h = b.map((v, k) => v / A[k][k]); h.push(1);
+  const [a, bb, c, d, e, f, g, hh, ii] = h, det = a * (e * ii - f * hh) - bb * (d * ii - f * g) + c * (d * hh - e * g);
+  if (Math.abs(det) < 1e-12) return false;
+  FL.H = h; FL.Hi = [(e * ii - f * hh) / det, (c * hh - bb * ii) / det, (bb * f - c * e) / det, (f * g - d * ii) / det, (a * ii - c * g) / det, (c * d - a * f) / det, (d * hh - e * g) / det, (bb * g - a * hh) / det, (a * e - bb * d) / det];
+  FL.c0 = c0; FL.s = s; FL.top = top;
+  return true;
+}
+function flowSeed() {
+  const k = clamp(FL.w * FL.h / (390 * 760), 0.6, 2.2), t3 = !!map.getTerrain();
+  FL.nT = Math.round((t3 ? 420 : 1100) * k); FL.nW = Math.round((t3 ? 200 : 480) * k); FL.N = FL.nT + FL.nW;
+  FL.X = new Float64Array(FL.N); FL.Y = new Float64Array(FL.N); FL.A = new Float32Array(FL.N); FL.L = new Float32Array(FL.N).fill(-1);
+  FL.U = new Float32Array(FL.N).fill(NaN); FL.V = new Float32Array(FL.N).fill(NaN); FL.t3 = t3;
+}
+function spawn(p, t3) {
+  const u = Math.random() * FL.w, v = FL.top + Math.random() * (FL.h - FL.top);
+  let x, y;
+  if (t3) { const m = maplibregl.MercatorCoordinate.fromLngLat(map.unproject([u, v])); x = m.x; y = m.y; }
+  else { const h = FL.Hi, w = h[6] * u + h[7] * v + h[8]; x = FL.c0.x + FL.s * (h[0] * u + h[1] * v + h[2]) / w; y = FL.c0.y + FL.s * (h[3] * u + h[4] * v + h[5]) / w; }
+  FL.X[p] = x; FL.Y[p] = y; FL.A[p] = 0; FL.L[p] = 1.8 + Math.random() * 3.2; FL.U[p] = NaN;
+}
+function flowFrame(ts) {
+  requestAnimationFrame(flowFrame);
+  const F = FL.F;
+  if (!F || !ready || document.hidden || S.tview !== 'flow') { if (FL.drawn) flowClear(); return; }
+  if (ts - FL.last < 30) return;
+  const dt = Math.min(0.1, (ts - FL.last) / 1000); FL.last = ts;
+  const t3 = !!map.getTerrain();
+  if (!FL.N || FL.t3 !== t3) flowSeed();
+  if (!t3 && !homog()) return;
+  if (t3) FL.top = map.getPitch() > 62 ? FL.h * 0.25 : FL.h * 0.08;
+  const g = FL.g, dpr = FL.dpr, cv = FL.cv;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (FL.moving) g.clearRect(0, 0, cv.width, cv.height);
+  else { g.globalCompositeOperation = 'destination-in'; g.fillStyle = 'rgba(0,0,0,.9)'; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], pxM = 1 / (512 * 2 ** map.getZoom());
+  const { i0, j0, nx, ny, sp, TX, TY, WX, WY, K, PL } = F, h = FL.H;
+  const doT = S.fT && F.terr, doW = S.fW && F.hasW;
+  for (let p = 0; p < FL.N; p++) {
+    const isW = p >= FL.nT;
+    if (isW ? !doW : !doT) continue;
+    if (FL.L[p] < 0) { spawn(p, t3); FL.A[p] = Math.random() * FL.L[p]; continue; }
+    let x = FL.X[p], y = FL.Y[p];
+    const fi = x / sp - i0 - 0.5, fj = y / sp - j0 - 0.5;
+    if (!(fi >= 0 && fj >= 0 && fi < nx - 1 && fj < ny - 1)) { spawn(p, t3); continue; }
+    const ii = fi | 0, jj = fj | 0, ax = fi - ii, ay = fj - jj, q = jj * nx + ii;
+    const VX = isW ? WX : TX, VY = isW ? WY : TY;
+    const vx = (VX[q] * (1 - ax) + VX[q + 1] * ax) * (1 - ay) + (VX[q + nx] * (1 - ax) + VX[q + nx + 1] * ax) * ay;
+    const vy = (VY[q] * (1 - ax) + VY[q + 1] * ax) * (1 - ay) + (VY[q + nx] * (1 - ax) + VY[q + nx + 1] * ax) * ay;
+    const v = Math.hypot(vx, vy), qn = Math.round(fj) * nx + Math.round(fi);
+    let age = dt;
+    if (!isW) { if (v < 0.06) age = PL[qn] > 0.2 ? dt * 0.3 : dt * 4; else if (v < 0.3) age = dt * 0.45; } // slow air lingers where it pools
+    if ((FL.A[p] += age) > FL.L[p]) { spawn(p, t3); continue; }
+    if (v > 1e-4) { const pxs = isW ? Math.min(85, 15 * v) : Math.min(75, 28 * v), m = pxs * dt * pxM / v; x += vx * m; y -= vy * m; }
+    FL.X[p] = x; FL.Y[p] = y;
+    let u, w;
+    if (t3) { const pt = map.project([x * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * deg]); u = pt.x; w = pt.y; }
+    else { const xn = (x - FL.c0.x) / FL.s, yn = (y - FL.c0.y) / FL.s, d = h[6] * xn + h[7] * yn + 1; u = (h[0] * xn + h[1] * yn + h[2]) / d; w = (h[3] * xn + h[4] * yn + h[5]) / d; }
+    const pu = FL.U[p], pv = FL.V[p];
+    if (pu === pu && Math.abs(u - pu) < 40 && Math.abs(w - pv) < 40) { const P = paths[isW ? 3 : K[qn]]; P.moveTo(pu, pv); P.lineTo(u, w); }
+    FL.U[p] = u; FL.V[p] = w;
+  }
+  g.lineCap = 'round';
+  g.lineWidth = 1.3; g.strokeStyle = FLCOL[3]; g.stroke(paths[3]);
+  g.lineWidth = 1.9; for (let k = 0; k < 3; k++) { g.strokeStyle = FLCOL[k]; g.stroke(paths[k]); }
+  FL.drawn = true;
+  if (S.fP && !FL.moving && ts - (FL.pulse || 0) > 200) { // slow "breathing" of the pooled air, about 4 s a cycle
+    FL.pulse = ts; const k = 0.72 + 0.28 * Math.sin(ts / 650);
+    if (map.getLayer('pool')) map.setPaintProperty('pool', 'heatmap-opacity', k);
+    if (map.getLayer('lift')) map.setPaintProperty('lift', 'heatmap-opacity', 0.62 + 0.23 * Math.sin(ts / 650 + 1.5));
+  }
 }
 
 /* ---------- my location & compass ---------- */
@@ -750,15 +1124,19 @@ function declHere() {
 const screenAngle = () => +(screen.orientation?.angle ?? window.orientation ?? 0) || 0;
 function onOri(e) {
   let h = null, mag = false;
-  if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading)) { h = e.webkitCompassHeading; mag = true; }
+  // iPhone: webkitCompassHeading. Android: absolute alpha. Both are measured from magnetic north.
+  if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading) && e.webkitCompassHeading >= 0) h = e.webkitCompassHeading;
   else if (e.absolute && e.alpha != null) h = 360 - e.alpha;
   if (h == null) return;
-  lastOri = Date.now();
-  setHeading(h + screenAngle(), mag);
+  lastOri = Date.now(); $('cmpChip').hidden = true;
+  setHeading(h + screenAngle(), true);
 }
-function setHeading(h, mag) {
-  if (mag && S.decl === 'auto') h += declHere(); // phone compass reads magnetic north; the map is true north
-  h = norm(h + (+S.declOff || 0));
+function setHeading(h, compass) {
+  if (compass) {
+    if (S.decl === 'auto') h += declHere(); // phone compass reads magnetic north; the map is true north
+    h += +S.declOff || 0;                  // the fine-tune applies to the compass only, not to GPS direction of travel
+  }
+  h = norm(h);
   if (!hInit) { hx = Math.sin(h * rad); hy = Math.cos(h * rad); hInit = true; }
   else { hx = hx * 0.75 + Math.sin(h * rad) * 0.25; hy = hy * 0.75 + Math.cos(h * rad) * 0.25; }
   hdg = norm(Math.atan2(hx, hy) * deg);
@@ -787,7 +1165,7 @@ function startGPS() {
 function onPos(p) {
   const c = p.coords;
   const ok = v => v != null && !Number.isNaN(v) && v >= 0;
-  me = { lon: c.longitude, lat: c.latitude, acc: c.accuracy, alt: c.altitude, aacc: c.altitudeAccuracy, spd: ok(c.speed) ? c.speed : null, crs: ok(c.heading) ? c.heading : null, t: p.timestamp || Date.now() };
+  me = { lon: c.longitude, lat: c.latitude, acc: c.accuracy, alt: c.altitude, aacc: c.altitudeAccuracy, spd: ok(c.speed) ? c.speed : null, crs: ok(c.heading) ? c.heading : null, t: p.timestamp || Date.now(), rx: Date.now() };
   meMk.setLngLat([me.lon, me.lat]); if (!meAdded) { meMk.addTo(map); meAdded = true; crossVis(); }
   map.getSource('acc')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle([me.lon, me.lat], Math.max(3, me.acc))] } });
   if (Date.now() - lastOri > 3000 && me.crs != null && me.spd > 0.8) setHeading(me.crs, false); // no compass: use direction of travel
@@ -814,8 +1192,11 @@ function gpsChip(err) {
   const c = $('gpsChip');
   if (watchId == null) { c.innerHTML = '<i class="dot"></i>GPS off · tap to start'; return; }
   if (!me) { c.innerHTML = `<i class="dot wait"></i>${err ? 'No GPS fix yet' : 'Finding GPS…'}`; return; }
+  const age = Date.now() - (me.rx || me.t), stale = age > 120000;
+  meEl.style.opacity = stale ? '0.45' : '';
+  if (stale) { c.innerHTML = `<i class="dot bad"></i>No new GPS fix for ${ago(age).replace(' ago', '')}`; return; }
   const cls = me.acc <= 10 ? 'ok' : me.acc <= 30 ? 'mid' : 'bad';
-  c.innerHTML = `<i class="dot ${cls}"></i>±${esc(fDist(me.acc))}${me.spd > 0.3 ? ' · ' + esc(fSpd(me.spd)) : ''}`;
+  c.innerHTML = `<i class="dot ${cls}"></i>±${esc(fAcc(me.acc))}${me.spd > 0.3 ? ' · ' + esc(fSpd(me.spd)) : ''}`;
 }
 function updCompass() { $('cmpRot').setAttribute('transform', `rotate(${-map.getBearing()})`); refreshHud(); }
 
@@ -852,8 +1233,8 @@ function trkStats(segs) {
 }
 const saveRec = () => LS.set('suha.rec', rec);
 const recDur = () => rec ? (rec.paused ? rec.pAt : Date.now()) - rec.start - rec.pTot : 0;
-function recStart() { rec = { id: uid(), start: Date.now(), segs: [[]], paused: false, pAt: 0, pTot: 0, dist: 0, asc: 0, desc: 0, aRef: null, moving: 0 }; saveRec(); drawLive(); refreshAll(); wake(); if (watchId == null) startAll(); toast('Recording your track'); }
-function recPause() { if (!rec) return; if (rec.paused) { rec.pTot += Date.now() - rec.pAt; rec.paused = false; rec.segs.push([]); } else { rec.paused = true; rec.pAt = Date.now(); } saveRec(); refreshAll(); }
+function recStart() { rec = { id: uid(), start: Date.now(), segs: [[]], paused: false, pAt: 0, pTot: 0, dist: 0, asc: 0, desc: 0, aRef: null, moving: 0 }; saveRec(); recPoint(); drawLive(); refreshAll(); wake(); if (watchId == null) startAll(); toast('Recording your track'); }
+function recPause() { if (!rec) return; if (rec.paused) { rec.pTot += Date.now() - rec.pAt; rec.paused = false; rec.segs.push([]); recPoint(); } else { rec.paused = true; rec.pAt = Date.now(); } saveRec(); refreshAll(); }
 function recPoint() {
   if (!rec || rec.paused || !me || me.acc > 50) return;
   let seg = rec.segs[rec.segs.length - 1];
@@ -878,7 +1259,7 @@ function recStop() {
     <div class="row"><button class="btn red grow" id="ntDisc">Discard track</button></div>`, () => {
     $('ntSave').onclick = () => {
       const segs = rec.segs.filter(s => s.length > 1);
-      const t = { id: rec.id, name: $('ntName').value.trim() || def, date: rec.start, segs, dist: rec.dist, dur: recDur(), moving: rec.moving, asc: rec.asc, desc: rec.desc, c: COLORS[tracks.length % COLORS.length], vis: true };
+      const t = { id: rec.id, name: $('ntName').value.trim() || def, date: rec.start, segs, dist: rec.dist, dur: recDur(), moving: rec.moving, asc: rec.asc, desc: rec.desc, c: S.trkColor || COLORS[tracks.length % COLORS.length], vis: true };
       tracks.push(t);
       if (!saveT()) { tracks.pop(); saveT(); toast('Phone storage is full. Export and delete old tracks first.'); return; }
       rec = null; saveRec(); drawLive(); closeModal(); refreshAll(); toast('Track saved');
@@ -906,11 +1287,16 @@ function openTrk(t) {
   showModal(`<div class="mhead"><i class="sw" style="background:${esc(t.c)}"></i><div><h2>${esc(t.name)}</h2><div class="mute sm">${fDate(t.date)} · ${fTime(t.date)}</div></div></div>
     <div class="stats s3">${statV('Distance', fDist(t.dist))}${statV('Time', fDur(t.dur))}${statV('Moving', fDur(t.moving))}${statV('Avg moving', t.moving > 0 ? fSpd(t.dist / (t.moving / 1000)) : '—')}${statV('Climb', fAlt(t.asc))}${statV('Descent', fAlt(t.desc))}</div>
     <label>Name<input id="tkName" value="${esc(t.name)}" maxlength="60"></label>
-    <div class="row"><button class="btn pri grow" id="tkZoom">Show on map</button><button class="btn grow" id="tkExp">Export GPX</button></div>
+    <label>Colour</label>${swatches('tkCol', t.c)}
+    <div class="row"><button class="btn pri grow" id="tkZoom">Show on map</button></div>
+    <div class="row"><button class="btn grow" id="tkExp">Export GPX</button><button class="btn grow" id="tkKmz">Export KMZ</button></div>
     <div class="row"><button class="btn red grow" id="tkDel">Delete</button><button class="btn grow" id="tkX">Close</button></div>`, () => {
     const keepName = () => { const n = $('tkName').value.trim(); if (n && n !== t.name) { t.name = n; saveT(); rerender(); } };
+    const fname = () => t.name.replace(/[^\w\- ]+/g, '').trim() || 'track';
+    swBind('tkCol', c => { t.c = c; saveT(); rerender(); for (const b of $('tkCol').querySelectorAll('button')) b.classList.toggle('on', b.dataset.c === c); });
     $('tkZoom').onclick = () => { keepName(); t.vis = true; saveT(); rerender(); fitPts(t.segs.flat()); };
-    $('tkExp').onclick = () => { keepName(); saveFile(`${t.name.replace(/[^\w\- ]+/g, '').trim() || 'track'}.gpx`, gpx([], [t])); };
+    $('tkExp').onclick = () => { keepName(); saveFile(`${fname()}.gpx`, gpx([], [t])); };
+    $('tkKmz').onclick = async () => { keepName(); saveBlob(`${fname()}.kmz`, await kmz([], [t], t.name)); };
     $('tkDel').onclick = async () => { if (await ask(`Delete the track “${t.name}”?`, 'Delete')) { tracks = tracks.filter(x => x.id !== t.id); saveT(); closeModal(); rerender(); } };
     $('tkX').onclick = () => { keepName(); closeModal(); };
   });
@@ -1001,9 +1387,11 @@ function navUpdate(light) {
   $('navArrow').style.transform = `rotate(${rel ?? norm(b - map.getBearing())}deg)`;
   let turn = '';
   if (rel != null) { const r = rel > 180 ? rel - 360 : rel; turn = Math.abs(r) < 10 ? ' · straight ahead' : ` · turn ${Math.round(Math.abs(r))}° ${r > 0 ? 'right' : 'left'}`; }
-  const here_ = d < Math.max(8, me.acc);
-  set('navTxt', here_ ? `You're here (within ${fDist(Math.max(8, me.acc))})` : `${fDist(d)} · ${Math.round(b)}° ${card(b)}${turn}${me.spd > 0.5 ? ' · ' + fDur(d / me.spd * 1000) : ''}`);
+  // arrival: within 10-15 m depending on GPS accuracy, never "within" a big error circle
+  const rad_ = clamp(me.acc, 10, 15), here_ = d < rad_, weak = me.acc > 25;
+  set('navTxt', (here_ ? `You're here (within ${fAcc(rad_)})` : `${fDist(d)} · ${Math.round(b)}° ${card(b)}${turn}${me.spd > 0.5 ? ' · ' + fDur(d / me.spd * 1000) : ''}`) + (weak ? ` · ⚠ weak GPS ±${fAcc(me.acc)}` : ''));
   if (here_ && !nav.arrived) { nav.arrived = true; toast(`You've reached ${nav.name}`); }
+  if (!here_ && d > rad_ * 2.5) nav.arrived = false;
 }
 
 /* ---------- measure ---------- */
@@ -1022,9 +1410,11 @@ function drawMeas() {
 }
 
 /* ---------- Nova Scotia land lookups ---------- */
-async function identify(svc, p, layers) {
+async function identify(svc, p, layers, local) {
   const b = map.getBounds(), cv = map.getCanvas();
-  const q = new URLSearchParams({ geometry: `${p[0]},${p[1]}`, geometryType: 'esriGeometryPoint', sr: '4326', layers, tolerance: '3', mapExtent: `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`, imageDisplay: `${cv.clientWidth},${cv.clientHeight},96`, returnGeometry: 'false', f: 'json' });
+  // local: ask about a small window round the point, so layers that only draw when zoomed in (property lines) still answer
+  const a = 0.0025, ext = local ? `${p[0] - a},${p[1] - a},${p[0] + a},${p[1] + a}` : `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
+  const q = new URLSearchParams({ geometry: `${p[0]},${p[1]}`, geometryType: 'esriGeometryPoint', sr: '4326', layers, tolerance: local ? '0' : '3', mapExtent: ext, imageDisplay: local ? '400,400,96' : `${cv.clientWidth},${cv.clientHeight},96`, returnGeometry: local ? 'true' : 'false', f: 'json' });
   const r = await fetch(`${svc}/identify?${q}`); if (!r.ok) throw new Error(r.status);
   const j = await r.json(); if (j.error) throw new Error(j.error.message || 'error');
   return j.results || [];
@@ -1036,16 +1426,33 @@ function landHtml(rs) {
     return `<div class="land"><b>${esc(r.layerName)}</b>${at.map(([k, v]) => `<div><span>${esc(k)}:</span> ${esc(v)}</div>`).join('')}</div>`;
   }).join('');
 }
+function ringsArea(rings) { // outer rings add, holes subtract (Esri: outer clockwise)
+  let s = 0;
+  for (const r of rings) { let k = 0; for (let i = 0; i < r.length - 1; i++) k += (r[i + 1][0] - r[i][0]) * (r[i + 1][1] + r[i][1]); s += (k > 0 ? 1 : -1) * area(r.slice(0, -1)); }
+  return Math.abs(s);
+}
+function showParcel(rings) { map.getSource('parcel')?.setData(rings ? { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: rings } } : empty); }
 async function landCheck(p, out) {
   out.innerHTML = '<p class="mute sm">Checking the provincial maps…</p>';
-  const [a, b] = await Promise.allSettled([identify(CROWN, p, 'all'), identify(NOVAROC, p, 'all:' + WILD_IDS.join(','))]);
+  const [a, b, c] = await Promise.allSettled([identify(CROWN, p, 'all'), identify(NOVAROC, p, 'all:' + WILD_IDS.join(',')), identify(NSPRD, p, 'all', true)]);
   let h = '', failed = 0;
-  if (a.status === 'fulfilled') h += a.value.length ? `<h3>Crown land</h3>${landHtml(a.value)}` : '<p><b>No Crown land parcel</b> on the province\'s Crown land map at this spot. It is likely private or other ownership.</p>';
+  const crown = a.status === 'fulfilled' && a.value.length, parcel = c.status === 'fulfilled' ? c.value.find(r => r.attributes?.PID) : null;
+  if (a.status === 'fulfilled') h += crown ? `<h3>Crown land</h3>${landHtml(a.value)}` : `<p><b>Not Crown land</b> on the province's Crown land map${parcel ? ', so this parcel is most likely private' : '. It is likely private or other ownership'}.</p>`;
+  else failed++;
+  if (parcel) {
+    const at = parcel.attributes, rings = parcel.geometry?.rings, ac = rings ? ringsArea(rings) : null, upd = /^\d{8}$/.test(at.UPDAT_DATE || '') ? `${at.UPDAT_DATE.slice(0, 4)}-${at.UPDAT_DATE.slice(4, 6)}-${at.UPDAT_DATE.slice(6)}` : '';
+    showParcel(rings || null);
+    h += `<h3>Property parcel</h3><div class="land"><b>PID ${esc(at.PID)}</b>${ac ? `<div>About ${fArea(ac)}</div>` : ''}${upd ? `<div><span>Boundary last updated:</span> ${esc(upd)}</div>` : ''}<div><span>Outlined on the map in light blue.</span></div></div>
+      <div class="row"><button class="btn sm grow" data-pid="${esc(at.PID)}">Copy PID</button><button class="btn sm grow" data-clr="1">Clear outline</button></div>
+      ${crown ? '' : `<p class="sm">The province doesn't give owner names for free. To find the registered owner of PID ${esc(at.PID)}: search it in <b>Property Online</b> (Service Nova Scotia, monthly subscription), request it from <b>ViewPoint.ca</b> (pay per request), or ask at any <b>Land Registry office</b> (small search fee). Get the owner's permission before you hunt.</p>`}`;
+  } else if (c.status === 'fulfilled') { showParcel(null); h += '<p class="mute sm">No property parcel found at this exact spot (it may be on a road, a lake or a parcel edge).</p>'; }
   else failed++;
   if (b.status === 'fulfilled') { if (b.value.length) h += `<h3>Wildlife &amp; protected areas</h3>${landHtml(b.value)}`; }
   else failed++;
-  if (failed) h += `<p class="mute sm">Couldn't reach ${failed === 2 ? 'the' : 'one of the'} provincial map services (no signal, or the service is down).</p>`;
-  out.innerHTML = h + '<p class="mute sm">Province of Nova Scotia data. Confirm boundaries, postings and hunting rules on the ground.</p>';
+  if (failed) h += `<p class="mute sm">Couldn't reach ${failed === 3 ? 'the' : 'some of the'} provincial map services (no signal, or the service is down).</p>`;
+  out.innerHTML = h + '<p class="mute sm">Province of Nova Scotia data. Property lines are for reference only, not legal survey boundaries. Confirm boundaries, postings and hunting rules on the ground.</p>';
+  for (const el of out.querySelectorAll('[data-pid]')) el.onclick = () => copy(el.dataset.pid);
+  for (const el of out.querySelectorAll('[data-clr]')) el.onclick = () => { showParcel(null); el.remove(); };
 }
 let legendHtml = '';
 async function loadLegend() {
@@ -1071,16 +1478,93 @@ function gpx(ws, ts) {
   }
   return s + '</gpx>\n';
 }
-async function saveFile(name, text) {
-  const blob = new Blob([text], { type: 'application/gpx+xml' });
+async function saveBlob(name, blob) {
   try {
-    const file = new File([blob], name, { type: 'application/gpx+xml' });
+    const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
 }
+const saveFile = (name, text, type = 'application/gpx+xml') => saveBlob(name, new Blob([text], { type }));
 function exportAll() { if (!wpts.length && !tracks.length) { toast('Nothing to export yet'); return; } saveFile(`sams-hunting-${localDay()}.gpx`, gpx(wpts, tracks)); }
+
+/* ---------- KMZ (Google Earth) ---------- */
+const CRCT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRCT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files, type) { // plain ZIP, files stored uncompressed; doc.kml goes first as Google Earth expects
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const d = new Date(), dd = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(), tt = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length, h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, tt, true); h.setUint16(12, dd, true);
+    h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, tt, true); c.setUint16(14, dd, true);
+    c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    parts.push(new Uint8Array(h.buffer), nm, f.data); cen.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + sz;
+  }
+  const cs = cen.reduce((s, x) => s + x.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type });
+}
+const kcol = (hex, a = 'ff') => { const h = String(hex || '#ff6b1a').replace('#', '').padEnd(6, '0'); return a + h.slice(4, 6) + h.slice(2, 4) + h.slice(0, 2); };
+function iconPng(ty) {
+  const t = TY[ty] || TY.pin, c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2); g.fillStyle = t[3]; g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke();
+  g.font = '32px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t[2], 32, 34);
+  return new Promise(res => c.toBlob(b => b ? b.arrayBuffer().then(x => res(new Uint8Array(x))) : res(null), 'image/png'));
+}
+async function kmz(ws, ts, name) {
+  const used = [...new Set(ws.map(w => (TY[w.type] ? w.type : 'pin')))], icons = [];
+  for (const ty of used) { const d = await iconPng(ty); if (d) icons.push({ name: `files/${ty}.png`, data: d }); }
+  const iso = t => new Date(t).toISOString();
+  let k = `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xesc(name)}</name>`;
+  for (const ty of used) k += `<Style id="w-${ty}"><IconStyle><scale>1.1</scale><Icon><href>${icons.some(i => i.name === `files/${ty}.png`) ? `files/${ty}.png` : 'http://maps.google.com/mapfiles/kml/paddle/wht-circle.png'}</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle><LabelStyle><scale>0.9</scale></LabelStyle></Style>`;
+  ts.forEach((t, i) => { k += `<Style id="t${i}"><LineStyle><color>${kcol(t.c)}</color><width>4</width></LineStyle></Style>`; });
+  if (ws.length) {
+    k += '<Folder><name>Waypoints</name>';
+    for (const w of ws) {
+      const ty = TY[w.type] ? w.type : 'pin', d = `${TY[ty][1]}${w.notes ? ' — ' + w.notes : ''}\n${fmtC(w.lat, w.lon, 'dd')}${w.alt != null ? ' · ' + fAlt(w.alt) : ''}\nMarked ${fDate(w.t)} ${fTime(w.t)}`;
+      k += `<Placemark><name>${xesc(w.name)}</name><description>${xesc(d)}</description><TimeStamp><when>${iso(w.t)}</when></TimeStamp><styleUrl>#w-${ty}</styleUrl><Point><coordinates>${(+w.lon).toFixed(7)},${(+w.lat).toFixed(7)}</coordinates></Point></Placemark>`;
+    }
+    k += '</Folder>';
+  }
+  if (ts.length) {
+    k += '<Folder><name>Tracks</name>';
+    ts.forEach((t, i) => {
+      const segs = t.segs.filter(s => s.length > 1); if (!segs.length) return;
+      const d = `${fDate(t.date)} · ${fDist(t.dist)} · ${fDur(t.dur)} · climb ${fAlt(t.asc)}`;
+      k += `<Placemark><name>${xesc(t.name)}</name><description>${xesc(d)}</description><TimeStamp><when>${iso(t.date)}</when></TimeStamp><styleUrl>#t${i}</styleUrl><MultiGeometry>${segs.map(s => `<LineString><tessellate>1</tessellate><coordinates>${s.map(p => `${p[0]},${p[1]}`).join(' ')}</coordinates></LineString>`).join('')}</MultiGeometry></Placemark>`;
+    });
+    k += '</Folder>';
+  }
+  k += '</Document></kml>\n';
+  return zipStore([{ name: 'doc.kml', data: new TextEncoder().encode(k) }, ...icons], 'application/vnd.google-earth.kmz');
+}
+async function exportKmz() { if (!wpts.length && !tracks.length) { toast('Nothing to export yet'); return; } saveBlob(`sams-hunting-${localDay()}.kmz`, await kmz(wpts, tracks, `Sam's Hunting ${localDay()}`)); }
+
+/* ---------- full backup: settings, waypoints, tracks ---------- */
+function backupAll() {
+  const b = { app: 'sams-ultimate-hunting-app', v: 2, t: Date.now(), settings: S, wpts, tracks };
+  saveFile(`sams-hunting-backup-${localDay()}.json`, JSON.stringify(b), 'application/json');
+}
+function restoreBackup(file) {
+  const rd = new FileReader();
+  rd.onload = async () => {
+    let b; try { b = JSON.parse(String(rd.result)); } catch { b = null; }
+    if (!b || b.app !== 'sams-ultimate-hunting-app') { toast("That isn't a backup from this app"); return; }
+    if (!(await ask('Restore this backup? Its settings replace yours, and its waypoints and tracks are added to the ones on this phone.', 'Restore'))) return;
+    const hw = new Set(wpts.map(w => w.id)), ht = new Set(tracks.map(t => t.id));
+    let nw = 0, nt = 0;
+    for (const w of b.wpts || []) if (w && w.id && !hw.has(w.id) && !bad(w.lat) && !bad(w.lon)) { wpts.push(w); nw++; }
+    for (const t of b.tracks || []) if (t && t.id && !ht.has(t.id) && Array.isArray(t.segs)) { tracks.push(t); nt++; }
+    Object.assign(S, DEF, b.settings || {}); delete S.units; delete S.therm;
+    saveS(); saveW(); saveT(); applyLayers(); set3D(!!S.t3d); flowSoon(0); thermSoon(true); refreshAll(); refreshHud(); updateCross(); gpsChip();
+    toast(`Restored settings, ${nw} waypoint${nw === 1 ? '' : 's'} and ${nt} track${nt === 1 ? '' : 's'}`);
+  };
+  rd.readAsText(file);
+}
 function importGpx(file) {
   const rd = new FileReader();
   rd.onload = () => {
@@ -1153,6 +1637,9 @@ const tog = (id, l, on) => `<label class="tog"><span>${l}</span><input type="che
 const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 const segBind = (id, fn) => { const e = $(id); if (e) e.onclick = ev => { const b = ev.target.closest('button[data-v]'); if (b) fn(b.dataset.v); }; };
 const onChk = (id, fn) => { const e = $(id); if (e) e.onchange = () => fn(e.checked); };
+const TCOLS = ['#ff6b1a', '#ffd60a', '#34c759', '#00e5a0', '#3fa9ff', '#bf5af2', '#ff375f', '#ff2d2d', '#ffffff', '#000000'];
+const swatches = (id, cur) => `<div class="swatches" id="${id}">${TCOLS.map(c => `<button type="button" data-c="${c}" style="--c:${c}" class="${c === String(cur).toLowerCase() ? 'on' : ''}" aria-label="Colour ${c}"></button>`).join('')}<input type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(cur) ? cur : '#ff6b1a')}" aria-label="Pick any colour"></div>`;
+const swBind = (id, fn) => { const e = $(id); if (!e) return; e.onclick = ev => { const b = ev.target.closest('button[data-c]'); if (b) fn(b.dataset.c); }; const ci = e.querySelector('input[type=color]'); if (ci) ci.onchange = () => fn(ci.value.toLowerCase()); };
 
 const panels = {
   track: {
@@ -1162,12 +1649,14 @@ const panels = {
       <div class="row">${!rec ? '<button class="btn pri grow" id="tStart">● Start recording</button>' : `<button class="btn grow" id="tPause">${rec.paused ? '▶ Resume' : '❚❚ Pause'}</button><button class="btn red grow" id="tStop">■ Stop &amp; save</button>`}</div>
       <div class="stats">${stat('tDist', 'Distance')}${stat('tDur', 'Time')}${stat('tMov', 'Moving')}${stat('tSpd', 'Speed')}${stat('tAvg', 'Avg moving')}${stat('tAlt', 'Altitude')}${stat('tAsc', 'Climb')}${stat('tHdg', 'Heading')}</div>
       <p class="mute sm" id="tGps"></p>
+      <div class="lab"><span>Colour of the track you're recording</span></div>${swatches('tCol', S.trkColor)}
       <p class="mute sm">Keep the app open with the screen on while recording. iPhone pauses web apps when they're in the background or the screen locks.</p>
       <h3>Saved tracks</h3>
       <div class="list">${list.length ? list.map(t => `<div class="item" data-trk="${t.id}"><i class="sw" style="background:${esc(t.c)}"></i><div class="grow"><b>${esc(t.name)}</b><div class="mute">${fDate(t.date)} · ${fDist(t.dist)} · ${fDur(t.dur)}</div></div><button class="ib" data-eye="1" aria-label="Show or hide on map">${t.vis ? ICON.eye : ICON.eyeOff}</button></div>`).join('') : '<p class="mute">No saved tracks yet. Start recording to lay down your route in and out.</p>'}</div>`;
     },
     bind() {
       $('tStart') && ($('tStart').onclick = recStart); $('tPause') && ($('tPause').onclick = recPause); $('tStop') && ($('tStop').onclick = recStop);
+      swBind('tCol', c => { S.trkColor = c; saveS(); applyLayers(); for (const b of $('tCol').querySelectorAll('button')) b.classList.toggle('on', b.dataset.c === c); toast('Track colour saved'); });
       for (const el of $('sheetBody').querySelectorAll('[data-trk]')) el.onclick = e => {
         const t = tracks.find(x => x.id === el.dataset.trk); if (!t) return;
         if (e.target.closest('[data-eye]')) { t.vis = !t.vis; saveT(); rerender(); return; }
@@ -1178,7 +1667,7 @@ const panels = {
       set('tDist', fDist(rec ? rec.dist : 0)); set('tDur', fDur(recDur())); set('tMov', fDur(rec ? rec.moving : 0));
       set('tSpd', me ? fSpd(me.spd ?? 0) : '—'); set('tAvg', rec && rec.moving > 0 ? fSpd(rec.dist / (rec.moving / 1000)) : '—');
       set('tAlt', me ? fAlt(me.alt) : '—'); set('tAsc', fAlt(rec ? rec.asc : 0)); set('tHdg', hdg != null ? `${Math.round(hdg)}° ${card(hdg)}` : '—');
-      set('tGps', me ? `GPS accuracy ±${fDist(me.acc)}${me.aacc ? ' · altitude ±' + fAlt(me.aacc) : ''}${!bad(me.crs) && me.spd > 0.5 ? ` · travelling ${Math.round(me.crs)}° ${card(me.crs)}` : ''}` : watchId == null ? 'GPS is off. Tap the arrow button on the right to start it.' : 'Waiting for a GPS fix…');
+      set('tGps', me ? `GPS accuracy ±${fAcc(me.acc)}${me.aacc ? ' · altitude ±' + fAlt(me.aacc) : ''}${!bad(me.crs) && me.spd > 0.5 ? ` · travelling ${Math.round(me.crs)}° ${card(me.crs)}` : ''}` : watchId == null ? 'GPS is off. Tap the arrow button on the right to start it.' : 'Waiting for a GPS fix…');
     }
   },
   marks: {
@@ -1188,15 +1677,18 @@ const panels = {
       <div class="row"><button class="btn pri grow" id="wHere">Mark my spot</button><button class="btn grow" id="wCross">Mark crosshair</button></div>
       <p class="mute sm">Or press and hold anywhere on the map.</p>
       ${nav ? `<div class="callout">Heading to <b>${esc(nav.name)}</b> <button class="btn sm" id="wNavX">Stop</button></div>` : ''}
+      ${!nav && wpts.some(w => w.type === 'truck') ? '<div class="row"><button class="btn grow" id="wTruck">🛻 Guide me back to the truck</button></div>' : ''}
       <div class="list">${list.length ? list.map(w => { const t = TY[w.type] || TY.pin; return `<div class="item" data-wp="${w.id}"><span class="wpi" style="--c:${t[3]}">${t[2]}</span><div class="grow"><b>${esc(w.name)}</b><div class="mute">${t[1]} · <span data-wd="${w.id}"></span></div></div><button class="ib" data-go="1" aria-label="Go to">${ICON.go}</button></div>`; }).join('') : '<p class="mute">No waypoints yet. Mark your stands, blinds, rubs, scrapes, trail cams and the truck.</p>'}</div>
-      <div class="row"><label class="btn grow">Import GPX<input type="file" id="wImp" class="vh"></label><button class="btn grow" id="wExp">Export all (GPX)</button></div>`;
+      <div class="row"><button class="btn grow" id="wExp">Export GPX</button><button class="btn grow" id="wKmz">Export KMZ (Google Earth)</button></div>
+      <div class="row"><label class="btn grow">Import GPX<input type="file" id="wImp" class="vh"></label></div>`;
     },
     bind() {
       $('wHere').onclick = markMe;
       $('wCross').onclick = () => { const c = map.getCenter(); newWpAt([c.lng, c.lat]); };
       $('wNavX') && ($('wNavX').onclick = () => { navStop(); rerender(); });
-      $('wImp').onchange = e => { const f = e.target.files[0]; if (f) importGpx(f); };
-      $('wExp').onclick = exportAll;
+      $('wTruck') && ($('wTruck').onclick = () => { const h = me ? [me.lon, me.lat] : null, ts = wpts.filter(w => w.type === 'truck').sort((a, b) => h ? dist(h, [a.lon, a.lat]) - dist(h, [b.lon, b.lat]) : b.t - a.t); navTo({ name: ts[0].name, lon: ts[0].lon, lat: ts[0].lat }); });
+      $('wImp').onchange = e => { const f = e.target.files[0]; if (f) importGpx(f); e.target.value = ''; };
+      $('wExp').onclick = exportAll; $('wKmz').onclick = exportKmz;
       for (const el of $('sheetBody').querySelectorAll('[data-wp]')) el.onclick = e => {
         const w = wpts.find(x => x.id === el.dataset.wp); if (!w) return;
         if (e.target.closest('[data-go]')) navTo({ name: w.name, lon: w.lon, lat: w.lat }); else openWp(w.id);
@@ -1216,7 +1708,7 @@ const panels = {
       const c = wx.c || {}, age = Date.now() - wx.t;
       return `<h2>Wind &amp; weather</h2>
       <div class="windTop">${windDial(w)}<div><div class="big">From ${card(w.wd)} <span class="mute">${Math.round(w.wd)}°</span></div><div class="big2">${windU(w.ws)} ${windUnit()}${w.wg != null ? ` <span class="mute">gusts ${windU(w.wg)}</span>` : ''}</div><div id="wRel" class="rel"></div></div></div>
-      <div class="stats s3">${statV('Temp', fTemp(c.temp))}${statV('Feels like', fTemp(c.feel))}${statV('Humidity', bad(c.rh) ? '—' : c.rh + '%')}${statV('Cloud', bad(c.cloud) ? '—' : c.cloud + '%')}${statV('Pressure', bad(c.press) ? '—' : Math.round(c.press) + ' hPa')}${statV('Precip', bad(c.pr) ? '—' : imp() ? (c.pr / 25.4).toFixed(2) + ' in' : c.pr + ' mm')}</div>
+      <div class="stats s3">${statV('Temp', fTemp(c.temp))}${statV('Feels like', fTemp(c.feel))}${statV('Humidity', bad(c.rh) ? '—' : c.rh + '%')}${statV('Cloud', bad(c.cloud) ? '—' : c.cloud + '%')}${statV('Pressure', bad(c.press) ? '—' : Math.round(c.press) + ' hPa')}${statV('Precip', bad(c.pr) ? '—' : S.aUnit === 'ft' ? (c.pr / 25.4).toFixed(2) + ' in' : c.pr + ' mm')}</div>
       <h3>Next 24 hours</h3><div class="hours">${hoursStrip()}</div>
       <p class="mute sm">Forecast for ${S.wxFrom === 'map' || !me ? 'the map centre' : 'your location'} · updated ${age < 9e4 ? 'just now' : ago(age)}${navigator.onLine ? '' : ' · offline'} · Open-Meteo</p>
       ${seg('wxFrom', [['me', 'At my GPS'], ['map', 'At map centre']], S.wxFrom)}
@@ -1231,26 +1723,75 @@ const panels = {
       <div id="thStat" class="callout">Working it out…</div>
       <div class="lab"><span>Forecast time</span><b id="thTime"></b></div>
       <input type="range" id="thSl" min="0" max="24" step="1" value="${tOff}" aria-label="Hours from now">
-      ${seg('thMode', [['drift', 'Scent drift (wind + thermals)'], ['therm', 'Thermals only']], S.tmode)}
-      <div class="keys"><span><i style="background:var(--up)"></i>Rising</span><span><i style="background:var(--dn)"></i>Falling</span><span><i style="background:var(--mx)"></i>Switching</span><span><i style="background:#eee"></i>Wind-driven</span></div>
-      ${tog('thOn', 'Arrows on the map', S.therm)}${tog('coneOn', 'Scent cone', S.cone)}
+      <h3>On the map</h3>
+      ${seg('thView', [['flow', 'Animated flow'], ['arrows', 'Arrows'], ['off', 'Off']], S.tview)}
+      ${S.tview === 'flow' ? `${tog('fT', '<span><b class="up">●</b> <b class="dn">●</b> Thermal flow</span>', S.fT)}${tog('fW', '<span><b class="wd">●</b> Wind flow</span>', S.fW)}${tog('fP', 'Show where cool air pools (blue) and warm air lifts off (orange)', S.fP)}
+      <div class="keys"><span><i style="background:var(--up)"></i>Rising thermal</span><span><i style="background:var(--dn)"></i>Falling thermal</span><span><i style="background:var(--mx)"></i>Switching</span><span><i style="background:#fff"></i>Wind at ground level</span></div>
+      <p class="mute sm" id="flMsg"></p>
+      <p class="mute sm">Thermals and wind are drawn as separate layers, so you see both at once. Falling thermals run downhill, follow gullies and draws, and pool in low flat ground (blue glow). The wind layer speeds up over ridges and slows in hollows. Moving speeds are sped up so you can see them.</p>`
+      : S.tview === 'arrows' ? `${seg('thMode', [['drift', 'Point where scent drifts (wind + thermal)'], ['therm', 'Point along the thermal']], S.tmode)}
+      <div class="keys"><span><i style="background:var(--up)"></i>Rising</span><span><i style="background:var(--dn)"></i>Falling</span><span><i style="background:var(--mx)"></i>Switching</span></div>` : ''}
+      <h3>Scent cone</h3>
+      ${tog('coneOn', 'Scent cone (where your scent goes: wind + thermal)', S.cone)}
       ${seg('coneFrom', [['me', 'Cone from me'], ['cross', 'Cone from crosshair']], S.coneFrom)}
       <p class="mute sm" id="thSun"></p>
-      <p class="mute sm">Estimated from the ground under each arrow (how steep it is and which way it faces), the sun's angle, cloud cover and the wind forecast. Zoom in close to see the arrows. Put the crosshair on a stand and slide the time to see how it hunts at first light or last light. Always confirm with a puffer bottle or milkweed.</p>`;
+      <p class="mute sm">Estimated from the ground (how steep it is, which way it faces, and whether it's a ridge or a hollow), the sun's angle, cloud cover and the wind forecast. Zoom in close to see thermals. Put the crosshair on a stand and slide the time to see how it hunts at first light or last light. Always confirm with a puffer bottle or milkweed.</p>`;
     },
     bind() {
-      $('thSl').oninput = e => { tOff = +e.target.value; panels.therm.refresh(); thermSoon(true); thermPos(true); refreshHud(); };
+      $('thSl').oninput = e => { tOff = +e.target.value; panels.therm.refresh(); thermSoon(true); thermPos(true); refreshHud(); flowSoon(80); };
+      segBind('thView', v => { S.tview = v; saveS(); applyLayers(); thermSoon(true); flowSoon(0); rerender(); });
       segBind('thMode', v => { S.tmode = v; saveS(); thermSoon(true); thermPos(true); rerender(); });
-      onChk('thOn', v => { S.therm = v; saveS(); applyLayers(); thermSoon(true); });
+      onChk('fT', v => { S.fT = v; saveS(); flowSoon(0); });
+      onChk('fW', v => { S.fW = v; saveS(); flowSoon(0); });
+      onChk('fP', v => { S.fP = v; saveS(); applyLayers(); flowSoon(0); });
       onChk('coneOn', v => { S.cone = v; saveS(); applyLayers(); drawCone(); });
       segBind('coneFrom', v => { S.coneFrom = v; saveS(); thermPos(true); rerender(); });
     },
     refresh() {
       const t = Date.now() + tOff * 36e5;
       set('thTime', tOff ? `${new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric' })} (+${tOff} h)` : 'Now');
-      const el = $('thStat'); if (el) el.innerHTML = map.getZoom() < 11.5 && S.therm ? 'Zoom in closer to see thermal arrows on the map.<br>' + thermStatusHtml() : thermStatusHtml();
+      const el = $('thStat'); if (el) el.innerHTML = map.getZoom() < 11.5 && S.tview === 'arrows' ? 'Zoom in closer to see thermal arrows on the map.<br>' + thermStatusHtml() : thermStatusHtml();
+      const fm = $('flMsg'); if (fm) fm.textContent = FL.msg || (!wxAt(t) && S.fW ? 'Wind flow needs the forecast (it loads with a signal).' : '');
       const c = map.getCenter(), p = thermInfo?.p || [c.lng, c.lat], sp = sunPos(t, p[1], p[0]), st = sunTimes(t, p[1], p[0]);
       set('thSun', `Sun ${sp.alt > 0 ? `${Math.round(sp.alt)}° up in the ${card(sp.az)}` : 'below the horizon'} · sunrise ${st.rise ? fTime(st.rise) : '—'} · sunset ${st.set ? fTime(st.set) : '—'}`);
+    }
+  },
+  sun: {
+    html() {
+      const p = locNow(), s0 = dayAdd(dayStart(), solDay), d = solunar(s0, p[1], p[0]), now = Date.now(), ph = moon(Math.max(now, s0));
+      const pct = x => clamp((x - s0) / (d.s1 - s0) * 100, 0, 100).toFixed(2), st = d.st;
+      const bar = (a, b, cls) => `<i class="${cls}" style="left:${pct(a)}%;width:${(pct(b) - pct(a)).toFixed(2)}%"></i>`;
+      let tl = '';
+      if (st.dawn && st.dusk) tl += bar(st.dawn, st.dusk, 'tw');
+      if (st.rise && st.set) tl += bar(st.rise, st.set, 'day');
+      for (const x of d.per) tl += bar(x.a, x.b, x.k);
+      if (now >= s0 && now < d.s1) tl += `<i class="now" style="left:${pct(now)}%"></i>`;
+      const dayName = solDay === 0 ? 'Today' : solDay === 1 ? 'Tomorrow' : new Date(s0).toLocaleDateString([], { weekday: 'long' });
+      const rows = d.per.map(x => `<div class="per"><span class="tag ${x.k}">${x.k === 'maj' ? 'MAJOR' : 'MINOR'}</span><div class="grow"><b>${fTime(x.a)} – ${fTime(x.b)}</b>${x.prime ? ' <span class="prime">★ at sunrise/sunset</span>' : ''}<div class="mute sm">${x.why} ${fTime(x.c)}${x.a < s0 || x.b > d.s1 ? (x.a < s0 ? ' · starts the day before' : ' · runs past midnight') : ''}</div></div></div>`).join('') || '<p class="mute">No solunar periods fall in this day.</p>';
+      const mp = moonPos(now, p[1], p[0]);
+      const ev = (l, a) => `<div><span>${l}</span><b>${a.length ? a.map(fTime).join(', ') : '—'}</b></div>`;
+      const sunRows = [['First light', st.dawn], ['Legal start*', st.rise && st.rise - 18e5], ['Sunrise', st.rise], ['Solar noon', st.noon], ['Sunset', st.set], ['Legal end*', st.set && st.set + 18e5], ['Last light', st.dusk]];
+      const wk = Array.from({ length: 7 }, (_, i) => { const s = dayAdd(dayStart(), i), x = solunar(s, p[1], p[0]); return `<div class="item" data-day="${i}"><span style="width:84px;flex:none">${i === 0 ? 'Today' : new Date(s).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</span><span class="grow">${starsHtml(x.stars)}</span><span class="mute sm">${x.label}</span></div>`; }).join('');
+      return `<h2>Solunar &amp; moon</h2>
+      <div class="row" style="align-items:center"><button class="btn sm" id="sPrev" ${solDay ? '' : 'disabled style="opacity:.4"'}>‹</button><b class="grow" style="text-align:center">${dayName}, ${new Date(s0).toLocaleDateString([], { month: 'short', day: 'numeric' })}</b><button class="btn sm" id="sNext" ${solDay < 13 ? '' : 'disabled style="opacity:.4"'}>›</button></div>
+      <div class="solTop">${moonIcon(d.ph.ill, d.ph.wax, 54)}<div><div>${starsHtml(d.stars)} <b>${d.label}</b> <span class="mute sm">${d.score}/100</span></div><div class="mute sm">${d.ph.name} · ${Math.round(d.ph.ill * 100)}% lit${d.dnf < 1.5 ? ` · ${d.ph.el < 90 || d.ph.el > 270 ? 'new' : 'full'} moon` : ''}${d.ph.r < 57.5 ? ' · moon close (perigee)' : ''}</div></div></div>
+      <div class="tl" aria-hidden="true">${tl}</div><div class="tlx"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>
+      <div class="keys"><span><i style="background:var(--acc)"></i>Major</span><span><i style="background:var(--dn)"></i>Minor</span><span><i style="background:rgba(255,204,0,.35)"></i>Daylight</span></div>
+      ${rows}
+      <h3>Moon</h3><div class="sunGrid">${ev('Moonrise', d.rise)}${ev('Moonset', d.set)}${ev('Overhead', d.over)}${ev('Underfoot', d.under)}
+        <div><span>Moon now</span><b>${mp.alt > -0.5 ? `up ${Math.round(mp.alt)}° ${card(mp.az)}` : 'below horizon'}</b></div><div><span>Age</span><b>${ph.age.toFixed(1)} days</b></div>
+        <div><span>Next full</span><b>${(x => x ? new Date(x).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '—')(nextMoon(now, 180))}</b></div><div><span>Next new</span><b>${(x => x ? new Date(x).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '—')(nextMoon(now, 0))}</b></div></div>
+      <h3>Sun</h3><div class="sunGrid">${sunRows.map(([l, t]) => `<div><span>${l}</span><b>${t ? fTime(t) : '—'}</b></div>`).join('')}</div>
+      <h3>Next 7 days</h3><div class="list wk">${wk}</div>
+      ${tog('solOn', 'Show the current solunar period on the map', S.solChip)}
+      <p class="mute sm">For ${me ? 'your GPS location' : 'the map centre'}. Major periods: the moon overhead or underfoot, about 2 hours. Minor periods: moonrise and moonset, about 1 hour. ★ marks a period that lines up with sunrise or sunset. The day rating blends closeness to a new or full moon (half the score), periods at sunrise or sunset, and how near the moon is. Solunar theory (John Alden Knight) is popular but not proven; weather, temperature, pressure, the rut and hunting pressure usually matter more.</p>
+      <p class="mute sm full">*Nova Scotia allows hunting from half an hour before sunrise to half an hour after sunset. These times are calculated for this exact spot. The law uses the province's official sunrise and sunset table, which can differ by a few minutes, so check the Hunting &amp; Furharvesting Summary when you're cutting it close.</p>`;
+    },
+    bind() {
+      $('sPrev').onclick = () => { if (solDay > 0) { solDay--; rerender(); } };
+      $('sNext').onclick = () => { if (solDay < 13) { solDay++; rerender(); } };
+      for (const el of $('sheetBody').querySelectorAll('[data-day]')) el.onclick = () => { solDay = +el.dataset.day; rerender(); $('sheet').scrollTop = 0; };
+      onChk('solOn', v => { S.solChip = v; saveS(); solNow(); });
     }
   },
   layers: {
@@ -1267,6 +1808,8 @@ const panels = {
       <h3>Nova Scotia land</h3>
       ${tog('lyCrown', 'Crown land', S.crown)}
       ${tog('lyWild', 'Wildlife management areas, game sanctuaries, parks &amp; wilderness areas', S.wild)}
+      ${tog('lyProp', 'Property lines &amp; PID numbers (private land)', S.prop)}
+      <p class="mute sm">Property lines appear when you zoom in to about 1 km across the screen. Turn on Crown land too: parcels without Crown shading are private or other ownership.</p>
       <div class="row"><button class="btn grow" id="landBtn">Whose land is at the crosshair?</button></div>
       <div id="landOut"></div>
       <details id="legBox"><summary>Legend for the land layers</summary><div id="legOut" class="sm">Loading…</div></details>
@@ -1283,6 +1826,7 @@ const panels = {
       }
       onChk('lyCrown', v => { S.crown = v; saveS(); applyLayers(); if (v && map.getZoom() < 9) toast('Zoom in to see Crown land clearly'); });
       onChk('lyWild', v => { S.wild = v; saveS(); applyLayers(); });
+      onChk('lyProp', v => { S.prop = v; saveS(); applyLayers(); if (v && map.getZoom() < 13) toast('Zoom in closer to see property lines'); });
       $('landBtn').onclick = () => { const c = map.getCenter(); landCheck([c.lng, c.lat], $('landOut')); };
       $('legBox').ontoggle = () => { if ($('legBox').open) loadLegend(); };
       onChk('lyRoads', v => { S.roads = v; saveS(); applyLayers(); });
@@ -1293,57 +1837,89 @@ const panels = {
   },
   more: {
     html() {
-      return `<h2>Tools</h2>
+      const preset = S.dUnit === 'auto-m' && S.aUnit === 'm' && S.sUnit === 'kmh' && S.tUnit === 'c' ? 'metric' : S.dUnit === 'auto-yd' && S.aUnit === 'ft' && S.sUnit === 'mph' && S.tUnit === 'f' ? 'imperial' : '';
+      return `<h2>Tools &amp; settings</h2>
       <div class="row"><button class="btn grow" id="mMeas">${ICON.ruler} Measure distance &amp; area</button></div>
       <h3>Coordinates</h3>
       ${seg('fmtSeg', FMTS, S.coord)}
       <div class="kv"><span>Me</span><b id="cMe" class="mono">—</b><button class="btn sm" id="cpMe">Copy</button></div>
       <div class="kv"><span>Crosshair</span><b id="cCr" class="mono">—</b><button class="btn sm" id="cpCr">Copy</button></div>
       ${tog('crossOn', 'Show crosshair &amp; readout', S.cross)}
-      <h3>Sun &amp; moon today</h3><div id="sunBox" class="sunGrid"></div>
-      <h3>Settings</h3>
-      <div class="lab"><span>Units</span></div>${seg('unitSeg', [['metric', 'Metric'], ['imperial', 'Imperial']], S.units)}
+      <h3>Units</h3>
+      ${seg('unitSeg', [['metric', 'All metric'], ['imperial', 'All imperial']], preset)}
+      <div class="lab"><span>Distance</span><b id="uDistEx" class="sm"></b></div>
+      <select id="uDist" aria-label="Distance unit">${DUNITS.map(([v, l]) => `<option value="${v}" ${S.dUnit === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <div class="lab"><span>Elevation &amp; climb</span></div>${seg('uAlt', [['m', 'Metres'], ['ft', 'Feet']], S.aUnit)}
+      <div class="lab"><span>Speed &amp; wind</span></div>${seg('uSpd', [['kmh', 'km/h'], ['mph', 'mph'], ['ms', 'm/s'], ['kn', 'knots']], S.sUnit)}
+      <div class="lab"><span>Temperature</span></div>${seg('uTmp', [['c', '°C'], ['f', '°F']], S.tUnit)}
+      <h3>Compass</h3>
       <div class="lab"><span>Compass north</span><b id="declTxt" class="sm"></b></div>${seg('declSeg', [['auto', 'True north (matches map)'], ['raw', 'Magnetic']], S.decl)}
       <div class="lab"><span>Fine-tune compass</span><b id="offV">${(+S.declOff).toFixed(0)}°</b></div><input type="range" id="offSl" min="-20" max="20" step="1" value="${S.declOff}" aria-label="Compass offset in degrees">
       <p class="mute sm">If the arrow points off from a road or treeline you're lined up with, nudge this until it matches. Wave the phone in a figure-8 to recalibrate it.</p>
+      <h3>App</h3>
       ${tog('awakeOn', 'Keep the screen on while the app is open', S.awake)}
-      <h3>Backup</h3>
-      <div class="row"><button class="btn grow" id="bExp">Export everything (GPX)</button><label class="btn grow">Import GPX<input type="file" id="bImp" class="vh"></label></div>
+      ${tog('autoOn', 'Start GPS automatically when the app opens (skip the start screen)', S.autoGps)}
+      ${tog('solOn2', 'Show the current solunar period on the map', S.solChip)}
+      <div class="row"><button class="btn pri grow" id="sSave">Save settings</button><button class="btn grow" id="sReset">Reset settings</button></div>
+      <p class="mute sm">Every setting (map layers, units, thermals, track colour, coordinates, compass) is saved on this phone as soon as you change it, and is there next time you open the app. Open the app from its Home Screen icon: Safari keeps a separate copy of the settings for the browser tab.</p>
+      <h3>Backup &amp; export</h3>
+      <div class="row"><button class="btn grow" id="bAll">Back up everything</button><label class="btn grow">Restore a backup<input type="file" id="bRes" class="vh"></label></div>
+      <div class="row"><button class="btn grow" id="bExp">Export GPX</button><button class="btn grow" id="bKmz">Export KMZ</button><label class="btn grow">Import GPX<input type="file" id="bImp" class="vh"></label></div>
       <div class="row"><button class="btn red grow" id="bDel">Delete all my data</button></div>
-      <p class="mute sm">Waypoints and tracks are saved on this phone only. Export a GPX now and then to keep a backup. Removing the app from your Home Screen erases them.</p>
-      <p class="mute sm">Data: imagery and topo © Esri and partners · historical imagery: Esri World Imagery Wayback · elevation: AWS Terrain Tiles · weather: Open-Meteo.com · Crown land, wildlife and protected areas: Province of Nova Scotia · magnetic model: NOAA WMM2025.</p>`;
+      <p class="mute sm">A backup file holds your settings, waypoints and tracks; save it to Files or iCloud Drive and restore it on a new phone. GPX opens in most GPS apps; KMZ opens in Google Earth. Waypoints and tracks are kept on this phone only, and removing the app from your Home Screen erases them, so back up now and then.</p>
+      <p class="mute sm">Data: imagery and topo © Esri and partners · historical imagery: Esri World Imagery Wayback · elevation: AWS Terrain Tiles · weather: Open-Meteo.com · Crown land, wildlife and protected areas: Province of Nova Scotia · property boundaries: Service Nova Scotia (NSPRD) · magnetic model: NOAA WMM2025.</p>`;
     },
     bind() {
+      const unitsChanged = () => { saveS(); rerender(); refreshHud(); updateCross(); gpsChip(); recChip(); drawMeas(); navUpdate(); };
       $('mMeas').onclick = measStart;
       segBind('fmtSeg', v => { S.coord = v; saveS(); updateCross(); rerender(); });
       $('cpMe').onclick = () => { if (me) copy(fmtC(me.lat, me.lon)); else toast('No GPS fix yet'); };
       $('cpCr').onclick = () => { const c = map.getCenter(); copy(fmtC(c.lat, c.lng)); };
       onChk('crossOn', v => { S.cross = v; saveS(); applyLayers(); updateCross(); });
-      segBind('unitSeg', v => { S.units = v; saveS(); rerender(); refreshHud(); updateCross(); gpsChip(); recChip(); drawMeas(); });
+      segBind('unitSeg', v => { Object.assign(S, v === 'imperial' ? { dUnit: 'auto-yd', aUnit: 'ft', sUnit: 'mph', tUnit: 'f' } : { dUnit: 'auto-m', aUnit: 'm', sUnit: 'kmh', tUnit: 'c' }); unitsChanged(); });
+      $('uDist').onchange = e => { S.dUnit = e.target.value; unitsChanged(); };
+      segBind('uAlt', v => { S.aUnit = v; unitsChanged(); });
+      segBind('uSpd', v => { S.sUnit = v; unitsChanged(); });
+      segBind('uTmp', v => { S.tUnit = v; unitsChanged(); });
       segBind('declSeg', v => { S.decl = v; saveS(); rerender(); });
       $('offSl').oninput = e => { S.declOff = +e.target.value; set('offV', S.declOff + '°'); saveS(); };
       onChk('awakeOn', v => { S.awake = v; saveS(); if (v) wake(); else { try { wl?.release(); } catch {} } });
-      $('bExp').onclick = exportAll;
-      $('bImp').onchange = e => { const f = e.target.files[0]; if (f) importGpx(f); };
+      onChk('autoOn', v => { S.autoGps = v; saveS(); toast(v ? 'GPS will start by itself next time' : 'The start screen will show next time'); });
+      onChk('solOn2', v => { S.solChip = v; saveS(); solNow(); });
+      $('sSave').onclick = () => { toast(saveS() ? 'Settings saved on this phone' : 'Could not save: phone storage is full'); };
+      $('sReset').onclick = async () => {
+        if (!(await ask('Put every setting back to how it was when the app was new? Waypoints and tracks are kept.', 'Reset'))) return;
+        Object.assign(S, DEF); saveS(); applyLayers(); set3D(false); flowSoon(0); thermSoon(true); unitsChanged(); toast('Settings reset');
+      };
+      $('bAll').onclick = backupAll;
+      $('bRes').onchange = e => { const f = e.target.files[0]; if (f) restoreBackup(f); e.target.value = ''; };
+      $('bExp').onclick = exportAll; $('bKmz').onclick = exportKmz;
+      $('bImp').onchange = e => { const f = e.target.files[0]; if (f) importGpx(f); e.target.value = ''; };
       $('bDel').onclick = async () => {
         if (!(await ask('Delete every waypoint, track and setting on this phone? This can’t be undone.', 'Delete all'))) return;
         for (const k of ['suha.set', 'suha.wpts', 'suha.trks', 'suha.rec', 'suha.nav', 'suha.view']) LS.del(k);
         wpts = []; tracks = []; rec = null; Object.assign(S, DEF);
-        syncMarkers(); drawTracks(); drawLive(); navStop(); applyLayers(); rerender(); toast('All data deleted');
+        syncMarkers(); drawTracks(); drawLive(); navStop(); showParcel(null); applyLayers(); set3D(false); flowSoon(0); rerender(); refreshHud(); toast('All data deleted');
       };
     },
     refresh() {
       set('cMe', me ? fmtC(me.lat, me.lon) : 'No GPS fix'); const c = map.getCenter(); set('cCr', fmtC(c.lat, c.lng));
       const d = declHere(); set('declTxt', `declination here ${Math.abs(d).toFixed(1)}° ${d < 0 ? 'W' : 'E'}`);
-      const el = $('sunBox'); if (!el) return;
-      const p = me ? [me.lon, me.lat] : [c.lng, c.lat], st = sunTimes(Date.now(), p[1], p[0]), mo = moon(Date.now());
-      const rows = [['First light', st.dawn], ['Legal start*', st.rise && st.rise - 18e5], ['Sunrise', st.rise], ['Solar noon', st.noon], ['Sunset', st.set], ['Legal end*', st.set && st.set + 18e5], ['Last light', st.dusk]];
-      el.innerHTML = rows.map(([l, t]) => `<div><span>${l}</span><b>${t ? fTime(t) : '—'}</b></div>`).join('') + `<div><span>Moon</span><b>${mo.name} · ${Math.round(mo.ill * 100)}%</b></div><div><span>Next full moon</span><b>${(fm => fm ? new Date(fm).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '—')(nextMoon(Date.now(), 180))}</b></div><p class="mute sm full">*Nova Scotia allows hunting from half an hour before sunrise to half an hour after sunset. These times are calculated for this exact spot. The law uses the province's official sunrise and sunset table, which can differ by a few minutes, so check the Hunting &amp; Furharvesting Summary when you're cutting it close.</p>`;
+      set('uDistEx', `e.g. ${fDist(275)} · ${fDist(4830)}`);
     }
   }
 };
 
-let panel = null, panelQ = 0;
+let panel = null, panelQ = 0, solDay = 0;
+const locNow = () => { if (me) return [me.lon, me.lat]; const c = map.getCenter(); return [c.lng, c.lat]; };
+function solNow() {
+  const c = $('solChip'); if (!S.solChip) { c.hidden = true; return; }
+  const p = locNow(), now = Date.now(), d = solunar(dayStart(now), p[1], p[0]);
+  const act = d.per.find(x => x.a <= now && now < x.b), nxt = d.per.find(x => x.a > now && x.a - now <= 30 * 6e4);
+  if (act) { c.hidden = false; c.innerHTML = `${moonIcon(d.ph.ill, d.ph.wax, 16)} ${act.k === 'maj' ? 'Major' : 'Minor'} solunar period · until ${fTime(act.b)}`; }
+  else if (nxt) { c.hidden = false; c.innerHTML = `${moonIcon(d.ph.ill, d.ph.wax, 16)} ${nxt.k === 'maj' ? 'Major' : 'Minor'} period in ${Math.max(1, Math.round((nxt.a - now) / 6e4))} min`; }
+  else c.hidden = true;
+}
 function openTab(name) {
   if (panel === name) { closeSheet(); return; }
   panel = name; render();
@@ -1399,13 +1975,17 @@ map.on('load', () => {
   applyLayers(); drawTracks(); drawLive(); syncMarkers(); updCompass();
   if (S.t3d) set3D(true);
   if (nav) { $('navBar').hidden = false; navUpdate(); }
-  loadWayback(); thermSoon(true); thermPos(true); updateCross(); crossElevUpd(); refreshHud();
+  flowSetup(); flowSoon(0);
+  // start with the map credits collapsed to the (i) button so they don't cover the wind button
+  const fold = () => { for (const el of document.querySelectorAll('.maplibregl-ctrl-attrib')) { el.classList.remove('maplibregl-compact-show'); el.removeAttribute('open'); } };
+  fold(); map.once('idle', fold);
+  loadWayback(); thermSoon(true); thermPos(true); updateCross(); crossElevUpd(); refreshHud(); solNow();
 });
 map.on('move', updateCross);
 map.on('rotate', updCompass); map.on('pitch', updCompass);
 let viewT = 0;
 map.on('moveend', () => {
-  thermSoon(); crossElevUpd();
+  thermSoon(); crossElevUpd(); flowSoon();
   if (!me || S.coneFrom === 'cross') thermPos(); else drawCone();
   if (!me || S.wxFrom === 'map') maybeWx();
   if (panel === 'more') panels.more.refresh();
@@ -1426,17 +2006,19 @@ map.on('touchend', lpClear); map.on('touchcancel', lpClear); map.on('movestart',
 map.on('contextmenu', e => { if (!meas) pressMenu(e.lngLat); });
 
 /* ---------- buttons ---------- */
-function startAll() {
-  try {
-    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-      DeviceOrientationEvent.requestPermission().then(r => { if (r !== 'granted') toast('Compass not allowed, so the arrow will follow your direction of travel'); }).catch(() => {});
-    }
-  } catch {}
+const oriPerm = () => typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+let oriOn = false;
+function addOri() {
+  if (oriOn) return; oriOn = true;
   addEventListener('deviceorientation', onOri, true);
   if ('ondeviceorientationabsolute' in window) addEventListener('deviceorientationabsolute', onOri, true);
-  startGPS(); wake();
 }
+function askOri() { // iPhone: must run from a tap
+  try { if (oriPerm()) DeviceOrientationEvent.requestPermission().then(r => { $('cmpChip').hidden = true; if (r !== 'granted') toast('Compass not allowed, so the arrow will follow your direction of travel'); }).catch(() => {}); } catch {}
+}
+function startAll() { askOri(); addOri(); startGPS(); wake(); }
 $('goBtn').onclick = () => { startAll(); $('start').hidden = true; };
+$('cmpChip').onclick = () => { askOri(); addOri(); };
 $('mapOnly').onclick = () => { $('start').hidden = true; maybeWx(); };
 if (!window.isSecureContext) $('insecure').hidden = false;
 $('tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b) openTab(b.dataset.tab); };
@@ -1463,13 +2045,26 @@ $('mDone').onclick = () => { meas = null; drawMeas(); $('measBar').hidden = true
 $('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
 $('tiltBtn').classList.toggle('on', !!S.t3d);
 setInterval(() => { if (rec && !rec.paused) { recChip(); if (panel === 'track') panels.track.refresh(); } }, 1000);
-setInterval(() => { if (!document.hidden) { maybeWx(); if (tOff === 0) { thermSoon(true); thermPos(true); } } }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { maybeWx(); wake(); } });
+setInterval(() => { if (!document.hidden) { maybeWx(); solNow(); if (tOff === 0) { thermSoon(true); thermPos(true); flowSoon(0); } } }, 60000);
+setInterval(() => { if (watchId != null && me) gpsChip(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { maybeWx(); wake(); solNow(); gpsChip(); } });
 setFollow(0); gpsChip(); recChip(); refreshHud();
 if (rec && !rec.paused) toast('Your track is still recording');
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (S.autoGps) { // saved setting: skip the start screen and start GPS straight away
+  $('start').hidden = true; addOri(); startGPS(); wake();
+  if (oriPerm()) setTimeout(() => { if (!lastOri) $('cmpChip').hidden = false; }, 2500);
+}
+try { navigator.storage?.persist?.(); } catch {}
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) $('updBar').hidden = false; });
+}
+$('updGo').onclick = () => location.reload();
+$('updX').onclick = () => { $('updBar').hidden = true; };
+$('solChip').onclick = () => { solDay = 0; openTab('sun'); };
 
-window.SUHA = { nextMoon, enu, toUTM, toMGRS, declination, sunPos, sunTimes, moon, thermal, fmtC, wxAt, map, dist, brg, area, get thermInfo() { return thermInfo; }, computeTherm };
+window.SUHA = { nextMoon, enu, toUTM, toMGRS, declination, sunPos, sunTimes, moon, moonPos, moonEvents, solunar, thermal, fmtC, fDist, fAcc, fSpd, fAlt, wxAt, map, dist, brg, area, kmz, gpx, S, FL, flowBuild, homog, get thermInfo() { return thermInfo; }, get me() { return me; }, get hdg() { return hdg; }, computeTherm, landCheck, panels, openTab };
 })();
 </script>
 </body>
