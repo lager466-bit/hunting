@@ -1410,11 +1410,11 @@ function drawMeas() {
 }
 
 /* ---------- Nova Scotia land lookups ---------- */
-async function identify(svc, p, layers, local) {
-  const b = map.getBounds(), cv = map.getCanvas();
-  // local: ask about a small window round the point, so layers that only draw when zoomed in (property lines) still answer
-  const a = 0.0025, ext = local ? `${p[0] - a},${p[1] - a},${p[0] + a},${p[1] + a}` : `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
-  const q = new URLSearchParams({ geometry: `${p[0]},${p[1]}`, geometryType: 'esriGeometryPoint', sr: '4326', layers, tolerance: local ? '0' : '3', mapExtent: ext, imageDisplay: local ? '400,400,96' : `${cv.clientWidth},${cv.clientHeight},96`, returnGeometry: local ? 'true' : 'false', f: 'json' });
+async function identify(svc, p, layers, geom) {
+  // Always ask about a small window round the exact point (about 1.4 m per pixel), whatever the map zoom:
+  // a tolerance in screen pixels at a zoomed-out view would also catch land hundreds of metres away.
+  const a = 0.0025, ext = `${p[0] - a},${p[1] - a},${p[0] + a},${p[1] + a}`;
+  const q = new URLSearchParams({ geometry: `${p[0]},${p[1]}`, geometryType: 'esriGeometryPoint', sr: '4326', layers, tolerance: '1', mapExtent: ext, imageDisplay: '400,400,96', returnGeometry: geom ? 'true' : 'false', f: 'json' });
   const r = await fetch(`${svc}/identify?${q}`); if (!r.ok) throw new Error(r.status);
   const j = await r.json(); if (j.error) throw new Error(j.error.message || 'error');
   return j.results || [];
