@@ -1,12 +1,12 @@
 // Sam's Ultimate Hunting App: offline cache.
 // The app itself is cached on install. Map tiles, terrain and land-layer images are kept
 // as you view them, so areas you've looked at while you had signal still show without it.
-const SHELL = 'suha-shell-v1';
+const SHELL = 'suha-shell-v2';
 const TILES = 'suha-tiles-v1';
 const DATA = 'suha-data-v1';
 const LIB = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/';
 const SHELL_URLS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', LIB + 'maplibre-gl.js', LIB + 'maplibre-gl.css'];
-const TILE_HOSTS = ['server.arcgisonline.com', 'wayback.maptiles.arcgis.com', 's3.amazonaws.com', 'nsgiwa.novascotia.ca', 'novarocmaps.novascotia.ca'];
+const TILE_HOSTS = ['server.arcgisonline.com', 'wayback.maptiles.arcgis.com', 's3.amazonaws.com', 'nsgiwa.novascotia.ca', 'nsgiwa2.novascotia.ca', 'novarocmaps.novascotia.ca'];
 const DATA_HOSTS = ['api.open-meteo.com', 's3-us-west-2.amazonaws.com'];
 const MAX_TILES = 12000;
 
