@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sam's Ultimate Hunting App</title>
+<meta name="description" content="Live GPS tracking on satellite imagery with wind, thermals, Crown land and historical imagery for hunting.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sam's Hunting">
+<meta name="theme-color" content="#0c110d">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{--bg:#0c110d;--pn:rgba(14,20,15,.9);--pn2:#18221a;--ln:rgba(255,255,255,.13);--ink:#f2f4ee;--mute:#a3ae9f;--acc:#ff6b1a;--up:#ff8c1a;--dn:#3fa9ff;--mx:#c27cff;--ok:#34c759;--mid:#ffcc00;--bad:#ff453a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--tabH:58px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#101711;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;width:100%;-webkit-user-select:text;user-select:text}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc);height:36px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#map{position:fixed;inset:0;background:#1a2219}
+.maplibregl-ctrl-bottom-right{bottom:calc(var(--tabH) + var(--sb))}
+.maplibregl-ctrl-attrib{background:rgba(0,0,0,.55)!important;color:#ddd;font-size:10px}
+.maplibregl-ctrl-attrib a{color:#eee}
+.maplibregl-ctrl-attrib-button{filter:invert(1)}
+#cross{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;z-index:2}
+.me{width:96px;height:96px;pointer-events:none}
+.me .beam,.me .arr{display:none}.me.hdg .beam,.me.hdg .arr{display:block}.me.hdg .dotc{display:none}
+.wp{position:relative;width:34px;height:34px;border-radius:50%;background:var(--c);border:2px solid #fff;display:grid;place-items:center;font-size:17px;box-shadow:0 2px 6px rgba(0,0,0,.55);cursor:pointer}
+.wp i{position:absolute;top:35px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;pointer-events:none}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:var(--pn);border:1px solid var(--ln);font-size:13px;font-weight:600;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);max-width:100%}
+.dot{width:9px;height:9px;border-radius:50%;background:#777;flex:none}.dot.ok{background:var(--ok)}.dot.mid{background:var(--mid)}.dot.bad{background:var(--bad)}.dot.wait{background:var(--mid);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.3}}
+#top{position:fixed;top:calc(var(--st) + 8px);left:10px;right:78px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:3;pointer-events:none}
+#top>*{pointer-events:auto}
+#recChip{color:#fff;background:rgba(160,30,20,.9)}
+#crossInfo{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#crossTxt{overflow:hidden;text-overflow:ellipsis}
+#rightCol{position:fixed;top:calc(var(--st) + 8px);right:10px;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:3}
+#compass{width:58px;height:58px;border-radius:50%;background:var(--pn);border:1px solid var(--ln);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#hdgTxt{font-size:12px;font-weight:700;background:var(--pn);padding:2px 8px;border-radius:8px;margin-top:-6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fab{width:48px;height:48px;border-radius:50%;background:var(--pn);border:1px solid var(--ln);display:grid;place-items:center;font-weight:800;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.fab svg{width:22px;height:22px}.fab.on{background:var(--acc);color:#1a0b02;border-color:transparent}
+#windHud{position:fixed;left:10px;bottom:calc(var(--tabH) + var(--sb) + 12px);display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:30px;z-index:3;text-align:left}
+#windHud svg{width:44px;height:44px;flex:none}
+#wTxt{display:block;font-size:14px;font-weight:700;white-space:nowrap}
+#wSub{display:block;font-size:12px;color:var(--mute);white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}.mx{color:var(--mx)}.wd{color:#eee}
+#navBar,#measBar{position:fixed;left:10px;right:10px;z-index:4;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px}
+#navBar{top:calc(var(--st) + 84px);right:78px;background:rgba(18,26,19,.95);border:1px solid var(--acc)}
+#navArrow{width:40px;height:40px;flex:none;color:var(--acc)}
+#navName{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#navTxt{display:block;font-size:13px;color:var(--mute)}
+#measBar{bottom:calc(var(--tabH) + var(--sb) + 10px);flex-wrap:wrap}
+#measTxt{flex:1 1 100%;font-weight:700;font-variant-numeric:tabular-nums}
+.glass{background:var(--pn);border:1px solid var(--ln);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+</style>
+
+<div id="map"></div>
+<div id="cross" aria-hidden="true"><svg viewBox="0 0 34 34" width="34" height="34"><path d="M17 2v10M17 22v10M2 17h10M22 17h10" stroke="#000" stroke-width="4" stroke-linecap="round" opacity=".45"/><path d="M17 2v10M17 22v10M2 17h10M22 17h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="17" r="1.8" fill="#ff6b1a"/></svg></div>
+
+<div id="top">
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button id="gpsChip" class="chip"><i class="dot"></i>GPS off</button>
+    <button id="recChip" class="chip" hidden></button>
+  </div>
+  <button id="crossInfo" class="chip" title="Tap to change coordinate format"><span id="crossTxt">—</span></button>
+</div>
+
+<div id="rightCol">
+  <button id="compass" aria-label="Compass. Tap to turn the map back to north">
+    <svg viewBox="-29 -29 58 58" width="54" height="54"><g id="cmpRot"><circle r="26" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2"/><path d="M0-26v4M26 0h-4M0 26v-4M-26 0h4" stroke="rgba(255,255,255,.6)" stroke-width="2"/><path d="M0-21L6 0H-6Z" fill="#ff453a"/><path d="M0 21L6 0H-6Z" fill="#d9ded5"/><text x="0" y="-5" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">N</text><circle r="2.2" fill="#0c110d"/></g></svg>
+  </button>
+  <div id="hdgTxt">—</div>
+  <button id="locBtn" class="fab" aria-label="Follow my location"></button>
+  <button id="tiltBtn" class="fab" aria-label="3D terrain">3D</button>
+  <button id="markBtn" class="fab" aria-label="Mark a waypoint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><path d="M12 7v6M9 10h6"/></svg></button>
+</div>
+
+<button id="windHud" class="glass" aria-label="Wind and thermals">
+  <svg viewBox="-22 -22 44 44"><circle r="20" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.25)"/><g id="wArrow"><path d="M0-15L7-3H2.5V15H-2.5V-3H-7Z" fill="#ff6b1a" stroke="#000" stroke-width=".8"/></g></svg>
+  <span><span id="wTxt">Wind —</span><span id="wSub">no forecast yet</span></span>
+</button>
+
+<div id="navBar" hidden>
+  <svg id="navArrow" viewBox="-20 -20 40 40"><path d="M0-17L11 14L0 7L-11 14Z" fill="currentColor" stroke="#000" stroke-width="1"/></svg>
+  <span style="flex:1;min-width:0"><span id="navName">—</span><span id="navTxt">—</span></span>
+  <button id="navX" class="chip" aria-label="Stop navigating">End</button>
+</div>
+
+<div id="measBar" class="glass" hidden>
+  <span id="measTxt">Tap the map to add points</span>
+  <button class="chip" id="mAddC">+ Crosshair</button>
+  <button class="chip" id="mUndo">Undo</button>
+  <button class="chip" id="mClear">Clear</button>
+  <button class="chip" id="mDone" style="background:var(--acc);color:#1a0b02">Done</button>
+</div>
+
+<style>
+body.sheet-open #windHud,body.sheet-open .maplibregl-ctrl-bottom-right{display:none}
+#sheet{position:fixed;left:0;right:0;bottom:calc(var(--tabH) + var(--sb));max-height:60vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(14,20,15,.97);border:1px solid var(--ln);border-bottom:0;border-radius:20px 20px 0 0;padding:0 16px 20px;z-index:5;box-shadow:0 -6px 24px rgba(0,0,0,.45)}
+#grab{display:block;width:100%;padding:9px 0 4px;position:sticky;top:0;background:rgba(14,20,15,.97);z-index:1}
+#grab i{display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:0 auto}
+#sheetBody h2{font-size:22px;margin:6px 0 12px}
+#sheetBody h3,.card h3{font-size:13px;color:var(--mute);font-weight:700;margin:20px 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.grow{flex:1 1 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 14px;border-radius:12px;background:#243226;border:1px solid var(--ln);font-weight:650;text-align:center}
+.btn.pri{background:var(--acc);color:#1a0b02;border-color:transparent}
+.btn.red{background:#5c1c18;border-color:#7d2a24}
+.btn.sm{min-height:34px;padding:6px 10px;font-size:13px}
+.btn svg{width:18px;height:18px}
+.mute{color:var(--mute)}.sm{font-size:13px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.btn{position:relative}
+p{margin:8px 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.stats.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat{background:var(--pn2);border-radius:12px;padding:8px 9px}
+.stat b{display:block;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat span{font-size:11px;color:var(--mute)}
+.list .item{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--ln);cursor:pointer}
+.list .item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .item .mute{font-size:13px}
+.sw{width:14px;height:14px;border-radius:4px;flex:none;display:inline-block}
+.wpi{width:34px;height:34px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:17px;flex:none;border:2px solid #fff}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:#243226;flex:none}
+.ib svg{width:20px;height:20px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--pn2);border-radius:12px;padding:3px;gap:3px;margin:8px 0}
+.seg button{min-height:38px;padding:6px 4px;border-radius:9px;font-weight:650;font-size:13px;color:var(--mute)}
+.seg button.on{background:var(--acc);color:#1a0b02}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--ln)}
+.tog input{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;border-radius:16px;background:#3a463b;position:relative;padding:0;border:0;transition:background .2s}
+.tog input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .2s}
+.tog input:checked{background:var(--acc)}.tog input:checked::after{transform:translateX(20px)}
+.lab{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px}
+.lab b{font-variant-numeric:tabular-nums}
+.callout{background:var(--pn2);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0}
+.callout>div{margin:3px 0}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0}
+.keys i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
+.kv{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}
+.kv span{width:76px;color:var(--mute);font-size:13px;flex:none}.kv b{flex:1;font-weight:600;overflow-wrap:anywhere}
+.sunGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}
+.sunGrid div{display:flex;justify-content:space-between;border-bottom:1px solid var(--ln);padding:6px 0}
+.sunGrid span{color:var(--mute);font-size:13px}.sunGrid .full{grid-column:1/-1;border:0}
+.windTop{display:flex;align-items:center;gap:14px}
+.dial{width:128px;height:128px;flex:none}
+.big{font-size:22px;font-weight:800}.big2{font-size:18px;font-weight:700;margin-top:2px}
+.rel{font-size:13px;color:var(--ink);margin-top:6px;background:#243226;border-radius:8px;padding:5px 8px;display:inline-block}
+.hours{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.hours>div{flex:none;width:58px;background:var(--pn2);border-radius:12px;padding:7px 4px;text-align:center;scroll-snap-align:start;font-size:12px}
+.hours svg{width:26px;height:26px;display:block;margin:3px auto}
+.hours b{display:block;font-size:15px}
+.land{background:var(--pn2);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px}
+.land b{display:block;font-size:14px;margin-bottom:3px}
+.land span{color:var(--mute)}
+.lg{margin:8px 0}.lg b{display:block;margin-bottom:4px}
+.lg div{display:flex;align-items:center;gap:8px;margin:2px 0}.lg img{width:20px;height:20px;flex:none}
+details summary{cursor:pointer;padding:10px 0;color:var(--mute);font-size:14px}
+#tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabH) + var(--sb));padding-bottom:var(--sb);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#090d0a;border-top:1px solid var(--ln);z-index:6}
+#tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--mute)}
+#tabs svg{width:24px;height:24px}
+#tabs button.on{color:var(--acc)}
+</style>
+
+<section id="sheet" hidden aria-live="polite"><button id="grab" aria-label="Close panel"><i></i></button><div id="sheetBody"></div></section>
+
+<nav id="tabs">
+  <button data-tab="track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/></svg>Track</button>
+  <button data-tab="marks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Marks</button>
+  <button data-tab="wind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/></svg>Wind</button>
+  <button data-tab="therm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V5"/><path d="M4 9l4-4 4 4"/><path d="M16 4v15"/><path d="M12 15l4 4 4-4"/></svg>Thermals</button>
+  <button data-tab="layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers</button>
+  <button data-tab="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
+</nav>
+
+<style>
+#modal,#ask{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:10px 10px calc(var(--sb) + 10px)}
+#ask{z-index:25;align-items:center}
+.card{width:100%;max-width:520px;max-height:86vh;overflow:auto;background:#111a12;border:1px solid var(--ln);border-radius:20px;padding:16px;-webkit-user-select:text;user-select:text}
+.card h2{font-size:20px;margin-bottom:4px}
+.card label{display:block;margin:12px 0 4px;font-size:13px;color:var(--mute)}
+.card label input,.card label textarea{margin-top:4px;color:var(--ink)}
+.mhead{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.types button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:var(--pn2);border:2px solid transparent;font-size:12px;font-weight:600}
+.types button span{font-size:20px}
+.types button.on{border-color:var(--c);background:#23301f}
+.notes{white-space:pre-wrap;background:var(--pn2);border-radius:10px;padding:8px 10px}
+#toast{position:fixed;left:50%;bottom:calc(var(--tabH) + var(--sb) + 80px);transform:translateX(-50%);max-width:88vw;background:#f2f4ee;color:#111;padding:10px 16px;border-radius:14px;font-weight:650;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;z-index:40;pointer-events:none;text-align:center}
+#toast.show{opacity:1}
+#start{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,rgba(8,12,9,.35) 0%,rgba(8,12,9,.82) 45%,#080c09 78%);padding:20px 22px calc(var(--sb) + 26px)}
+#start .in{width:100%;max-width:460px}
+#start h1{font-size:40px;line-height:1.02;letter-spacing:-.5px;margin:14px 0 10px}
+#start h1 span{color:var(--acc)}
+#start p{color:#c9d1c5;font-size:16px}
+#start .btn{width:100%;min-height:56px;font-size:17px;margin-top:10px}
+#start .ghost{background:transparent;border-color:rgba(255,255,255,.25)}
+</style>
+
+<div id="modal" hidden><div class="card" id="mCard"></div></div>
+<div id="ask" hidden><div class="card" style="max-width:380px"><p id="askMsg" style="font-size:16px;margin:4px 0 14px"></p><div class="row"><button class="btn grow" id="askNo">Cancel</button><button class="btn red grow" id="askOk">OK</button></div></div></div>
+<div id="toast" role="status"></div>
+
+<div id="start">
+  <div class="in">
+    <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#18221a"/><circle cx="32" cy="32" r="21" fill="none" stroke="#ff6b1a" stroke-width="3"/><path d="M32 4v9M32 51v9M4 32h9M51 32h9" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/><path d="M32 17l9 25-9-5-9 5z" fill="#f2f4ee"/></svg>
+    <h1>Sam's Ultimate <span>Hunting</span> App</h1>
+    <p>Live GPS on satellite imagery, wind, thermals, Crown land and historical imagery, all in one map.</p>
+    <p id="insecure" class="sm" style="color:#ffcc00" hidden>Open this app from its https:// web address. GPS and the compass only work on a secure link.</p>
+    <button id="goBtn" class="btn pri">Start GPS &amp; compass</button>
+    <button id="mapOnly" class="btn ghost">Just look at the map</button>
+    <p class="sm mute">Your phone will ask to use your location and motion sensors. Waypoints and tracks stay on this phone.</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const rad = Math.PI / 180, deg = 180 / Math.PI, R_E = 6371008.8;
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const norm = d => ((d % 360) + 360) % 360;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+const empty = { type: 'FeatureCollection', features: [] };
+
+/* ---------- saved state ---------- */
+const DEF = { units: 'metric', coord: 'dd', base: 'sat', wb: null, wbOp: 1, labels: false, roads: false, hill: false, crown: false, wild: false, therm: true, tmode: 'drift', cone: true, coneFrom: 'me', cross: true, awake: true, decl: 'auto', declOff: 0, t3d: false, wxFrom: 'me' };
+const S = Object.assign({}, DEF, LS.get('suha.set', {}));
+const saveS = () => LS.set('suha.set', S);
+let wpts = LS.get('suha.wpts', []);
+let tracks = LS.get('suha.trks', []);
+let rec = LS.get('suha.rec', null);
+let wx = LS.get('suha.wx', null);
+let nav = LS.get('suha.nav', null);
+const view0 = LS.get('suha.view', { c: [-62.6, 45.3], z: 7, b: 0 });
+const COLORS = ['#ff6b1a', '#ffd60a', '#34c759', '#3fa9ff', '#ff375f', '#bf5af2', '#64d2ff'];
+
+/* ---------- geo math ---------- */
+const WA = 6378137, WE2 = 0.00669437999014;
+function hav(a, b) {
+  const p1 = a[1] * rad, p2 = b[1] * rad, dp = p2 - p1, dl = (b[0] - a[0]) * rad;
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * R_E * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+// Local ellipsoid (WGS84) offsets in metres; exact to a few mm over hunting distances
+function enu(a, b) {
+  const p = (a[1] + b[1]) / 2 * rad, s = Math.sin(p), w = 1 - WE2 * s * s;
+  const M = WA * (1 - WE2) / (w * Math.sqrt(w)), N = WA / Math.sqrt(w);
+  return [(((b[0] - a[0]) + 540) % 360 - 180) * rad * N * Math.cos(p), (b[1] - a[1]) * rad * M];
+}
+function dist(a, b) { const [x, y] = enu(a, b), d = Math.hypot(x, y); return d < 5e4 ? d : hav(a, b); }
+function brg(a, b) {
+  const [x, y] = enu(a, b);
+  if (Math.hypot(x, y) < 5e4) return norm(Math.atan2(x, y) * deg);
+  const p1 = a[1] * rad, p2 = b[1] * rad, dl = (b[0] - a[0]) * rad;
+  return norm(Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)) * deg);
+}
+function dest(a, bearing, d) {
+  const dd = d / R_E, th = bearing * rad, p1 = a[1] * rad, l1 = a[0] * rad;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(dd) + Math.cos(p1) * Math.sin(dd) * Math.cos(th));
+  const l2 = l1 + Math.atan2(Math.sin(th) * Math.sin(dd) * Math.cos(p1), Math.cos(dd) - Math.sin(p1) * Math.sin(p2));
+  return [((l2 * deg + 540) % 360) - 180, p2 * deg];
+}
+function area(pts) {
+  if (pts.length < 3) return 0;
+  const o = pts[0], xy = pts.map(q => enu(o, q));
+  if (Math.max(...xy.map(([x, y]) => Math.hypot(x, y))) < 5e4) {
+    const c = [pts.reduce((a, q) => a + q[0], 0) / pts.length, pts.reduce((a, q) => a + q[1], 0) / pts.length];
+    const v = pts.map(q => enu(c, q)); let s2 = 0;
+    for (let i = 0; i < v.length; i++) { const [x1, y1] = v[i], [x2, y2] = v[(i + 1) % v.length]; s2 += x1 * y2 - x2 * y1; }
+    return Math.abs(s2) / 2;
+  }
+  let s = 0;
+  for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; s += (q[0] - p[0]) * rad * (2 + Math.sin(p[1] * rad) + Math.sin(q[1] * rad)); }
+  return Math.abs(s * 6371007.2 ** 2 / 2);
+}
+const circle = (c, r, n = 40) => Array.from({ length: n + 1 }, (_, i) => dest(c, i * 360 / n, r));
+const CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const card = d => CARD[Math.round(norm(d) / 22.5) % 16];
+
+/* ---------- formatting ---------- */
+const imp = () => S.units === 'imperial';
+const bad = v => v == null || Number.isNaN(+v);
+function fDist(m) { if (bad(m)) return '—'; if (imp()) { const yd = m * 1.09361; return yd < 1760 ? `${Math.round(yd)} yd` : `${(m / 1609.344).toFixed(m < 16093 ? 2 : 1)} mi`; } return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 2 : 1)} km`; }
+function fSpd(ms) { if (bad(ms)) return '—'; return imp() ? `${(ms * 2.23694).toFixed(ms < 4.5 ? 1 : 0)} mph` : `${(ms * 3.6).toFixed(ms < 2.8 ? 1 : 0)} km/h`; }
+function fAlt(m) { if (bad(m)) return '—'; return imp() ? `${Math.round(m * 3.28084)} ft` : `${Math.round(m)} m`; }
+function fTemp(c) { if (bad(c)) return '—'; return imp() ? `${Math.round(c * 9 / 5 + 32)}°F` : `${Math.round(c)}°C`; }
+const fArea = m2 => `${(m2 / 4046.856).toFixed(m2 < 40468 ? 2 : 1)} acres · ${(m2 / 1e4).toFixed(2)} ha`;
+const fTime = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const fDate = t => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+function fDur(ms) { const s = Math.max(0, Math.round((ms || 0) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; }
+const windU = ms => bad(ms) ? '—' : Math.round(imp() ? ms * 2.23694 : ms * 3.6);
+const windUnit = () => imp() ? 'mph' : 'km/h';
+const ago = ms => ms < 36e5 ? `${Math.max(1, Math.round(ms / 6e4))} min ago` : `${Math.round(ms / 36e5)} h ago`;
+const localDay = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/* ---------- coordinates: DMS, DDM, UTM, MGRS ---------- */
+function dmsS(v, pos, neg) { const h = v < 0 ? neg : pos, ts = Math.round(Math.abs(v) * 36000), d = Math.floor(ts / 36000), m = Math.floor(ts % 36000 / 600), s = (ts % 600) / 10; return `${d}°${String(m).padStart(2, '0')}'${s.toFixed(1).padStart(4, '0')}"${h}`; }
+function ddmS(v, pos, neg) { const h = v < 0 ? neg : pos, tm = Math.round(Math.abs(v) * 60000), d = Math.floor(tm / 60000), m = (tm % 60000) / 1000; return `${d}°${m.toFixed(3).padStart(6, '0')}'${h}`; }
+function toUTM(lat, lon) {
+  if (lat < -80 || lat > 84) return null;
+  let zone = Math.min(60, Math.floor((lon + 180) / 6) + 1);
+  if (lat >= 56 && lat < 64 && lon >= 3 && lon < 12) zone = 32;
+  if (lat >= 72) { if (lon >= 0 && lon < 9) zone = 31; else if (lon >= 9 && lon < 21) zone = 33; else if (lon >= 21 && lon < 33) zone = 35; else if (lon >= 33 && lon < 42) zone = 37; }
+  const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2);
+  const p = lat * rad, l0 = ((zone - 1) * 6 - 180 + 3) * rad, l = lon * rad;
+  const s = Math.sin(p), c = Math.cos(p), t = Math.tan(p);
+  const N = a / Math.sqrt(1 - e2 * s * s), T = t * t, C = ep2 * c * c, A = c * (l - l0);
+  const M = a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256) * p - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * p) + (15 * e2 * e2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * p) - (35 * e2 ** 3 / 3072) * Math.sin(6 * p));
+  const E = k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120) + 500000;
+  let Nn = k0 * (M + N * t * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
+  if (lat < 0) Nn += 1e7;
+  return { zone, band: 'CDEFGHJKLMNPQRSTUVWXX'[Math.floor((lat + 80) / 8)], E, N: Nn };
+}
+function toMGRS(lat, lon) {
+  const u = toUTM(lat, lon); if (!u) return null;
+  const st = ((u.zone - 1) % 6) + 1;
+  const col = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'][(st - 1) % 3][Math.floor(u.E / 1e5) - 1];
+  const row = 'ABCDEFGHJKLMNPQRSTUV'[(Math.floor(u.N / 1e5) + (st % 2 === 0 ? 5 : 0)) % 20];
+  return `${u.zone}${u.band} ${col}${row} ${String(Math.floor(u.E) % 1e5).padStart(5, '0')} ${String(Math.floor(u.N) % 1e5).padStart(5, '0')}`;
+}
+function fmtC(lat, lon, f = S.coord) {
+  if (f === 'dms') return `${dmsS(lat, 'N', 'S')} ${dmsS(lon, 'E', 'W')}`;
+  if (f === 'ddm') return `${ddmS(lat, 'N', 'S')} ${ddmS(lon, 'E', 'W')}`;
+  if (f === 'utm') { const u = toUTM(lat, lon); return u ? `${u.zone}${u.band} ${Math.floor(u.E)}E ${Math.floor(u.N)}N` : '—'; }
+  if (f === 'mgrs') return toMGRS(lat, lon) || '—';
+  return `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+}
+const FMTS = [['dd', 'Decimal'], ['dms', 'DMS'], ['ddm', 'DDM'], ['utm', 'UTM'], ['mgrs', 'MGRS']];
+
+/* ---------- magnetic declination (NOAA World Magnetic Model 2025) ---------- */
+const WMM = [-29351.8,0.0,12.0,0.0,-1410.8,4545.4,9.7,-21.5,-2556.6,0.0,-11.6,0.0,2951.1,-3133.6,-5.2,-27.7,1649.3,-815.1,-8.0,-12.1,1361.0,0.0,-1.3,0.0,-2404.1,-56.6,-4.2,4.0,1243.8,237.5,0.4,-0.3,453.6,-549.5,-15.6,-4.1,895.0,0.0,-1.6,0.0,799.5,278.6,-2.4,-1.1,55.7,-133.9,-6.0,4.1,-281.1,212.0,5.6,1.6,12.1,-375.6,-7.0,-4.4,-233.2,0.0,0.6,0.0,368.9,45.4,1.4,-0.5,187.2,220.2,0.0,2.2,-138.7,-122.9,0.6,0.4,-142.0,43.0,2.2,1.7,20.9,106.1,0.9,1.9,64.4,0.0,-0.2,0.0,63.8,-18.4,-0.4,0.3,76.9,16.8,0.9,-1.6,-115.7,48.8,1.2,-0.4,-40.9,-59.8,-0.9,0.9,14.9,10.9,0.3,0.7,-60.7,72.7,0.9,0.9,79.5,0.0,-0.0,0.0,-77.0,-48.9,-0.1,0.6,-8.8,-14.4,-0.1,0.5,59.3,-1.0,0.5,-0.8,15.8,23.4,-0.1,0.0,2.5,-7.4,-0.8,-1.0,-11.1,-25.1,-0.8,0.6,14.2,-2.3,0.8,-0.2,23.2,0.0,-0.1,0.0,10.8,7.1,0.2,-0.2,-17.5,-12.6,0.0,0.5,2.0,11.4,0.5,-0.4,-21.7,-9.7,-0.1,0.4,16.9,12.7,0.3,-0.5,15.0,0.7,0.2,-0.6,-16.8,-5.2,-0.0,0.3,0.9,3.9,0.2,0.2,4.6,0.0,-0.0,0.0,7.8,-24.8,-0.1,-0.3,3.0,12.2,0.1,0.3,-0.2,8.3,0.3,-0.3,-2.5,-3.3,-0.3,0.3,-13.1,-5.2,0.0,0.2,2.4,7.2,0.3,-0.1,8.6,-0.6,-0.1,-0.2,-8.7,0.8,0.1,0.4,-12.9,10.0,-0.1,0.1,-1.3,0.0,0.1,0.0,-6.4,3.3,0.0,0.0,0.2,0.0,0.1,-0.0,2.0,2.4,0.1,-0.2,-1.0,5.3,-0.0,0.1,-0.6,-9.1,-0.3,-0.1,-0.9,0.4,0.0,0.1,1.5,-4.2,-0.1,0.0,0.9,-3.8,-0.1,-0.1,-2.7,0.9,-0.0,0.2,-3.9,-9.1,-0.0,-0.0,2.9,0.0,0.0,0.0,-1.5,0.0,-0.0,-0.0,-2.5,2.9,0.0,0.1,2.4,-0.6,0.0,-0.0,-0.6,0.2,0.0,0.1,-0.1,0.5,-0.1,-0.0,-0.6,-0.3,0.0,-0.0,-0.1,-1.2,-0.0,0.1,1.1,-1.7,-0.1,-0.0,-1.0,-2.9,-0.1,0.0,-0.2,-1.8,-0.1,0.0,2.6,-2.3,-0.1,0.0,-2.0,0.0,0.0,0.0,-0.2,-1.3,0.0,-0.0,0.3,0.7,-0.0,0.0,1.2,1.0,-0.0,-0.1,-1.3,-1.4,-0.0,0.1,0.6,-0.0,-0.0,-0.0,0.6,0.6,0.1,-0.0,0.5,-0.1,-0.0,-0.0,-0.1,0.8,0.0,0.0,-0.4,0.1,0.0,-0.0,-0.2,-1.0,-0.1,-0.0,-1.3,0.1,-0.0,0.0,-0.7,0.2,-0.1,-0.1];
+function declination(lat, lon, altKm = 0, date = new Date()) {
+  const y0 = new Date(date.getFullYear(), 0, 1);
+  const dt = date.getFullYear() + (date - y0) / (365.25 * 864e5) - 2025;
+  const A = 6378.137, f = 1 / 298.257223563, e2 = f * (2 - f), re = 6371.2;
+  const p = lat * rad, l = lon * rad, sp = Math.sin(p), cp = Math.cos(p);
+  const Rc = A / Math.sqrt(1 - e2 * sp * sp);
+  const px = (Rc + altKm) * cp, pz = (Rc * (1 - e2) + altKm) * sp;
+  const r = Math.hypot(px, pz), pc = Math.asin(pz / r);
+  const ct = Math.sin(pc), st = Math.cos(pc);
+  const P = [], dP = [], Sf = [];
+  for (let n = 0; n <= 12; n++) { P.push(new Array(n + 1).fill(0)); dP.push(new Array(n + 1).fill(0)); Sf.push(new Array(n + 1).fill(0)); }
+  P[0][0] = 1; Sf[0][0] = 1;
+  for (let n = 1; n <= 12; n++) {
+    Sf[n][0] = Sf[n - 1][0] * (2 * n - 1) / n;
+    for (let m = 1; m <= n; m++) Sf[n][m] = Sf[n][m - 1] * Math.sqrt((n - m + 1) * (m === 1 ? 2 : 1) / (n + m));
+    for (let m = 0; m <= n; m++) {
+      if (n === m) { P[n][m] = st * P[n - 1][m - 1]; dP[n][m] = st * dP[n - 1][m - 1] + ct * P[n - 1][m - 1]; }
+      else if (n === 1) { P[n][m] = ct * P[0][0]; dP[n][m] = -st * P[0][0]; }
+      else {
+        const K = ((n - 1) ** 2 - m * m) / ((2 * n - 1) * (2 * n - 3));
+        const p2 = m <= n - 2 ? P[n - 2][m] : 0, d2 = m <= n - 2 ? dP[n - 2][m] : 0;
+        P[n][m] = ct * P[n - 1][m] - K * p2; dP[n][m] = ct * dP[n - 1][m] - st * P[n - 1][m] - K * d2;
+      }
+    }
+  }
+  let X = 0, Y = 0, Z = 0, i = 0;
+  for (let n = 1; n <= 12; n++) {
+    const ar = (re / r) ** (n + 2);
+    for (let m = 0; m <= n; m++, i++) {
+      const g = (WMM[i * 4] + dt * WMM[i * 4 + 2]) * Sf[n][m], h = (WMM[i * 4 + 1] + dt * WMM[i * 4 + 3]) * Sf[n][m];
+      const cm = Math.cos(m * l), sm = Math.sin(m * l);
+      X += ar * (g * cm + h * sm) * dP[n][m];
+      Y += ar * m * (g * sm - h * cm) * P[n][m];
+      Z -= (n + 1) * ar * (g * cm + h * sm) * P[n][m];
+    }
+  }
+  if (st > 1e-9) Y /= st;
+  const psi = pc - p;
+  return Math.atan2(Y, X * Math.cos(psi) - Z * Math.sin(psi)) * deg;
+}
+
+/* ---------- sun & moon ---------- */
+// NOAA / Meeus solar position: about 0.01 degrees, so sunrise/sunset land within seconds
+function sunPos(t, lat, lon) {
+  const jd = t / 864e5 + 2440587.5, n = jd - 2451545, T = n / 36525;
+  const L0 = 280.46646 + T * (36000.76983 + T * 0.0003032);
+  const M = rad * (357.52911 + T * (35999.05029 - 0.0001537 * T));
+  const C = Math.sin(M) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M) * (0.019993 - 0.000101 * T) + Math.sin(3 * M) * 0.000289;
+  const om = rad * (125.04 - 1934.136 * T);
+  const lam = rad * (L0 + C - 0.00569 - 0.00478 * Math.sin(om));
+  const eps = rad * (23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(om));
+  const dec = Math.asin(Math.sin(eps) * Math.sin(lam)), ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+  const gmst = 280.46061837 + 360.98564736629 * n + 0.000387933 * T * T;
+  const H = rad * (gmst + lon) - ra, p = lat * rad;
+  const alt = Math.asin(Math.sin(p) * Math.sin(dec) + Math.cos(p) * Math.cos(dec) * Math.cos(H));
+  const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(p) - Math.tan(dec) * Math.cos(p));
+  return { alt: alt * deg, az: norm(az * deg + 180) };
+}
+const sunCache = new Map();
+function sunTimes(t, lat, lon) {
+  const d0 = new Date(t); d0.setHours(0, 0, 0, 0);
+  const s0 = +d0, s1 = s0 + 864e5, key = `${s0}|${lat.toFixed(2)}|${lon.toFixed(2)}`;
+  if (sunCache.has(key)) return sunCache.get(key);
+  const res = {};
+  const find = (h, k1, k2) => {
+    let pt = s0, prev = sunPos(s0, lat, lon).alt - h;
+    for (let x = s0 + 6e5; x <= s1; x += 6e5) {
+      const v = sunPos(x, lat, lon).alt - h;
+      if ((prev < 0) !== (v < 0)) {
+        let a = pt, b = x, fa = prev;
+        for (let k = 0; k < 22; k++) { const m = (a + b) / 2, fm = sunPos(m, lat, lon).alt - h; if ((fa < 0) === (fm < 0)) { a = m; fa = fm; } else b = m; }
+        const k = prev < 0 ? k1 : k2; if (res[k] == null) res[k] = (a + b) / 2;
+      }
+      prev = v; pt = x;
+    }
+  };
+  find(-0.833, 'rise', 'set'); find(-6, 'dawn', 'dusk');
+  if (res.rise != null && res.set != null && res.set > res.rise) res.noon = (res.rise + res.set) / 2;
+  else { let best = -99; for (let x = s0; x <= s1; x += 3e5) { const a = sunPos(x, lat, lon).alt; if (a > best) { best = a; res.noon = x; } } }
+  if (sunCache.size > 40) sunCache.clear();
+  sunCache.set(key, res);
+  return res;
+}
+function moon(t) {
+  const d = t / 864e5 - 10957.5;
+  const Ms = rad * (357.5291 + 0.98560028 * d);
+  const sunL = Ms + rad * (1.9148 * Math.sin(Ms) + 0.02 * Math.sin(2 * Ms) + 0.0003 * Math.sin(3 * Ms)) + rad * 102.9372 + Math.PI;
+  const L = 218.316 + 13.176396 * d, M = rad * (134.963 + 13.064993 * d), F = rad * (93.272 + 13.22935 * d), D = rad * (297.8502 + 12.190749 * d);
+  const lon = rad * (L + 6.289 * Math.sin(M) + 1.274 * Math.sin(2 * D - M) + 0.658 * Math.sin(2 * D) + 0.214 * Math.sin(2 * M) - 0.186 * Math.sin(Ms) - 0.114 * Math.sin(2 * F));
+  const lat = rad * 5.128 * Math.sin(F);
+  const el = norm((lon - sunL) * deg);                       // 0 new, 90 first quarter, 180 full
+  const phi = Math.acos(Math.cos(lat) * Math.cos(lon - sunL)); // true sun-moon angle
+  const ill = (1 - Math.cos(phi)) / 2;
+  const wax = el < 180;
+  const name = ill < 0.02 ? 'New moon' : ill > 0.98 ? 'Full moon' : Math.abs(ill - 0.5) < 0.04 ? (wax ? 'First quarter' : 'Last quarter') : ill < 0.5 ? (wax ? 'Waxing crescent' : 'Waning crescent') : (wax ? 'Waxing gibbous' : 'Waning gibbous');
+  return { el, ill, name };
+}
+function nextMoon(t, target) { // target elongation: 180 = full, 0 = new
+  let prev = norm(moon(t).el - target + 180) - 180;
+  for (let x = t + 36e5; x < t + 31 * 864e5; x += 36e5) {
+    const v = norm(moon(x).el - target + 180) - 180;
+    if (prev < 0 && v >= 0) { let a = x - 36e5, b = x; for (let k = 0; k < 16; k++) { const m = (a + b) / 2; if (norm(moon(m).el - target + 180) - 180 < 0) a = m; else b = m; } return (a + b) / 2; }
+    prev = v;
+  }
+  return null;
+}
+
+/* ---------- map ---------- */
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const TERR = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const CROWN = 'https://nsgiwa.novascotia.ca/arcgis/rest/services/PLAN/PLANCrownLandsWM84V1/MapServer';
+const NOVAROC = 'https://novarocmaps.novascotia.ca/arcgis/rest/services/NovaRoc/MapServer';
+const WILD_IDS = [43, 44, 25, 26, 27, 23, 41];
+const exportUrl = (svc, extra = '') => `${svc}/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true${extra}&f=image`;
+const gj = () => ({ type: 'geojson', data: empty });
+const raster = (url, max, attr) => Object.assign({ type: 'raster', tiles: [url], tileSize: 256, maxzoom: max }, attr ? { attribution: attr } : {});
+
+const map = new maplibregl.Map({
+  container: 'map', center: view0.c, zoom: view0.z, bearing: view0.b || 0, maxZoom: 20, maxPitch: 75,
+  attributionControl: false, fadeDuration: 0,
+  style: {
+    version: 8,
+    sources: {
+      sat: raster(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', 18, 'Imagery © Esri, Maxar, Earthstar Geographics'),
+      topo: raster(ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', 17, 'Topo © Esri'),
+      wb: raster(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', 18, 'Historical: Esri World Imagery Wayback'),
+      roads: raster(ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', 18),
+      labels: raster(ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', 18),
+      dem: { type: 'raster-dem', tiles: [TERR], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Terrain: AWS Terrain Tiles' },
+      dem3d: { type: 'raster-dem', tiles: [TERR], tileSize: 256, maxzoom: 14, encoding: 'terrarium' },
+      crown: { type: 'raster', tiles: [exportUrl(CROWN)], tileSize: 512, minzoom: 5, attribution: 'Crown land © Province of Nova Scotia' },
+      wild: { type: 'raster', tiles: [exportUrl(NOVAROC, '&layers=show:' + WILD_IDS.join(','))], tileSize: 512, minzoom: 5, attribution: 'Wildlife & protected areas © Province of Nova Scotia' },
+      acc: gj(), cone: gj(), trks: gj(), live: gj(), meas: gj(), nav: gj(), therm: gj()
+    },
+    layers: [
+      { id: 'sat', type: 'raster', source: 'sat' },
+      { id: 'topo', type: 'raster', source: 'topo', layout: { visibility: 'none' } },
+      { id: 'wb', type: 'raster', source: 'wb', layout: { visibility: 'none' } },
+      { id: 'hill', type: 'hillshade', source: 'dem', layout: { visibility: 'none' }, paint: { 'hillshade-exaggeration': 0.45 } },
+      { id: 'crown', type: 'raster', source: 'crown', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62 } },
+      { id: 'wild', type: 'raster', source: 'wild', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72 } },
+      { id: 'roads', type: 'raster', source: 'roads', layout: { visibility: 'none' } },
+      { id: 'labels', type: 'raster', source: 'labels', layout: { visibility: 'none' } },
+      { id: 'acc', type: 'fill', source: 'acc', paint: { 'fill-color': '#3fa9ff', 'fill-opacity': 0.12 } },
+      { id: 'acc-l', type: 'line', source: 'acc', paint: { 'line-color': '#3fa9ff', 'line-opacity': 0.55, 'line-width': 1 } },
+      { id: 'cone', type: 'fill', source: 'cone', paint: { 'fill-color': '#ff6b1a', 'fill-opacity': 0.2 } },
+      { id: 'cone-l', type: 'line', source: 'cone', paint: { 'line-color': '#ff6b1a', 'line-width': 1.6, 'line-dasharray': [2, 2] } },
+      { id: 'trks', type: 'line', source: 'trks', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': 3.5, 'line-opacity': 0.9 } },
+      { id: 'live-c', type: 'line', source: 'live', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#000', 'line-width': 7, 'line-opacity': 0.35 } },
+      { id: 'live', type: 'line', source: 'live', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ff6b1a', 'line-width': 4 } },
+      { id: 'meas-f', type: 'fill', source: 'meas', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#ffd60a', 'fill-opacity': 0.18 } },
+      { id: 'meas-l', type: 'line', source: 'meas', filter: ['==', '$type', 'LineString'], paint: { 'line-color': '#ffd60a', 'line-width': 3 } },
+      { id: 'meas-p', type: 'circle', source: 'meas', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#ffd60a', 'circle-stroke-color': '#000', 'circle-stroke-width': 2 } },
+      { id: 'nav', type: 'line', source: 'nav', paint: { 'line-color': '#ff6b1a', 'line-width': 3, 'line-dasharray': [1.5, 1.5] } }
+    ]
+  }
+});
+map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+map.on('error', e => { if (!e.tile && !e.sourceId) console.warn('map:', e.error?.message || e); }); // tiles fail quietly when there is no signal
+let ready = false;
+const vis = (id, on) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); };
+function applyLayers() {
+  if (!ready) return;
+  vis('sat', S.base !== 'topo'); vis('topo', S.base === 'topo'); vis('wb', S.base === 'hist' && !!wbCur());
+  map.setPaintProperty('wb', 'raster-opacity', S.wbOp);
+  vis('hill', S.hill); vis('crown', S.crown); vis('wild', S.wild); vis('roads', S.roads); vis('labels', S.labels);
+  vis('therm', S.therm); vis('cone', S.cone); vis('cone-l', S.cone);
+  crossVis();
+}
+function crossVis() { $('cross').hidden = !S.cross || (follow > 0 && !!me); $('crossInfo').hidden = !S.cross; }
+function arrowImg(fill) {
+  const c = document.createElement('canvas'); c.width = c.height = 56;
+  const x = c.getContext('2d'); x.translate(28, 28);
+  x.beginPath(); x.moveTo(0, -24); x.lineTo(15, -3); x.lineTo(6, -3); x.lineTo(6, 24); x.lineTo(-6, 24); x.lineTo(-6, -3); x.lineTo(-15, -3); x.closePath();
+  x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.75)'; x.stroke(); x.fillStyle = fill; x.fill();
+  return x.getImageData(0, 0, 56, 56);
+}
+
+/* ---------- historical imagery (Esri Wayback) ---------- */
+let wbList = [];
+const wbCur = () => wbList.find(w => w.n === S.wb);
+async function loadWayback() {
+  let cfg = LS.get('suha.wbcfg', null);
+  if (!cfg || Date.now() - cfg.t > 7 * 864e5) {
+    try { const r = await fetch('https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json'); if (r.ok) { cfg = { t: Date.now(), d: await r.json() }; LS.set('suha.wbcfg', cfg); } } catch {}
+  }
+  if (!cfg || !cfg.d) return;
+  wbList = Object.entries(cfg.d).map(([k, v]) => {
+    const m = /(\d{4}-\d{2}-\d{2})/.exec(v.itemTitle || '');
+    return m && v.itemURL ? { n: +k, date: m[1], url: v.itemURL.replace('{level}', '{z}').replace('{row}', '{y}').replace('{col}', '{x}') } : null;
+  }).filter(Boolean).sort((a, b) => (a.date < b.date ? 1 : -1));
+  if (!wbCur() && wbList.length) S.wb = wbList[wbList.length - 1].n;
+  setWb(S.wb);
+  if (panel === 'layers') rerender();
+}
+function setWb(n) {
+  const w = wbList.find(x => x.n === n); if (!w) return;
+  S.wb = n; saveS();
+  const src = map.getSource('wb'); if (src && src.setTiles) src.setTiles([w.url]);
+  applyLayers();
+}
+
+/* ---------- elevation (terrain tiles) ---------- */
+const demC = new Map();
+function demTile(z, x, y) {
+  const k = `${z}/${x}/${y}`; let e = demC.get(k);
+  if (e && !(e.fail && Date.now() - e.fail > 30000)) return e.p;
+  e = { a: null, fail: 0 };
+  e.p = new Promise(res => {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 256;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+        const d = g.getImageData(0, 0, 256, 256).data, a = new Float32Array(65536);
+        for (let i = 0; i < 65536; i++) a[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
+        e.a = a;
+      } catch { e.fail = Date.now(); }
+      res();
+    };
+    im.onerror = () => { e.fail = Date.now(); res(); };
+    im.src = TERR.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+  });
+  demC.set(k, e);
+  if (demC.size > 64) demC.delete(demC.keys().next().value);
+  return e.p;
+}
+function tileXY(lon, lat, z) { const n = 2 ** z, s = Math.sin(lat * rad); return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; }
+function elev(lon, lat, z) {
+  const [fx, fy] = tileXY(lon, lat, z), tx = Math.floor(fx), ty = Math.floor(fy);
+  const e = demC.get(`${z}/${tx}/${ty}`); if (!e || !e.a) return NaN;
+  const px = (fx - tx) * 256 - 0.5, py = (fy - ty) * 256 - 0.5;
+  const x0 = clamp(Math.floor(px), 0, 255), y0 = clamp(Math.floor(py), 0, 255), x1 = Math.min(255, x0 + 1), y1 = Math.min(255, y0 + 1);
+  const ax = clamp(px - x0, 0, 1), ay = clamp(py - y0, 0, 1), a = e.a;
+  return (a[y0 * 256 + x0] * (1 - ax) + a[y0 * 256 + x1] * ax) * (1 - ay) + (a[y1 * 256 + x0] * (1 - ax) + a[y1 * 256 + x1] * ax) * ay;
+}
+async function demEnsure(pts, z) {
+  const need = new Set();
+  for (const [lon, lat] of pts) { const [fx, fy] = tileXY(lon, lat, z); need.add(`${Math.floor(fx)}/${Math.floor(fy)}`); }
+  await Promise.all([...need].map(k => { const [x, y] = k.split('/'); return demTile(z, +x, +y); }));
+}
+function ring4(lon, lat, d) { const a = d / 111320, b = d / (111320 * Math.cos(lat * rad)); return [[lon, lat + a], [lon, lat - a], [lon + b, lat], [lon - b, lat]]; }
+function slopeAt(lon, lat, d, z) {
+  const [n, s, e, w] = ring4(lon, lat, d).map(p => elev(p[0], p[1], z));
+  if ([n, s, e, w].some(Number.isNaN)) return null;
+  const gx = (e - w) / (2 * d), gy = (n - s) / (2 * d);
+  return { slope: Math.atan(Math.hypot(gx, gy)) * deg, up: norm(Math.atan2(gx, gy) * deg), elev: (n + s + e + w) / 4 };
+}
+
+/* ---------- weather (Open-Meteo) ---------- */
+let wxBusy = false;
+function wxAt(t) {
+  if (!wx || !wx.h) return null;
+  const now = Date.now();
+  if (Math.abs(t - now) < 45 * 6e4 && wx.c && now - wx.t < 3 * 36e5) return wx.c;
+  const H = wx.h; let bi = -1, bd = Infinity;
+  for (let i = 0; i < H.t.length; i++) { const d = Math.abs(H.t[i] - t); if (d < bd) { bd = d; bi = i; } }
+  if (bi < 0 || bd > 3 * 36e5) return null;
+  return { t: H.t[bi], temp: H.temp[bi], pop: H.pop[bi], cloud: H.cloud[bi], ws: H.ws[bi], wd: H.wd[bi], wg: H.wg[bi] };
+}
+async function fetchWx(p) {
+  if (wxBusy) return; wxBusy = true;
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${p[1].toFixed(4)}&longitude=${p[0].toFixed(4)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timeformat=unixtime&timezone=auto&forecast_days=3`;
+    const r = await fetch(u); if (!r.ok) throw new Error(r.status);
+    const j = await r.json(), c = j.current, h = j.hourly;
+    wx = {
+      t: Date.now(), p,
+      c: { t: c.time * 1000, temp: c.temperature_2m, rh: c.relative_humidity_2m, feel: c.apparent_temperature, pr: c.precipitation, cloud: c.cloud_cover, press: c.pressure_msl, ws: c.wind_speed_10m, wd: c.wind_direction_10m, wg: c.wind_gusts_10m },
+      h: { t: h.time.map(x => x * 1000), temp: h.temperature_2m, pop: h.precipitation_probability, cloud: h.cloud_cover, ws: h.wind_speed_10m, wd: h.wind_direction_10m, wg: h.wind_gusts_10m }
+    };
+    LS.set('suha.wx', wx);
+    thermSoon(true); thermPos(true); refreshHud();
+    if (panel === 'wind' || panel === 'therm') rerender();
+  } catch { if (panel === 'wind') toast('Weather update failed. Showing the last saved forecast.'); }
+  finally { wxBusy = false; }
+}
+function wxPoint() { const c = map.getCenter(); return S.wxFrom === 'map' || !me ? [c.lng, c.lat] : [me.lon, me.lat]; }
+function maybeWx(force) { const p = wxPoint(); if (force || !wx || Date.now() - wx.t > 10 * 6e4 || dist(wx.p, p) > 3000) fetchWx(p); }
+
+/* ---------- thermal model ----------
+   Slopes the sun is heating pull air (and scent) uphill; shaded or cooling slopes drain it downhill.
+   Heating = how directly the sun hits that slope, cut by cloud. Strong wind mixes thermals out. */
+const TH = 0.28;
+function thermal(sl, sun, w) {
+  const cloud = clamp((w?.cloud ?? 30) / 100, 0, 1), ws = w?.ws ?? 0;
+  const s = sl.slope * rad, aspect = norm(sl.up + 180);
+  let heat = 0;
+  if (sun.alt > 0) { const h = sun.alt * rad; heat = Math.max(0, Math.sin(h) * Math.cos(s) + Math.cos(h) * Math.sin(s) * Math.cos((sun.az - aspect) * rad)) * (1 - 0.75 * cloud); }
+  const sf = clamp((sl.slope - 1) / 11, 0, 1), sup = clamp(1 - (ws - 2) / 8, 0.15, 1);
+  let k, tv, tb;
+  if (heat > TH) { k = 'up'; tv = (0.5 + 2.2 * (heat - TH) / (1 - TH)) * sf * sup; tb = sl.up; }
+  else { const cool = (1 - 0.65 * cloud) * (sun.alt <= 0 ? 1 : clamp((TH - heat) / TH, 0, 1)); k = 'down'; tv = (0.4 + 1.4 * cool) * sf * sup; tb = norm(sl.up + 180); }
+  if (Math.abs(heat - TH) < 0.06 && sun.alt > -2) k = 'mix';
+  const wv = ws * 0.35, wb = norm((w?.wd ?? 0) + 180); // wind near the ground, under cover
+  const vx = tv * Math.sin(tb * rad) + wv * Math.sin(wb * rad), vy = tv * Math.cos(tb * rad) + wv * Math.cos(wb * rad);
+  return { k, heat, tv, tb, wv, wb, dv: Math.hypot(vx, vy), db: norm(Math.atan2(vx, vy) * deg), windDom: wv > tv * 1.25 };
+}
+let thermKey = '', thermTimer = 0, tOff = 0, thermInfo = null;
+const thermSoon = force => { clearTimeout(thermTimer); thermTimer = setTimeout(() => computeTherm(force), force ? 30 : 300); };
+async function computeTherm(force) {
+  const src = map.getSource('therm'); if (!ready || !src) return;
+  if (!S.therm || map.getZoom() < 11.5) { src.setData(empty); thermKey = ''; return; }
+  const L = Math.floor(map.getZoom()), cv = map.getCanvas(), W = cv.clientWidth, H = cv.clientHeight;
+  const cs = [[0, 0], [W, 0], [0, H], [W, H]].map(p => maplibregl.MercatorCoordinate.fromLngLat(map.unproject(p)));
+  const minx = Math.min(...cs.map(c => c.x)), maxx = Math.max(...cs.map(c => c.x)), miny = Math.min(...cs.map(c => c.y)), maxy = Math.max(...cs.map(c => c.y));
+  let sp = 76 / (512 * 2 ** L);
+  while (((maxx - minx) / sp) * ((maxy - miny) / sp) > 420) sp *= 2;
+  const i0 = Math.floor(minx / sp), i1 = Math.ceil(maxx / sp), j0 = Math.floor(miny / sp), j1 = Math.ceil(maxy / sp);
+  const key = [L, sp, i0, i1, j0, j1, tOff, S.tmode, wx?.t].join('|');
+  if (!force && key === thermKey) return;
+  thermKey = key;
+  const c = map.getCenter(), cl = Math.cos(c.lat * rad);
+  const d = clamp(sp * 40075016.686 * cl * 0.5, 25, 3000);
+  const dz = clamp(Math.ceil(Math.log2(40075016.686 * cl / 256 / (d / 2))), 8, 14);
+  const pts = [];
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const ll = new maplibregl.MercatorCoordinate(i * sp, j * sp, 0).toLngLat(); pts.push([ll.lng, ll.lat]); }
+  const all = []; for (const p of pts) all.push(p, ...ring4(p[0], p[1], d));
+  await demEnsure(all, dz);
+  if (key !== thermKey) return;
+  const t = Date.now() + tOff * 36e5, sun = sunPos(t, c.lat, c.lng), w = wxAt(t), drift = S.tmode === 'drift', feats = [];
+  for (const p of pts) {
+    const sl = slopeAt(p[0], p[1], d, dz); if (!sl) continue;
+    const r = thermal(sl, sun, w), v = drift ? r.dv : r.tv;
+    if (v < 0.08) continue;
+    feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { b: Math.round(drift ? r.db : r.tb), s: +(0.55 + Math.min(1, v / 2.5) * 0.6).toFixed(2), k: drift && r.windDom ? 'wind' : r.k, o: +(0.6 + 0.4 * Math.min(1, v / 2)).toFixed(2) } });
+  }
+  src.setData({ type: 'FeatureCollection', features: feats });
+}
+function coneOrigin() { const c = map.getCenter(); return S.coneFrom === 'cross' ? [c.lng, c.lat] : (me ? [me.lon, me.lat] : null); }
+let tpLast = 0, tpP = null;
+function thermPos(force) {
+  const c = map.getCenter(), o = coneOrigin() || [c.lng, c.lat], now = Date.now();
+  if (!force && tpP && dist(tpP, o) < 8 && now - tpLast < 30000) return;
+  tpLast = now; tpP = o; updateThermStatus(o);
+}
+async function updateThermStatus(p) {
+  const d = 45, z = 13;
+  await demEnsure([p, ...ring4(p[0], p[1], d)], z);
+  const sl = slopeAt(p[0], p[1], d, z), t = Date.now() + tOff * 36e5;
+  if (sl) { const sun = sunPos(t, p[1], p[0]), w = wxAt(t); thermInfo = { ...thermal(sl, sun, w), sl, sun, w, p, t }; }
+  else thermInfo = null;
+  drawCone(); refreshHud();
+  if (panel === 'therm') panels.therm.refresh();
+}
+function drawCone() {
+  const src = map.getSource('cone'); if (!src) return;
+  const o = coneOrigin(), r = thermInfo;
+  if (!S.cone || !o || !r || r.dv < 0.05) { src.setData(empty); return; }
+  const L = clamp(120 + 110 * r.dv, 120, 650), gust = Math.max(0, (r.w?.wg ?? 0) - (r.w?.ws ?? 0));
+  const half = clamp(14 + gust * 2.5 + (r.k === 'mix' ? 14 : 0) + (r.dv < 0.6 ? 10 : 0), 14, 50);
+  const ringPts = [o]; for (let a = -half; a <= half + 0.01; a += half / 8) ringPts.push(dest(o, r.db + a, L)); ringPts.push(o);
+  src.setData({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [ringPts] }, properties: {} });
+}
+function switchTimes(sl, p) {
+  const st = sunTimes(Date.now(), p[1], p[0]); if (!st.rise || !st.set) return null;
+  let upAt = null, downAt = null, prev = false;
+  for (let t = st.rise; t <= st.set + 36e5; t += 6e5) {
+    const isUp = thermal(sl, sunPos(t, p[1], p[0]), wxAt(t)).k === 'up';
+    if (isUp && !prev && !upAt) upAt = t; if (!isUp && prev && upAt) downAt = t; prev = isUp;
+  }
+  return { upAt, downAt };
+}
+function thermLabel(r) {
+  if (S.tmode === 'drift' && r.windDom) return '<span class="wd">Wind-driven</span>';
+  return r.k === 'up' ? '<span class="up">▲ Thermals rising</span>' : r.k === 'down' ? '<span class="dn">▼ Thermals falling</span>' : '<span class="mx">≈ Thermals switching</span>';
+}
+function thermStatusHtml() {
+  const r = thermInfo;
+  if (!r) return navigator.onLine ? 'Getting terrain for this spot…' : 'Terrain for this spot needs a signal the first time.';
+  const where = S.coneFrom === 'cross' ? 'At the crosshair' : (me ? 'Where you are' : 'At the map centre');
+  let h, tip;
+  if (S.tmode === 'drift' && r.windDom) { h = '<b>Wind-driven.</b> The wind is overriding thermals here'; tip = 'Play the wind. Keep it in your face or quartering.'; }
+  else if (r.k === 'up') { h = '<b class="up">Thermals rising.</b> Sun-warmed air is pulling scent uphill'; tip = 'Set up above where you expect deer. Your scent lifts away from them.'; }
+  else if (r.k === 'down') { h = '<b class="dn">Thermals falling.</b> Cooling air is sinking scent downhill into low ground'; tip = 'Set up below, or on the downhill side of, where deer will be. Scent pools in hollows and creek bottoms.'; }
+  else { h = '<b class="mx">Thermals switching.</b> Expect swirling, unpredictable scent'; tip = 'Give it time to settle, or hunt where the wind is steady.'; }
+  let sw = '';
+  if (r.sl.slope < 2) sw = 'The ground here is nearly flat, so thermals are weak and the wind rules.';
+  else { const x = switchTimes(r.sl, r.p); sw = x && x.upAt ? `On this slope today: rising from about ${fTime(x.upAt)}${x.downAt ? `, falling again from about ${fTime(x.downAt)}` : ''}.` : 'On this slope today, no strong rising thermals are expected (low sun, shade or cloud).'; }
+  return `<div class="sm mute">${where} · ${r.sl.slope.toFixed(0)}° slope facing ${card(norm(r.sl.up + 180))}</div><div>${h}. Scent drifts toward the <b>${card(r.db)}</b>.</div><div class="sm">${tip}</div><div class="sm mute">${sw}</div>`;
+}
+
+/* ---------- my location & compass ---------- */
+let me = null, hdg = null, watchId = null, follow = 0, firstFix = true, meAdded = false, lastOri = 0, userRot = false;
+let hx = 0, hy = 0, hInit = false, lastBear = 0;
+const meEl = document.createElement('div'); meEl.className = 'me';
+meEl.innerHTML = '<svg viewBox="-50 -50 100 100" width="96" height="96"><defs><radialGradient id="bm" cx="0" cy="0" r="50" gradientUnits="userSpaceOnUse"><stop offset=".12" stop-color="#ff6b1a" stop-opacity=".75"/><stop offset="1" stop-color="#ff6b1a" stop-opacity="0"/></radialGradient></defs><path class="beam" d="M0 0L-21-45A50 50 0 0 1 21-45Z" fill="url(#bm)"/><circle r="12" fill="#fff" stroke="rgba(0,0,0,.35)"/><circle class="dotc" r="7" fill="#ff6b1a"/><path class="arr" d="M0-10L7.5 7.5L0 3.5L-7.5 7.5Z" fill="#ff6b1a"/></svg>';
+const meMk = new maplibregl.Marker({ element: meEl, rotationAlignment: 'map', pitchAlignment: 'map' });
+let declC = { k: '', v: 0 };
+function declHere() {
+  const c = map.getCenter(), p = me ? [me.lon, me.lat] : [c.lng, c.lat], k = p[0].toFixed(1) + ',' + p[1].toFixed(1);
+  if (k !== declC.k) declC = { k, v: declination(p[1], p[0]) };
+  return declC.v;
+}
+const screenAngle = () => +(screen.orientation?.angle ?? window.orientation ?? 0) || 0;
+function onOri(e) {
+  let h = null, mag = false;
+  if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading)) { h = e.webkitCompassHeading; mag = true; }
+  else if (e.absolute && e.alpha != null) h = 360 - e.alpha;
+  if (h == null) return;
+  lastOri = Date.now();
+  setHeading(h + screenAngle(), mag);
+}
+function setHeading(h, mag) {
+  if (mag && S.decl === 'auto') h += declHere(); // phone compass reads magnetic north; the map is true north
+  h = norm(h + (+S.declOff || 0));
+  if (!hInit) { hx = Math.sin(h * rad); hy = Math.cos(h * rad); hInit = true; }
+  else { hx = hx * 0.75 + Math.sin(h * rad) * 0.25; hy = hy * 0.75 + Math.cos(h * rad) * 0.25; }
+  hdg = norm(Math.atan2(hx, hy) * deg);
+  schedHdg();
+}
+let hdgQ = false;
+function schedHdg() { if (hdgQ) return; hdgQ = true; requestAnimationFrame(() => { hdgQ = false; applyHdg(); }); }
+function applyHdg() {
+  if (hdg == null) return;
+  meEl.classList.add('hdg'); meMk.setRotation(hdg);
+  set('hdgTxt', `${Math.round(hdg)}° ${card(hdg)}`);
+  const now = Date.now();
+  if (follow === 2 && me && !userRot && !map.isZooming() && now - lastBear > 50) {
+    const diff = Math.abs(((hdg - map.getBearing() + 540) % 360) - 180);
+    if (diff > 0.4) { lastBear = now; map.jumpTo({ center: [me.lon, me.lat], bearing: hdg }); }
+  }
+  navUpdate(true);
+  if (panel === 'wind') panels.wind.refresh();
+}
+function startGPS() {
+  if (!('geolocation' in navigator)) { toast('This browser has no GPS access'); return; }
+  if (watchId != null) return;
+  watchId = navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 });
+  setFollow(1); gpsChip();
+}
+function onPos(p) {
+  const c = p.coords;
+  const ok = v => v != null && !Number.isNaN(v) && v >= 0;
+  me = { lon: c.longitude, lat: c.latitude, acc: c.accuracy, alt: c.altitude, aacc: c.altitudeAccuracy, spd: ok(c.speed) ? c.speed : null, crs: ok(c.heading) ? c.heading : null, t: p.timestamp || Date.now() };
+  meMk.setLngLat([me.lon, me.lat]); if (!meAdded) { meMk.addTo(map); meAdded = true; crossVis(); }
+  map.getSource('acc')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle([me.lon, me.lat], Math.max(3, me.acc))] } });
+  if (Date.now() - lastOri > 3000 && me.crs != null && me.spd > 0.8) setHeading(me.crs, false); // no compass: use direction of travel
+  if (follow) {
+    if (firstFix) map.jumpTo({ center: [me.lon, me.lat], zoom: Math.max(map.getZoom(), 16) });
+    else if (follow === 1 && !map.isMoving()) map.easeTo({ center: [me.lon, me.lat], duration: 400 });
+  }
+  if (firstFix) { firstFix = false; maybeWx(true); }
+  recPoint(); navUpdate(); gpsChip(); maybeWx(); thermPos(); updateCross(); refreshPanel();
+}
+function onPosErr(e) {
+  if (e.code === 1) { toast('Location is blocked. Turn it on in Settings › Privacy & Security › Location Services › Safari Websites.'); watchId != null && navigator.geolocation.clearWatch(watchId); watchId = null; setFollow(0); }
+  gpsChip(true);
+}
+function setFollow(m) {
+  follow = m; crossVis();
+  const b = $('locBtn'); b.classList.toggle('on', m > 0); b.innerHTML = m === 2 ? ICON.headUp : ICON.loc;
+  b.setAttribute('aria-label', m === 2 ? 'Compass mode: map turns with you' : m === 1 ? 'Following you' : 'Follow my location');
+  const around = m ? { around: 'center' } : undefined;
+  map.touchZoomRotate.enable(around); map.scrollZoom.enable(around);
+  if (m && me) map.easeTo({ center: [me.lon, me.lat], bearing: m === 2 && hdg != null ? hdg : map.getBearing(), duration: 450 });
+}
+function gpsChip(err) {
+  const c = $('gpsChip');
+  if (watchId == null) { c.innerHTML = '<i class="dot"></i>GPS off · tap to start'; return; }
+  if (!me) { c.innerHTML = `<i class="dot wait"></i>${err ? 'No GPS fix yet' : 'Finding GPS…'}`; return; }
+  const cls = me.acc <= 10 ? 'ok' : me.acc <= 30 ? 'mid' : 'bad';
+  c.innerHTML = `<i class="dot ${cls}"></i>±${esc(fDist(me.acc))}${me.spd > 0.3 ? ' · ' + esc(fSpd(me.spd)) : ''}`;
+}
+function updCompass() { $('cmpRot').setAttribute('transform', `rotate(${-map.getBearing()})`); refreshHud(); }
+
+/* ---------- crosshair readout ---------- */
+let crossQ = false, crossElev = null, crossT = 0;
+function updateCross() {
+  if (crossQ) return; crossQ = true;
+  requestAnimationFrame(() => {
+    crossQ = false; if (!S.cross) return;
+    const c = map.getCenter(); let s = fmtC(c.lat, c.lng);
+    if (me) { const d = dist([me.lon, me.lat], [c.lng, c.lat]); if (d > 2) s += ` · ${fDist(d)} ${Math.round(brg([me.lon, me.lat], [c.lng, c.lat]))}°`; }
+    if (crossElev != null) s += ` · ${fAlt(crossElev)}`;
+    set('crossTxt', s);
+  });
+}
+function crossElevUpd() {
+  clearTimeout(crossT);
+  crossT = setTimeout(async () => {
+    const c = map.getCenter(), [fx, fy] = tileXY(c.lng, c.lat, 13);
+    await demTile(13, Math.floor(fx), Math.floor(fy));
+    const e = elev(c.lng, c.lat, 13); crossElev = Number.isNaN(e) ? null : e; updateCross();
+  }, 250);
+}
+
+/* ---------- track recording ---------- */
+function trkStats(segs) {
+  let dsum = 0, mov = 0, asc = 0, desc = 0, ref = null, t0 = null, t1 = null;
+  for (const s of segs) for (let i = 0; i < s.length; i++) {
+    const p = s[i]; if (p[3]) { t0 = t0 ?? p[3]; t1 = p[3]; }
+    if (i) { const d = dist(s[i - 1], p), dt = (p[3] - s[i - 1][3]) / 1000; dsum += d; if (dt > 0 && dt < 120 && d / dt > 0.3) mov += dt * 1000; }
+    if (p[2] != null) { if (ref == null) ref = p[2]; else if (p[2] - ref > 4) { asc += p[2] - ref; ref = p[2]; } else if (ref - p[2] > 4) { desc += ref - p[2]; ref = p[2]; } }
+  }
+  return { dist: dsum, dur: t0 && t1 ? t1 - t0 : 0, moving: mov, asc, desc };
+}
+const saveRec = () => LS.set('suha.rec', rec);
+const recDur = () => rec ? (rec.paused ? rec.pAt : Date.now()) - rec.start - rec.pTot : 0;
+function recStart() { rec = { id: uid(), start: Date.now(), segs: [[]], paused: false, pAt: 0, pTot: 0, dist: 0, asc: 0, desc: 0, aRef: null, moving: 0 }; saveRec(); drawLive(); refreshAll(); wake(); if (watchId == null) startAll(); toast('Recording your track'); }
+function recPause() { if (!rec) return; if (rec.paused) { rec.pTot += Date.now() - rec.pAt; rec.paused = false; rec.segs.push([]); } else { rec.paused = true; rec.pAt = Date.now(); } saveRec(); refreshAll(); }
+function recPoint() {
+  if (!rec || rec.paused || !me || me.acc > 50) return;
+  let seg = rec.segs[rec.segs.length - 1];
+  const last = seg[seg.length - 1], pt = [+me.lon.toFixed(6), +me.lat.toFixed(6), bad(me.alt) ? null : Math.round(me.alt * 10) / 10, me.t];
+  if (last) {
+    const d = dist(last, pt), dt = (pt[3] - last[3]) / 1000;
+    if (d < Math.max(3, me.acc * 0.4) && dt < 60) return;
+    if (dt > 0 && d / dt > 60) return; // jump from a bad fix
+    if (dt > 300) { seg = []; rec.segs.push(seg); } // long gap: start a new segment
+    else { rec.dist += d; if (dt > 0 && dt < 120 && d / dt > 0.3) rec.moving += dt * 1000; }
+  }
+  if (pt[2] != null) { if (rec.aRef == null) rec.aRef = pt[2]; else if (pt[2] - rec.aRef > 4) { rec.asc += pt[2] - rec.aRef; rec.aRef = pt[2]; } else if (rec.aRef - pt[2] > 4) { rec.desc += rec.aRef - pt[2]; rec.aRef = pt[2]; } }
+  seg.push(pt); saveRec(); drawLive();
+}
+function recStop() {
+  if (!rec) return;
+  if (!rec.segs.some(s => s.length > 1)) { ask('Not enough GPS points to save this track yet. Throw it away?', 'Discard').then(ok => { if (ok) { rec = null; saveRec(); drawLive(); refreshAll(); } }); return; }
+  const def = `Hunt ${fDate(rec.start)}`;
+  showModal(`<h2>Save track</h2><div class="stats s3">${statV('Distance', fDist(rec.dist))}${statV('Time', fDur(recDur()))}${statV('Climb', fAlt(rec.asc))}</div>
+    <label>Name<input id="ntName" value="${esc(def)}" maxlength="60"></label>
+    <div class="row"><button class="btn pri grow" id="ntSave">Save</button><button class="btn grow" id="ntX">Keep recording</button></div>
+    <div class="row"><button class="btn red grow" id="ntDisc">Discard track</button></div>`, () => {
+    $('ntSave').onclick = () => {
+      const segs = rec.segs.filter(s => s.length > 1);
+      const t = { id: rec.id, name: $('ntName').value.trim() || def, date: rec.start, segs, dist: rec.dist, dur: recDur(), moving: rec.moving, asc: rec.asc, desc: rec.desc, c: COLORS[tracks.length % COLORS.length], vis: true };
+      tracks.push(t);
+      if (!saveT()) { tracks.pop(); saveT(); toast('Phone storage is full. Export and delete old tracks first.'); return; }
+      rec = null; saveRec(); drawLive(); closeModal(); refreshAll(); toast('Track saved');
+    };
+    $('ntX').onclick = closeModal;
+    $('ntDisc').onclick = async () => { if (await ask('Throw away this recording?', 'Discard')) { rec = null; saveRec(); drawLive(); closeModal(); refreshAll(); } };
+  });
+}
+function saveT() { const ok = LS.set('suha.trks', tracks); drawTracks(); return ok; }
+const mls = segs => ({ type: 'MultiLineString', coordinates: segs.filter(s => s.length > 1).map(s => s.map(p => [p[0], p[1]])) });
+function drawTracks() { map.getSource('trks')?.setData({ type: 'FeatureCollection', features: tracks.filter(t => t.vis).map(t => ({ type: 'Feature', properties: { c: t.c }, geometry: mls(t.segs) })) }); }
+function drawLive() { map.getSource('live')?.setData(rec ? { type: 'Feature', properties: {}, geometry: mls(rec.segs) } : empty); recChip(); }
+function recChip() {
+  const c = $('recChip'); if (!rec) { c.hidden = true; return; }
+  c.hidden = false; c.textContent = rec.paused ? `❚❚ Paused · ${fDist(rec.dist)}` : `● REC ${fDist(rec.dist)} · ${fDur(recDur())}`;
+}
+function fitPts(pts) {
+  if (!pts.length) return;
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const p of pts) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); }
+  setFollow(0); closeModal();
+  map.fitBounds([[a, b], [c, d]], { padding: { top: 90, bottom: 140, left: 40, right: 90 }, maxZoom: 17, duration: 700 });
+}
+function openTrk(t) {
+  showModal(`<div class="mhead"><i class="sw" style="background:${esc(t.c)}"></i><div><h2>${esc(t.name)}</h2><div class="mute sm">${fDate(t.date)} · ${fTime(t.date)}</div></div></div>
+    <div class="stats s3">${statV('Distance', fDist(t.dist))}${statV('Time', fDur(t.dur))}${statV('Moving', fDur(t.moving))}${statV('Avg moving', t.moving > 0 ? fSpd(t.dist / (t.moving / 1000)) : '—')}${statV('Climb', fAlt(t.asc))}${statV('Descent', fAlt(t.desc))}</div>
+    <label>Name<input id="tkName" value="${esc(t.name)}" maxlength="60"></label>
+    <div class="row"><button class="btn pri grow" id="tkZoom">Show on map</button><button class="btn grow" id="tkExp">Export GPX</button></div>
+    <div class="row"><button class="btn red grow" id="tkDel">Delete</button><button class="btn grow" id="tkX">Close</button></div>`, () => {
+    const keepName = () => { const n = $('tkName').value.trim(); if (n && n !== t.name) { t.name = n; saveT(); rerender(); } };
+    $('tkZoom').onclick = () => { keepName(); t.vis = true; saveT(); rerender(); fitPts(t.segs.flat()); };
+    $('tkExp').onclick = () => { keepName(); saveFile(`${t.name.replace(/[^\w\- ]+/g, '').trim() || 'track'}.gpx`, gpx([], [t])); };
+    $('tkDel').onclick = async () => { if (await ask(`Delete the track “${t.name}”?`, 'Delete')) { tracks = tracks.filter(x => x.id !== t.id); saveT(); closeModal(); rerender(); } };
+    $('tkX').onclick = () => { keepName(); closeModal(); };
+  });
+}
+
+/* ---------- waypoints ---------- */
+const TYPES = [
+  ['stand', 'Tree stand', '🪜', '#ff8a00'], ['blind', 'Ground blind', '⛺', '#c58f3d'], ['deer', 'Deer seen', '🦌', '#d9a441'],
+  ['rub', 'Rub', '🌲', '#5f9e3a'], ['scrape', 'Scrape', '🍂', '#b5652b'], ['bed', 'Bedding', '💤', '#8c7bd1'],
+  ['trail', 'Game trail', '🐾', '#a08b5b'], ['cam', 'Trail cam', '📷', '#3a8fd0'], ['bait', 'Bait / feeder', '🌽', '#e2b012'],
+  ['food', 'Food plot', '🌱', '#3fae55'], ['water', 'Water', '💧', '#2aa7d8'], ['blood', 'Blood trail', '🩸', '#d33030'],
+  ['kill', 'Harvest', '🎯', '#e8463c'], ['truck', 'Truck', '🛻', '#7f8b96'], ['camp', 'Camp', '🏕️', '#b08a55'],
+  ['hazard', 'Hazard', '⚠️', '#d8b000'], ['pin', 'Pin', '📍', '#ff6b1a']
+];
+const TY = Object.fromEntries(TYPES.map(t => [t[0], t]));
+const mk = new Map();
+function saveW() { LS.set('suha.wpts', wpts); syncMarkers(); if (panel === 'marks') rerender(); }
+function syncMarkers() {
+  const ids = new Set(wpts.map(w => w.id));
+  for (const [id, m] of mk) if (!ids.has(id)) { m.remove(); mk.delete(id); }
+  for (const w of wpts) {
+    const t = TY[w.type] || TY.pin; let m = mk.get(w.id);
+    if (!m) {
+      const el = document.createElement('div'); el.className = 'wp';
+      for (const ev of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(ev, e => e.stopPropagation());
+      el.addEventListener('click', e => { e.stopPropagation(); openWp(w.id); });
+      m = new maplibregl.Marker({ element: el }).setLngLat([w.lon, w.lat]).addTo(map); mk.set(w.id, m);
+    }
+    const el = m.getElement(); el.style.setProperty('--c', t[3]); el.innerHTML = `<span>${t[2]}</span><i>${esc(w.name)}</i>`;
+    m.setLngLat([w.lon, w.lat]);
+  }
+}
+const defName = type => `${TY[type][1]} ${wpts.filter(w => w.type === type).length + 1}`;
+function newWpAt(p, alt = null) { editWp({ id: uid(), name: defName('pin'), type: 'pin', lon: p[0], lat: p[1], alt, t: Date.now(), notes: '' }, true); }
+function markMe() { if (me) newWpAt([me.lon, me.lat], bad(me.alt) ? null : me.alt); else { const c = map.getCenter(); toast('No GPS fix yet, so marking the crosshair'); newWpAt([c.lng, c.lat]); } }
+function editWp(w, isNew) {
+  let type = w.type || 'pin', touched = !isNew;
+  showModal(`<h2>${isNew ? 'New waypoint' : 'Edit waypoint'}</h2>
+    <label>Name<input id="fName" value="${esc(w.name)}" maxlength="60"></label>
+    <label>Type</label><div class="types" id="fTypes">${TYPES.map(t => `<button type="button" data-t="${t[0]}" class="${t[0] === type ? 'on' : ''}" style="--c:${t[3]}"><span>${t[2]}</span>${t[1]}</button>`).join('')}</div>
+    <label>Notes<textarea id="fNotes" rows="3" placeholder="Wind it hunts best in, sign, time seen…">${esc(w.notes || '')}</textarea></label>
+    <p class="mute sm mono">${esc(fmtC(w.lat, w.lon))}</p>
+    <div class="row"><button class="btn pri grow" id="fSave">Save</button><button class="btn grow" id="fCancel">Cancel</button></div>`, () => {
+    $('fName').oninput = () => { touched = true; };
+    $('fTypes').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return; type = b.dataset.t;
+      for (const x of $('fTypes').children) x.classList.toggle('on', x === b);
+      if (!touched) $('fName').value = defName(type);
+    };
+    $('fSave').onclick = () => {
+      w.name = $('fName').value.trim() || TY[type][1]; w.type = type; w.notes = $('fNotes').value.trim();
+      if (isNew) wpts.push(w); saveW(); closeModal(); toast('Waypoint saved');
+    };
+    $('fCancel').onclick = closeModal;
+  });
+}
+function openWp(id) {
+  const w = wpts.find(x => x.id === id); if (!w) return;
+  const t = TY[w.type] || TY.pin, here = me ? [me.lon, me.lat] : null, b = here ? brg(here, [w.lon, w.lat]) : 0;
+  showModal(`<div class="mhead"><span class="wpi" style="--c:${t[3]}">${t[2]}</span><div><h2>${esc(w.name)}</h2><div class="mute sm">${t[1]} · ${fDate(w.t)} ${fTime(w.t)}</div></div></div>
+    <p class="mono">${esc(fmtC(w.lat, w.lon))}${w.alt != null ? ' · ' + fAlt(w.alt) : ''}</p>
+    ${here ? `<p><b>${fDist(dist(here, [w.lon, w.lat]))}</b> away, bearing <b>${Math.round(b)}° ${card(b)}</b></p>` : ''}
+    ${w.notes ? `<p class="notes">${esc(w.notes)}</p>` : ''}
+    <div class="row"><button class="btn pri grow" id="mGo">Go to</button><button class="btn grow" id="mCtr">Show on map</button><button class="btn grow" id="mEd">Edit</button></div>
+    <div class="row"><button class="btn grow" id="mMv">Move to crosshair</button><button class="btn red grow" id="mDel">Delete</button></div>
+    <div class="row"><button class="btn grow" id="mX">Close</button></div>`, () => {
+    $('mGo').onclick = () => navTo({ name: w.name, lon: w.lon, lat: w.lat });
+    $('mCtr').onclick = () => { closeModal(); setFollow(0); map.flyTo({ center: [w.lon, w.lat], zoom: Math.max(map.getZoom(), 16) }); };
+    $('mEd').onclick = () => editWp(w, false);
+    $('mMv').onclick = () => { const c = map.getCenter(); w.lon = c.lng; w.lat = c.lat; saveW(); openWp(w.id); toast('Moved to the crosshair'); };
+    $('mDel').onclick = async () => { if (await ask(`Delete “${w.name}”?`, 'Delete')) { wpts = wpts.filter(x => x.id !== w.id); saveW(); closeModal(); } };
+    $('mX').onclick = closeModal;
+  });
+}
+function sortedW() { if (!me) return wpts.slice().sort((a, b) => b.t - a.t); const h = [me.lon, me.lat]; return wpts.slice().sort((a, b) => dist(h, [a.lon, a.lat]) - dist(h, [b.lon, b.lat])); }
+
+/* ---------- navigate to a point ---------- */
+function navTo(t) { nav = { name: t.name, lon: t.lon, lat: t.lat }; LS.set('suha.nav', nav); closeModal(); $('navBar').hidden = false; navUpdate(); if (me) fitPts([[me.lon, me.lat], [t.lon, t.lat]]); else toast('Start GPS to get directions'); }
+function navStop() { nav = null; LS.set('suha.nav', null); $('navBar').hidden = true; map.getSource('nav')?.setData(empty); }
+function navUpdate(light) {
+  if (!nav) return;
+  const tgt = [nav.lon, nav.lat];
+  set('navName', nav.name);
+  if (!me) { set('navTxt', 'Waiting for GPS…'); return; }
+  const here = [me.lon, me.lat], d = dist(here, tgt), b = brg(here, tgt);
+  if (!light) map.getSource('nav')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [here, tgt] } });
+  const rel = hdg == null ? null : norm(b - hdg);
+  $('navArrow').style.transform = `rotate(${rel ?? norm(b - map.getBearing())}deg)`;
+  let turn = '';
+  if (rel != null) { const r = rel > 180 ? rel - 360 : rel; turn = Math.abs(r) < 10 ? ' · straight ahead' : ` · turn ${Math.round(Math.abs(r))}° ${r > 0 ? 'right' : 'left'}`; }
+  const here_ = d < Math.max(8, me.acc);
+  set('navTxt', here_ ? `You're here (within ${fDist(Math.max(8, me.acc))})` : `${fDist(d)} · ${Math.round(b)}° ${card(b)}${turn}${me.spd > 0.5 ? ' · ' + fDur(d / me.spd * 1000) : ''}`);
+  if (here_ && !nav.arrived) { nav.arrived = true; toast(`You've reached ${nav.name}`); }
+}
+
+/* ---------- measure ---------- */
+let meas = null;
+function measStart() { meas = []; closeSheet(); setFollow(0); $('measBar').hidden = false; drawMeas(); }
+function drawMeas() {
+  const f = [];
+  if (meas && meas.length) {
+    for (const p of meas) f.push({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: p } });
+    if (meas.length > 1) f.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: meas } });
+    if (meas.length > 2) f.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...meas, meas[0]]] } });
+  }
+  map.getSource('meas')?.setData({ type: 'FeatureCollection', features: f });
+  let d = 0; if (meas) for (let i = 1; i < meas.length; i++) d += dist(meas[i - 1], meas[i]);
+  set('measTxt', !meas || !meas.length ? 'Tap the map to add points' : meas.length === 1 ? 'Tap the next point' : `${fDist(d)}${meas.length > 2 ? ' · area ' + fArea(area(meas)) : ''}`);
+}
+
+/* ---------- Nova Scotia land lookups ---------- */
+async function identify(svc, p, layers) {
+  const b = map.getBounds(), cv = map.getCanvas();
+  const q = new URLSearchParams({ geometry: `${p[0]},${p[1]}`, geometryType: 'esriGeometryPoint', sr: '4326', layers, tolerance: '3', mapExtent: `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`, imageDisplay: `${cv.clientWidth},${cv.clientHeight},96`, returnGeometry: 'false', f: 'json' });
+  const r = await fetch(`${svc}/identify?${q}`); if (!r.ok) throw new Error(r.status);
+  const j = await r.json(); if (j.error) throw new Error(j.error.message || 'error');
+  return j.results || [];
+}
+const SKIP = /^(objectid|fid|shape|globalid|st_area|st_length|shape_area|shape_length|shape\.)/i;
+function landHtml(rs) {
+  return rs.slice(0, 6).map(r => {
+    const at = Object.entries(r.attributes || {}).filter(([k, v]) => v != null && v !== '' && v !== 'Null' && !SKIP.test(k)).slice(0, 6);
+    return `<div class="land"><b>${esc(r.layerName)}</b>${at.map(([k, v]) => `<div><span>${esc(k)}:</span> ${esc(v)}</div>`).join('')}</div>`;
+  }).join('');
+}
+async function landCheck(p, out) {
+  out.innerHTML = '<p class="mute sm">Checking the provincial maps…</p>';
+  const [a, b] = await Promise.allSettled([identify(CROWN, p, 'all'), identify(NOVAROC, p, 'all:' + WILD_IDS.join(','))]);
+  let h = '', failed = 0;
+  if (a.status === 'fulfilled') h += a.value.length ? `<h3>Crown land</h3>${landHtml(a.value)}` : '<p><b>No Crown land parcel</b> on the province\'s Crown land map at this spot. It is likely private or other ownership.</p>';
+  else failed++;
+  if (b.status === 'fulfilled') { if (b.value.length) h += `<h3>Wildlife &amp; protected areas</h3>${landHtml(b.value)}`; }
+  else failed++;
+  if (failed) h += `<p class="mute sm">Couldn't reach ${failed === 2 ? 'the' : 'one of the'} provincial map services (no signal, or the service is down).</p>`;
+  out.innerHTML = h + '<p class="mute sm">Province of Nova Scotia data. Confirm boundaries, postings and hunting rules on the ground.</p>';
+}
+let legendHtml = '';
+async function loadLegend() {
+  const out = $('legOut'); if (!out) return;
+  if (legendHtml) { out.innerHTML = legendHtml; return; }
+  const one = async (svc, ids) => { const r = await fetch(`${svc}/legend?f=json`); const j = await r.json(); return (j.layers || []).filter(l => !ids || ids.includes(l.layerId)).map(l => `<div class="lg"><b>${esc(l.layerName)}</b>${(l.legend || []).slice(0, 14).map(x => `<div><img alt="" src="data:${esc(x.contentType || 'image/png')};base64,${esc(x.imageData)}">${esc(x.label || '')}</div>`).join('')}</div>`).join(''); };
+  const [a, b] = await Promise.allSettled([one(CROWN), one(NOVAROC, WILD_IDS)]);
+  legendHtml = (a.status === 'fulfilled' ? a.value : '') + (b.status === 'fulfilled' ? b.value : '');
+  if (!legendHtml) { out.textContent = 'Legend needs a signal.'; return; }
+  out.innerHTML = legendHtml;
+}
+
+/* ---------- GPX import / export ---------- */
+const xesc = s => String(s ?? '').replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+function gpx(ws, ts) {
+  const iso = t => new Date(t).toISOString();
+  let s = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Sam\'s Ultimate Hunting App" xmlns="http://www.topografix.com/GPX/1/1">\n';
+  for (const w of ws) s += `<wpt lat="${w.lat.toFixed(7)}" lon="${w.lon.toFixed(7)}">${w.alt != null ? `<ele>${(+w.alt).toFixed(1)}</ele>` : ''}<time>${iso(w.t)}</time><name>${xesc(w.name)}</name>${w.notes ? `<desc>${xesc(w.notes)}</desc>` : ''}<sym>${xesc((TY[w.type] || TY.pin)[1])}</sym><type>${xesc(w.type)}</type></wpt>\n`;
+  for (const t of ts) {
+    s += `<trk><name>${xesc(t.name)}</name>`;
+    for (const seg of t.segs) { if (!seg.length) continue; s += '<trkseg>'; for (const p of seg) s += `<trkpt lat="${p[1]}" lon="${p[0]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}${p[3] ? `<time>${iso(p[3])}</time>` : ''}</trkpt>`; s += '</trkseg>'; }
+    s += '</trk>\n';
+  }
+  return s + '</gpx>\n';
+}
+async function saveFile(name, text) {
+  const blob = new Blob([text], { type: 'application/gpx+xml' });
+  try {
+    const file = new File([blob], name, { type: 'application/gpx+xml' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+}
+function exportAll() { if (!wpts.length && !tracks.length) { toast('Nothing to export yet'); return; } saveFile(`sams-hunting-${localDay()}.gpx`, gpx(wpts, tracks)); }
+function importGpx(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const doc = new DOMParser().parseFromString(String(rd.result), 'application/xml');
+      if (doc.getElementsByTagName('parsererror').length) throw new Error('bad');
+      let nw = 0, nt = 0;
+      for (const e of doc.getElementsByTagName('wpt')) {
+        const lat = +e.getAttribute('lat'), lon = +e.getAttribute('lon'); if (Number.isNaN(lat) || Number.isNaN(lon)) continue;
+        const g = n => e.getElementsByTagName(n)[0]?.textContent?.trim(), ty = g('type'), ele = g('ele'), tm = g('time');
+        wpts.push({ id: uid(), name: g('name') || 'Imported', type: TY[ty] ? ty : 'pin', lat, lon, alt: ele ? +ele : null, t: (tm && Date.parse(tm)) || Date.now(), notes: g('desc') || g('cmt') || '' }); nw++;
+      }
+      for (const t of [...doc.getElementsByTagName('trk'), ...doc.getElementsByTagName('rte')]) {
+        const isR = t.tagName === 'rte', segEls = isR ? [t] : [...t.getElementsByTagName('trkseg')];
+        const segs = segEls.map(sg => [...sg.getElementsByTagName(isR ? 'rtept' : 'trkpt')].map(p => {
+          const el = p.getElementsByTagName('ele')[0], tm = p.getElementsByTagName('time')[0];
+          return [+p.getAttribute('lon'), +p.getAttribute('lat'), el ? +el.textContent : null, tm ? Date.parse(tm.textContent) || 0 : 0];
+        }).filter(p => !Number.isNaN(p[0]) && !Number.isNaN(p[1]))).filter(s => s.length);
+        if (!segs.length) continue;
+        const nm = [...t.children].find(c => c.tagName === 'name')?.textContent?.trim();
+        tracks.push({ id: uid(), name: nm || 'Imported track', date: segs[0][0][3] || Date.now(), segs, ...trkStats(segs), c: COLORS[tracks.length % COLORS.length], vis: true }); nt++;
+      }
+      saveW(); saveT(); rerender();
+      toast(`Imported ${nw} waypoint${nw === 1 ? '' : 's'} and ${nt} track${nt === 1 ? '' : 's'}`);
+    } catch { toast('That file could not be read as GPX'); }
+  };
+  rd.readAsText(file);
+}
+
+/* ---------- HUD ---------- */
+function refreshHud() {
+  const w = wxAt(Date.now() + tOff * 36e5);
+  if (!w) { set('wTxt', 'Wind —'); set('wSub', wxBusy ? 'loading…' : navigator.onLine ? 'no forecast yet' : 'offline'); return; }
+  $('wArrow').setAttribute('transform', `rotate(${norm(w.wd + 180 - map.getBearing())})`);
+  set('wTxt', `From ${card(w.wd)} · ${windU(w.ws)}${w.wg != null ? '–' + windU(w.wg) : ''} ${windUnit()}`);
+  $('wSub').innerHTML = (thermInfo ? thermLabel(thermInfo) : '') + (tOff ? ` <span class="mute">+${tOff} h</span>` : '');
+}
+function windRelText(w) {
+  if (hdg == null || !w) return '';
+  const r = norm(w.wd - hdg);
+  if (r <= 30 || r >= 330) return 'Wind in your face. Good for moving ahead.';
+  if (r >= 150 && r <= 210) return 'Wind at your back. Your scent is blowing ahead of you.';
+  return r < 180 ? 'Crosswind from your right' : 'Crosswind from your left';
+}
+function windDial(w) {
+  return `<svg viewBox="-60 -60 120 120" class="dial"><circle r="55" fill="#101711" stroke="rgba(255,255,255,.15)" stroke-width="2"/>${['N', 'E', 'S', 'W'].map((l, i) => `<text x="${(Math.sin(i * Math.PI / 2) * 44).toFixed(1)}" y="${(-Math.cos(i * Math.PI / 2) * 44 + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="${l === 'N' ? '#ff453a' : '#a3ae9f'}">${l}</text>`).join('')}<g transform="rotate(${norm(w.wd + 180)})"><path d="M0-32L11-11H3.5V30H-3.5V-11H-11Z" fill="#ff6b1a" stroke="#000" stroke-width="1"/></g></svg>`;
+}
+function hoursStrip() {
+  if (!wx?.h) return '';
+  const now = Date.now(), H = wx.h, out = [];
+  for (let i = 0; i < H.t.length && out.length < 24; i++) {
+    if (H.t[i] < now - 36e5 / 2) continue;
+    out.push(`<div><span class="mute">${new Date(H.t[i]).toLocaleTimeString([], { hour: 'numeric' })}</span><svg viewBox="-12 -12 24 24"><path transform="rotate(${norm(H.wd[i] + 180)})" d="M0-10L6 5L0 2L-6 5Z" fill="#f2f4ee"/></svg><b>${windU(H.ws[i])}</b><span>${card(H.wd[i])}</span><div class="mute">${fTemp(H.temp[i])}</div><div class="mute">☁ ${H.cloud[i] ?? '—'}%</div></div>`);
+  }
+  return out.join('');
+}
+
+/* ---------- panels ---------- */
+const ICON = {
+  loc: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l7.5 19-7.5-4.2-7.5 4.2z"/></svg>',
+  headUp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M12 5l4.5 12-4.5-2.6L7.5 17z" fill="currentColor" stroke="none"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.1 6.1C3.5 7.8 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 4.4-1"/></svg>',
+  go: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l7.5 19-7.5-4.2-7.5 4.2z"/></svg>',
+  ruler: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>'
+};
+const stat = (id, l) => `<div class="stat"><b id="${id}">—</b><span>${l}</span></div>`;
+const statV = (l, v) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`;
+const tog = (id, l, on) => `<label class="tog"><span>${l}</span><input type="checkbox" id="${id}" ${on ? 'checked' : ''}></label>`;
+const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+const segBind = (id, fn) => { const e = $(id); if (e) e.onclick = ev => { const b = ev.target.closest('button[data-v]'); if (b) fn(b.dataset.v); }; };
+const onChk = (id, fn) => { const e = $(id); if (e) e.onchange = () => fn(e.checked); };
+
+const panels = {
+  track: {
+    html() {
+      const list = tracks.slice().sort((a, b) => b.date - a.date);
+      return `<h2>Track</h2>
+      <div class="row">${!rec ? '<button class="btn pri grow" id="tStart">● Start recording</button>' : `<button class="btn grow" id="tPause">${rec.paused ? '▶ Resume' : '❚❚ Pause'}</button><button class="btn red grow" id="tStop">■ Stop &amp; save</button>`}</div>
+      <div class="stats">${stat('tDist', 'Distance')}${stat('tDur', 'Time')}${stat('tMov', 'Moving')}${stat('tSpd', 'Speed')}${stat('tAvg', 'Avg moving')}${stat('tAlt', 'Altitude')}${stat('tAsc', 'Climb')}${stat('tHdg', 'Heading')}</div>
+      <p class="mute sm" id="tGps"></p>
+      <p class="mute sm">Keep the app open with the screen on while recording. iPhone pauses web apps when they're in the background or the screen locks.</p>
+      <h3>Saved tracks</h3>
+      <div class="list">${list.length ? list.map(t => `<div class="item" data-trk="${t.id}"><i class="sw" style="background:${esc(t.c)}"></i><div class="grow"><b>${esc(t.name)}</b><div class="mute">${fDate(t.date)} · ${fDist(t.dist)} · ${fDur(t.dur)}</div></div><button class="ib" data-eye="1" aria-label="Show or hide on map">${t.vis ? ICON.eye : ICON.eyeOff}</button></div>`).join('') : '<p class="mute">No saved tracks yet. Start recording to lay down your route in and out.</p>'}</div>`;
+    },
+    bind() {
+      $('tStart') && ($('tStart').onclick = recStart); $('tPause') && ($('tPause').onclick = recPause); $('tStop') && ($('tStop').onclick = recStop);
+      for (const el of $('sheetBody').querySelectorAll('[data-trk]')) el.onclick = e => {
+        const t = tracks.find(x => x.id === el.dataset.trk); if (!t) return;
+        if (e.target.closest('[data-eye]')) { t.vis = !t.vis; saveT(); rerender(); return; }
+        openTrk(t);
+      };
+    },
+    refresh() {
+      set('tDist', fDist(rec ? rec.dist : 0)); set('tDur', fDur(recDur())); set('tMov', fDur(rec ? rec.moving : 0));
+      set('tSpd', me ? fSpd(me.spd ?? 0) : '—'); set('tAvg', rec && rec.moving > 0 ? fSpd(rec.dist / (rec.moving / 1000)) : '—');
+      set('tAlt', me ? fAlt(me.alt) : '—'); set('tAsc', fAlt(rec ? rec.asc : 0)); set('tHdg', hdg != null ? `${Math.round(hdg)}° ${card(hdg)}` : '—');
+      set('tGps', me ? `GPS accuracy ±${fDist(me.acc)}${me.aacc ? ' · altitude ±' + fAlt(me.aacc) : ''}${!bad(me.crs) && me.spd > 0.5 ? ` · travelling ${Math.round(me.crs)}° ${card(me.crs)}` : ''}` : watchId == null ? 'GPS is off. Tap the arrow button on the right to start it.' : 'Waiting for a GPS fix…');
+    }
+  },
+  marks: {
+    html() {
+      const list = sortedW();
+      return `<h2>Waypoints</h2>
+      <div class="row"><button class="btn pri grow" id="wHere">Mark my spot</button><button class="btn grow" id="wCross">Mark crosshair</button></div>
+      <p class="mute sm">Or press and hold anywhere on the map.</p>
+      ${nav ? `<div class="callout">Heading to <b>${esc(nav.name)}</b> <button class="btn sm" id="wNavX">Stop</button></div>` : ''}
+      <div class="list">${list.length ? list.map(w => { const t = TY[w.type] || TY.pin; return `<div class="item" data-wp="${w.id}"><span class="wpi" style="--c:${t[3]}">${t[2]}</span><div class="grow"><b>${esc(w.name)}</b><div class="mute">${t[1]} · <span data-wd="${w.id}"></span></div></div><button class="ib" data-go="1" aria-label="Go to">${ICON.go}</button></div>`; }).join('') : '<p class="mute">No waypoints yet. Mark your stands, blinds, rubs, scrapes, trail cams and the truck.</p>'}</div>
+      <div class="row"><label class="btn grow">Import GPX<input type="file" id="wImp" class="vh"></label><button class="btn grow" id="wExp">Export all (GPX)</button></div>`;
+    },
+    bind() {
+      $('wHere').onclick = markMe;
+      $('wCross').onclick = () => { const c = map.getCenter(); newWpAt([c.lng, c.lat]); };
+      $('wNavX') && ($('wNavX').onclick = () => { navStop(); rerender(); });
+      $('wImp').onchange = e => { const f = e.target.files[0]; if (f) importGpx(f); };
+      $('wExp').onclick = exportAll;
+      for (const el of $('sheetBody').querySelectorAll('[data-wp]')) el.onclick = e => {
+        const w = wpts.find(x => x.id === el.dataset.wp); if (!w) return;
+        if (e.target.closest('[data-go]')) navTo({ name: w.name, lon: w.lon, lat: w.lat }); else openWp(w.id);
+      };
+    },
+    refresh() {
+      for (const s of $('sheetBody').querySelectorAll('[data-wd]')) {
+        const w = wpts.find(x => x.id === s.dataset.wd); if (!w) continue;
+        s.textContent = me ? `${fDist(dist([me.lon, me.lat], [w.lon, w.lat]))} ${card(brg([me.lon, me.lat], [w.lon, w.lat]))}` : fDate(w.t);
+      }
+    }
+  },
+  wind: {
+    html() {
+      const w = wxAt(Date.now());
+      if (!w) return `<h2>Wind &amp; weather</h2><p class="mute">${wxBusy ? 'Loading the forecast…' : 'No forecast yet. It needs a signal the first time.'}</p><button class="btn pri" id="wxR">Load forecast</button>`;
+      const c = wx.c || {}, age = Date.now() - wx.t;
+      return `<h2>Wind &amp; weather</h2>
+      <div class="windTop">${windDial(w)}<div><div class="big">From ${card(w.wd)} <span class="mute">${Math.round(w.wd)}°</span></div><div class="big2">${windU(w.ws)} ${windUnit()}${w.wg != null ? ` <span class="mute">gusts ${windU(w.wg)}</span>` : ''}</div><div id="wRel" class="rel"></div></div></div>
+      <div class="stats s3">${statV('Temp', fTemp(c.temp))}${statV('Feels like', fTemp(c.feel))}${statV('Humidity', bad(c.rh) ? '—' : c.rh + '%')}${statV('Cloud', bad(c.cloud) ? '—' : c.cloud + '%')}${statV('Pressure', bad(c.press) ? '—' : Math.round(c.press) + ' hPa')}${statV('Precip', bad(c.pr) ? '—' : imp() ? (c.pr / 25.4).toFixed(2) + ' in' : c.pr + ' mm')}</div>
+      <h3>Next 24 hours</h3><div class="hours">${hoursStrip()}</div>
+      <p class="mute sm">Forecast for ${S.wxFrom === 'map' || !me ? 'the map centre' : 'your location'} · updated ${age < 9e4 ? 'just now' : ago(age)}${navigator.onLine ? '' : ' · offline'} · Open-Meteo</p>
+      ${seg('wxFrom', [['me', 'At my GPS'], ['map', 'At map centre']], S.wxFrom)}
+      <div class="row"><button class="btn grow" id="wxR">Refresh now</button></div>`;
+    },
+    bind() { $('wxR') && ($('wxR').onclick = () => { maybeWx(true); toast('Updating forecast…'); }); segBind('wxFrom', v => { S.wxFrom = v; saveS(); maybeWx(true); rerender(); }); },
+    refresh() { const e = $('wRel'); if (!e) return; const t = windRelText(wxAt(Date.now())); e.textContent = t || 'Start the compass to see the wind relative to where you face.'; }
+  },
+  therm: {
+    html() {
+      return `<h2>Thermals &amp; scent</h2>
+      <div id="thStat" class="callout">Working it out…</div>
+      <div class="lab"><span>Forecast time</span><b id="thTime"></b></div>
+      <input type="range" id="thSl" min="0" max="24" step="1" value="${tOff}" aria-label="Hours from now">
+      ${seg('thMode', [['drift', 'Scent drift (wind + thermals)'], ['therm', 'Thermals only']], S.tmode)}
+      <div class="keys"><span><i style="background:var(--up)"></i>Rising</span><span><i style="background:var(--dn)"></i>Falling</span><span><i style="background:var(--mx)"></i>Switching</span><span><i style="background:#eee"></i>Wind-driven</span></div>
+      ${tog('thOn', 'Arrows on the map', S.therm)}${tog('coneOn', 'Scent cone', S.cone)}
+      ${seg('coneFrom', [['me', 'Cone from me'], ['cross', 'Cone from crosshair']], S.coneFrom)}
+      <p class="mute sm" id="thSun"></p>
+      <p class="mute sm">Estimated from the ground under each arrow (how steep it is and which way it faces), the sun's angle, cloud cover and the wind forecast. Zoom in close to see the arrows. Put the crosshair on a stand and slide the time to see how it hunts at first light or last light. Always confirm with a puffer bottle or milkweed.</p>`;
+    },
+    bind() {
+      $('thSl').oninput = e => { tOff = +e.target.value; panels.therm.refresh(); thermSoon(true); thermPos(true); refreshHud(); };
+      segBind('thMode', v => { S.tmode = v; saveS(); thermSoon(true); thermPos(true); rerender(); });
+      onChk('thOn', v => { S.therm = v; saveS(); applyLayers(); thermSoon(true); });
+      onChk('coneOn', v => { S.cone = v; saveS(); applyLayers(); drawCone(); });
+      segBind('coneFrom', v => { S.coneFrom = v; saveS(); thermPos(true); rerender(); });
+    },
+    refresh() {
+      const t = Date.now() + tOff * 36e5;
+      set('thTime', tOff ? `${new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric' })} (+${tOff} h)` : 'Now');
+      const el = $('thStat'); if (el) el.innerHTML = map.getZoom() < 11.5 && S.therm ? 'Zoom in closer to see thermal arrows on the map.<br>' + thermStatusHtml() : thermStatusHtml();
+      const c = map.getCenter(), p = thermInfo?.p || [c.lng, c.lat], sp = sunPos(t, p[1], p[0]), st = sunTimes(t, p[1], p[0]);
+      set('thSun', `Sun ${sp.alt > 0 ? `${Math.round(sp.alt)}° up in the ${card(sp.az)}` : 'below the horizon'} · sunrise ${st.rise ? fTime(st.rise) : '—'} · sunset ${st.set ? fTime(st.set) : '—'}`);
+    }
+  },
+  layers: {
+    html() {
+      const wb = wbCur();
+      const hist = S.base !== 'hist' ? '' : wbList.length ? `<div class="lab"><span>Imagery version</span><b>${esc(wb?.date || '')}</b></div>
+        <div class="row"><button class="btn" id="wbOld" aria-label="Older">‹ Older</button><select id="wbSel" class="grow">${wbList.map(w => `<option value="${w.n}" ${w.n === S.wb ? 'selected' : ''}>${esc(w.date)}</option>`).join('')}</select><button class="btn" id="wbNew" aria-label="Newer">Newer ›</button></div>
+        <div class="lab"><span>Blend over today's imagery</span><b id="wbOpV">${Math.round(S.wbOp * 100)}%</b></div><input type="range" id="wbOp" min="0" max="100" value="${Math.round(S.wbOp * 100)}" aria-label="Historical imagery strength">
+        <p class="mute sm">Each date is an archived version of the satellite map, back to 2014. Out in the woods, several dates in a row can show the same photo, so step through until it changes. Slide the blend to compare then and now: cuts, regrowth, new roads.</p>`
+        : `<p class="mute">${navigator.onLine ? 'Loading the list of imagery dates…' : 'Historical dates need a signal the first time.'}</p>`;
+      return `<h2>Map layers</h2>
+      ${seg('baseSeg', [['sat', 'Satellite'], ['topo', 'Topo'], ['hist', 'Historical']], S.base)}
+      ${hist}
+      <h3>Nova Scotia land</h3>
+      ${tog('lyCrown', 'Crown land', S.crown)}
+      ${tog('lyWild', 'Wildlife management areas, game sanctuaries, parks &amp; wilderness areas', S.wild)}
+      <div class="row"><button class="btn grow" id="landBtn">Whose land is at the crosshair?</button></div>
+      <div id="landOut"></div>
+      <details id="legBox"><summary>Legend for the land layers</summary><div id="legOut" class="sm">Loading…</div></details>
+      <h3>Overlays</h3>
+      ${tog('lyRoads', 'Roads', S.roads)}${tog('lyLabels', 'Place names &amp; boundaries', S.labels)}${tog('lyHill', 'Hillshade (shows ridges and draws)', S.hill)}${tog('ly3d', '3D terrain', S.t3d)}`;
+    },
+    bind() {
+      segBind('baseSeg', v => { S.base = v; saveS(); applyLayers(); rerender(); if (v === 'hist' && !wbList.length) loadWayback(); });
+      if ($('wbSel')) {
+        $('wbSel').onchange = e => { setWb(+e.target.value); rerender(); };
+        const step = d => { const i = wbList.findIndex(w => w.n === S.wb), j = clamp(i + d, 0, wbList.length - 1); setWb(wbList[j].n); rerender(); };
+        $('wbOld').onclick = () => step(1); $('wbNew').onclick = () => step(-1);
+        $('wbOp').oninput = e => { S.wbOp = e.target.value / 100; set('wbOpV', e.target.value + '%'); applyLayers(); saveS(); };
+      }
+      onChk('lyCrown', v => { S.crown = v; saveS(); applyLayers(); if (v && map.getZoom() < 9) toast('Zoom in to see Crown land clearly'); });
+      onChk('lyWild', v => { S.wild = v; saveS(); applyLayers(); });
+      $('landBtn').onclick = () => { const c = map.getCenter(); landCheck([c.lng, c.lat], $('landOut')); };
+      $('legBox').ontoggle = () => { if ($('legBox').open) loadLegend(); };
+      onChk('lyRoads', v => { S.roads = v; saveS(); applyLayers(); });
+      onChk('lyLabels', v => { S.labels = v; saveS(); applyLayers(); });
+      onChk('lyHill', v => { S.hill = v; saveS(); applyLayers(); });
+      onChk('ly3d', v => set3D(v));
+    }
+  },
+  more: {
+    html() {
+      return `<h2>Tools</h2>
+      <div class="row"><button class="btn grow" id="mMeas">${ICON.ruler} Measure distance &amp; area</button></div>
+      <h3>Coordinates</h3>
+      ${seg('fmtSeg', FMTS, S.coord)}
+      <div class="kv"><span>Me</span><b id="cMe" class="mono">—</b><button class="btn sm" id="cpMe">Copy</button></div>
+      <div class="kv"><span>Crosshair</span><b id="cCr" class="mono">—</b><button class="btn sm" id="cpCr">Copy</button></div>
+      ${tog('crossOn', 'Show crosshair &amp; readout', S.cross)}
+      <h3>Sun &amp; moon today</h3><div id="sunBox" class="sunGrid"></div>
+      <h3>Settings</h3>
+      <div class="lab"><span>Units</span></div>${seg('unitSeg', [['metric', 'Metric'], ['imperial', 'Imperial']], S.units)}
+      <div class="lab"><span>Compass north</span><b id="declTxt" class="sm"></b></div>${seg('declSeg', [['auto', 'True north (matches map)'], ['raw', 'Magnetic']], S.decl)}
+      <div class="lab"><span>Fine-tune compass</span><b id="offV">${(+S.declOff).toFixed(0)}°</b></div><input type="range" id="offSl" min="-20" max="20" step="1" value="${S.declOff}" aria-label="Compass offset in degrees">
+      <p class="mute sm">If the arrow points off from a road or treeline you're lined up with, nudge this until it matches. Wave the phone in a figure-8 to recalibrate it.</p>
+      ${tog('awakeOn', 'Keep the screen on while the app is open', S.awake)}
+      <h3>Backup</h3>
+      <div class="row"><button class="btn grow" id="bExp">Export everything (GPX)</button><label class="btn grow">Import GPX<input type="file" id="bImp" class="vh"></label></div>
+      <div class="row"><button class="btn red grow" id="bDel">Delete all my data</button></div>
+      <p class="mute sm">Waypoints and tracks are saved on this phone only. Export a GPX now and then to keep a backup. Removing the app from your Home Screen erases them.</p>
+      <p class="mute sm">Data: imagery and topo © Esri and partners · historical imagery: Esri World Imagery Wayback · elevation: AWS Terrain Tiles · weather: Open-Meteo.com · Crown land, wildlife and protected areas: Province of Nova Scotia · magnetic model: NOAA WMM2025.</p>`;
+    },
+    bind() {
+      $('mMeas').onclick = measStart;
+      segBind('fmtSeg', v => { S.coord = v; saveS(); updateCross(); rerender(); });
+      $('cpMe').onclick = () => { if (me) copy(fmtC(me.lat, me.lon)); else toast('No GPS fix yet'); };
+      $('cpCr').onclick = () => { const c = map.getCenter(); copy(fmtC(c.lat, c.lng)); };
+      onChk('crossOn', v => { S.cross = v; saveS(); applyLayers(); updateCross(); });
+      segBind('unitSeg', v => { S.units = v; saveS(); rerender(); refreshHud(); updateCross(); gpsChip(); recChip(); drawMeas(); });
+      segBind('declSeg', v => { S.decl = v; saveS(); rerender(); });
+      $('offSl').oninput = e => { S.declOff = +e.target.value; set('offV', S.declOff + '°'); saveS(); };
+      onChk('awakeOn', v => { S.awake = v; saveS(); if (v) wake(); else { try { wl?.release(); } catch {} } });
+      $('bExp').onclick = exportAll;
+      $('bImp').onchange = e => { const f = e.target.files[0]; if (f) importGpx(f); };
+      $('bDel').onclick = async () => {
+        if (!(await ask('Delete every waypoint, track and setting on this phone? This can’t be undone.', 'Delete all'))) return;
+        for (const k of ['suha.set', 'suha.wpts', 'suha.trks', 'suha.rec', 'suha.nav', 'suha.view']) LS.del(k);
+        wpts = []; tracks = []; rec = null; Object.assign(S, DEF);
+        syncMarkers(); drawTracks(); drawLive(); navStop(); applyLayers(); rerender(); toast('All data deleted');
+      };
+    },
+    refresh() {
+      set('cMe', me ? fmtC(me.lat, me.lon) : 'No GPS fix'); const c = map.getCenter(); set('cCr', fmtC(c.lat, c.lng));
+      const d = declHere(); set('declTxt', `declination here ${Math.abs(d).toFixed(1)}° ${d < 0 ? 'W' : 'E'}`);
+      const el = $('sunBox'); if (!el) return;
+      const p = me ? [me.lon, me.lat] : [c.lng, c.lat], st = sunTimes(Date.now(), p[1], p[0]), mo = moon(Date.now());
+      const rows = [['First light', st.dawn], ['Legal start*', st.rise && st.rise - 18e5], ['Sunrise', st.rise], ['Solar noon', st.noon], ['Sunset', st.set], ['Legal end*', st.set && st.set + 18e5], ['Last light', st.dusk]];
+      el.innerHTML = rows.map(([l, t]) => `<div><span>${l}</span><b>${t ? fTime(t) : '—'}</b></div>`).join('') + `<div><span>Moon</span><b>${mo.name} · ${Math.round(mo.ill * 100)}%</b></div><div><span>Next full moon</span><b>${(fm => fm ? new Date(fm).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '—')(nextMoon(Date.now(), 180))}</b></div><p class="mute sm full">*Nova Scotia allows hunting from half an hour before sunrise to half an hour after sunset. These times are calculated for this exact spot. The law uses the province's official sunrise and sunset table, which can differ by a few minutes, so check the Hunting &amp; Furharvesting Summary when you're cutting it close.</p>`;
+    }
+  }
+};
+
+let panel = null, panelQ = 0;
+function openTab(name) {
+  if (panel === name) { closeSheet(); return; }
+  panel = name; render();
+  $('sheet').hidden = false; $('sheet').scrollTop = 0; document.body.classList.add('sheet-open');
+  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === name);
+}
+function render() { const P = panels[panel]; if (!P) return; $('sheetBody').innerHTML = P.html(); P.bind?.(); P.refresh?.(); }
+function rerender() { if (!panel) return; const st = $('sheet').scrollTop; render(); $('sheet').scrollTop = st; }
+function closeSheet() { panel = null; $('sheet').hidden = true; document.body.classList.remove('sheet-open'); for (const b of document.querySelectorAll('#tabs button')) b.classList.remove('on'); }
+function refreshPanel() { if (!panel || panelQ) return; panelQ = requestAnimationFrame(() => { panelQ = 0; panels[panel]?.refresh?.(); }); }
+function refreshAll() { rerender(); recChip(); }
+
+/* ---------- small UI helpers ---------- */
+function showModal(html, bind) { $('mCard').innerHTML = html; $('modal').hidden = false; $('mCard').scrollTop = 0; bind?.(); }
+function closeModal() { $('modal').hidden = true; $('mCard').innerHTML = ''; }
+function ask(msg, ok = 'OK') {
+  return new Promise(res => {
+    $('askMsg').textContent = msg; $('askOk').textContent = ok; $('ask').hidden = false;
+    $('askOk').onclick = () => { $('ask').hidden = true; res(true); };
+    $('askNo').onclick = () => { $('ask').hidden = true; res(false); };
+  });
+}
+let toastT = 0;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3000); }
+function copy(text) { navigator.clipboard?.writeText(text).then(() => toast('Copied: ' + text), () => toast(text)) ?? toast(text); }
+let wl = null;
+async function wake() { if (!S.awake || !('wakeLock' in navigator) || document.hidden) return; try { if (!wl || wl.released) wl = await navigator.wakeLock.request('screen'); } catch {} }
+function set3D(on) {
+  S.t3d = on; saveS(); $('tiltBtn').classList.toggle('on', on);
+  if (!ready) return;
+  if (on) { map.setTerrain({ source: 'dem3d', exaggeration: 1.5 }); if (map.getPitch() < 30) map.easeTo({ pitch: 60, duration: 600 }); }
+  else { map.setTerrain(null); map.easeTo({ pitch: 0, duration: 600 }); }
+}
+function pressMenu(ll) {
+  const p = [ll.lng, ll.lat], b = me ? brg([me.lon, me.lat], p) : 0;
+  showModal(`<h2>This spot</h2><p class="mono">${esc(fmtC(p[1], p[0]))}</p>${me ? `<p><b>${fDist(dist([me.lon, me.lat], p))}</b> from you, bearing <b>${Math.round(b)}° ${card(b)}</b></p>` : ''}
+    <div class="row"><button class="btn pri grow" id="pWp">Drop waypoint</button><button class="btn grow" id="pGo">Go here</button></div>
+    <div class="row"><button class="btn grow" id="pLand">Whose land is this?</button><button class="btn grow" id="pCp">Copy coordinates</button></div>
+    <div id="pOut"></div><div class="row"><button class="btn grow" id="pX">Close</button></div>`, () => {
+    $('pWp').onclick = () => newWpAt(p);
+    $('pGo').onclick = () => navTo({ name: 'Dropped point', lon: p[0], lat: p[1] });
+    $('pLand').onclick = () => landCheck(p, $('pOut'));
+    $('pCp').onclick = () => copy(fmtC(p[1], p[0]));
+    $('pX').onclick = closeModal;
+  });
+}
+
+/* ---------- map events ---------- */
+map.on('load', () => {
+  ready = true;
+  for (const [k, c] of [['up', '#ff8c1a'], ['down', '#3fa9ff'], ['mix', '#c27cff'], ['wind', '#f1f1f1']]) map.addImage('ta-' + k, arrowImg(c), { pixelRatio: 2 });
+  map.addLayer({ id: 'therm', type: 'symbol', source: 'therm', layout: { 'icon-image': ['concat', 'ta-', ['get', 'k']], 'icon-size': ['get', 's'], 'icon-rotate': ['get', 'b'], 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['get', 'o'] } }, 'nav');
+  applyLayers(); drawTracks(); drawLive(); syncMarkers(); updCompass();
+  if (S.t3d) set3D(true);
+  if (nav) { $('navBar').hidden = false; navUpdate(); }
+  loadWayback(); thermSoon(true); thermPos(true); updateCross(); crossElevUpd(); refreshHud();
+});
+map.on('move', updateCross);
+map.on('rotate', updCompass); map.on('pitch', updCompass);
+let viewT = 0;
+map.on('moveend', () => {
+  thermSoon(); crossElevUpd();
+  if (!me || S.coneFrom === 'cross') thermPos(); else drawCone();
+  if (!me || S.wxFrom === 'map') maybeWx();
+  if (panel === 'more') panels.more.refresh();
+  clearTimeout(viewT); viewT = setTimeout(() => { const c = map.getCenter(); LS.set('suha.view', { c: [c.lng, c.lat], z: map.getZoom(), b: map.getBearing() }); }, 1500);
+});
+map.on('dragstart', () => { if (follow) setFollow(0); });
+map.on('rotatestart', e => { if (e.originalEvent) { userRot = true; if (follow === 2) setFollow(1); } });
+map.on('rotateend', () => { userRot = false; });
+map.on('click', e => { if (meas) { meas.push([e.lngLat.lng, e.lngLat.lat]); drawMeas(); } });
+let lp = null;
+const lpClear = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
+map.on('touchstart', e => {
+  lpClear(); if (meas || e.originalEvent.touches.length !== 1) return;
+  const pt = e.point, ll = e.lngLat; lp = { pt, t: setTimeout(() => { lp = null; pressMenu(ll); }, 650) };
+});
+map.on('touchmove', e => { if (lp && Math.hypot(e.point.x - lp.pt.x, e.point.y - lp.pt.y) > 10) lpClear(); });
+map.on('touchend', lpClear); map.on('touchcancel', lpClear); map.on('movestart', e => { if (e.originalEvent) lpClear(); });
+map.on('contextmenu', e => { if (!meas) pressMenu(e.lngLat); });
+
+/* ---------- buttons ---------- */
+function startAll() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(r => { if (r !== 'granted') toast('Compass not allowed, so the arrow will follow your direction of travel'); }).catch(() => {});
+    }
+  } catch {}
+  addEventListener('deviceorientation', onOri, true);
+  if ('ondeviceorientationabsolute' in window) addEventListener('deviceorientationabsolute', onOri, true);
+  startGPS(); wake();
+}
+$('goBtn').onclick = () => { startAll(); $('start').hidden = true; };
+$('mapOnly').onclick = () => { $('start').hidden = true; maybeWx(); };
+if (!window.isSecureContext) $('insecure').hidden = false;
+$('tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b) openTab(b.dataset.tab); };
+$('grab').onclick = closeSheet;
+$('compass').onclick = () => { if (follow === 2) setFollow(1); map.easeTo({ bearing: 0, pitch: 0, duration: 500 }); };
+$('locBtn').onclick = () => {
+  if (watchId == null) { startAll(); return; }
+  if (!me) { toast('Waiting for a GPS fix…'); setFollow(1); return; }
+  if (follow === 2) { setFollow(1); map.easeTo({ bearing: 0, duration: 500 }); }
+  else if (follow === 1) { if (hdg == null) toast('Compass mode needs the compass'); else { setFollow(2); toast('Compass mode: the map turns with you'); } }
+  else setFollow(1);
+};
+$('tiltBtn').onclick = () => set3D(!S.t3d);
+$('markBtn').onclick = markMe;
+$('windHud').onclick = () => openTab('wind');
+$('gpsChip').onclick = () => { if (watchId == null) startAll(); else openTab('track'); };
+$('recChip').onclick = () => openTab('track');
+$('crossInfo').onclick = () => { const i = FMTS.findIndex(f => f[0] === S.coord); S.coord = FMTS[(i + 1) % FMTS.length][0]; saveS(); updateCross(); toast(FMTS[(i + 1) % FMTS.length][1] + ' coordinates'); if (panel === 'more') rerender(); };
+$('navX').onclick = () => { navStop(); if (panel === 'marks') rerender(); };
+$('mAddC').onclick = () => { const c = map.getCenter(); meas.push([c.lng, c.lat]); drawMeas(); };
+$('mUndo').onclick = () => { meas.pop(); drawMeas(); };
+$('mClear').onclick = () => { meas = []; drawMeas(); };
+$('mDone').onclick = () => { meas = null; drawMeas(); $('measBar').hidden = true; };
+$('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
+$('tiltBtn').classList.toggle('on', !!S.t3d);
+setInterval(() => { if (rec && !rec.paused) { recChip(); if (panel === 'track') panels.track.refresh(); } }, 1000);
+setInterval(() => { if (!document.hidden) { maybeWx(); if (tOff === 0) { thermSoon(true); thermPos(true); } } }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { maybeWx(); wake(); } });
+setFollow(0); gpsChip(); recChip(); refreshHud();
+if (rec && !rec.paused) toast('Your track is still recording');
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+window.SUHA = { nextMoon, enu, toUTM, toMGRS, declination, sunPos, sunTimes, moon, thermal, fmtC, wxAt, map, dist, brg, area, get thermInfo() { return thermInfo; }, computeTherm };
+})();
+</script>
+</body>
+</html>
