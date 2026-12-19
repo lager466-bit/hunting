@@ -1,7 +1,7 @@
 // Sam's Ultimate Hunting App: offline cache.
 // The app itself is cached on install. Map tiles, terrain and land-layer images are kept
 // as you view them, so areas you've looked at while you had signal still show without it.
-const SHELL = 'suha-shell-v6';
+const SHELL = 'suha-shell-v7';
 const TILES = 'suha-tiles-v1';
 const DATA = 'suha-data-v1';
 const LIB = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/';
