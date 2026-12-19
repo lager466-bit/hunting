@@ -1,21 +1,29 @@
 // Sam's Ultimate Hunting App: offline cache.
 // The app itself is cached on install. Map tiles, terrain and land-layer images are kept
 // as you view them, so areas you've looked at while you had signal still show without it.
-const SHELL = 'suha-shell-v8';
+const SHELL = 'suha-shell-v9';
 const TILES = 'suha-tiles-v1';
 const DATA = 'suha-data-v1';
 const LIB = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/';
-const SHELL_URLS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', LIB + 'maplibre-gl.js', LIB + 'maplibre-gl.css'];
+// The map engine is a fixed version that never changes, so it has its own store: an app update doesn't download it again,
+// and opening the app doesn't re-check it over the network.
+const LIBC = 'suha-lib-4.7.1';
+const LIB_URLS = [LIB + 'maplibre-gl.js', LIB + 'maplibre-gl.css'];
+const SHELL_URLS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const TILE_HOSTS = ['server.arcgisonline.com', 'wayback.maptiles.arcgis.com', 's3.amazonaws.com', 'nsgiwa.novascotia.ca', 'nsgiwa2.novascotia.ca', 'novarocmaps.novascotia.ca'];
 const DATA_HOSTS = ['api.open-meteo.com', 's3-us-west-2.amazonaws.com'];
 const MAX_TILES = 12000;
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_URLS)).then(() => self.skipWaiting()));
+  e.waitUntil(Promise.all([
+    caches.open(SHELL).then(c => c.addAll(SHELL_URLS)),
+    // copy it over from the app's earlier store if it's there, so even this update doesn't download it again
+    caches.open(LIBC).then(c => Promise.all(LIB_URLS.map(u => c.match(u).then(h => h || caches.match(u).then(o => o ? c.put(u, o) : c.add(u))))))
+  ]).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
-  const keep = [SHELL, TILES, DATA];
+  const keep = [SHELL, LIBC, TILES, DATA];
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => !keep.includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
@@ -52,6 +60,15 @@ async function networkFirst(req) {
   }
 }
 
+async function libFirst(req) {
+  const c = await caches.open(LIBC);
+  const hit = await c.match(req, { ignoreSearch: true });
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) c.put(req, res.clone());
+  return res;
+}
+
 async function shellFirst(req) {
   const c = await caches.open(SHELL);
   const hit = await c.match(req, { ignoreSearch: true });
@@ -65,5 +82,6 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (TILE_HOSTS.includes(u.hostname)) { e.respondWith(tileFirst(req)); return; }
   if (DATA_HOSTS.includes(u.hostname)) { e.respondWith(networkFirst(req)); return; }
-  if (u.origin === self.location.origin || req.url.startsWith(LIB)) e.respondWith(shellFirst(req));
+  if (req.url.startsWith(LIB)) { e.respondWith(libFirst(req)); return; }
+  if (u.origin === self.location.origin) e.respondWith(shellFirst(req));
 });

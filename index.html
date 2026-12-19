@@ -13,6 +13,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+<link rel="preconnect" href="https://s3.amazonaws.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
 :root{--bg:#0c110d;--pn:rgba(14,20,15,.9);--pn2:#18221a;--ln:rgba(255,255,255,.13);--ink:#f2f4ee;--mute:#a3ae9f;--acc:#ff6b1a;--up:#ff8c1a;--dn:#3fa9ff;--mx:#c27cff;--ok:#34c759;--mid:#ffcc00;--bad:#ff453a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--tabH:58px}
@@ -759,10 +761,12 @@ const raster = (url, max, attr) => Object.assign({ type: 'raster', tiles: [url],
 const WBP = { 'raster-fade-duration': 0, 'raster-opacity-transition': { duration: 0, delay: 0 } };
 const map = new maplibregl.Map({
   container: 'map', center: view0.c, zoom: view0.z, bearing: view0.b || 0, maxZoom: 20, maxPitch: 85,
+  pitch: S.t3d ? (view0.p >= 30 ? view0.p : 60) : 0,   // 3D was on when the app closed: open already tilted, at the same angle
   attributionControl: false, fadeDuration: 0,
   style: {
     version: 8,
     // sky and a light haze at the horizon, for when the map is tilted far enough to see past it
+    ...(S.t3d ? { terrain: { source: 'dem3d', exaggeration: 1.5 } } : {}),
     sky: { 'sky-color': '#6f9fd8', 'horizon-color': '#d6e2ee', 'fog-color': '#c3d0dd', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.55, 'fog-ground-blend': 0.88, 'atmosphere-blend': 0 },
     sources: {
       sat: raster(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', 18, 'Imagery © Esri, Maxar, Earthstar Geographics'),
@@ -2373,7 +2377,7 @@ async function wake() { if (!S.awake || !('wakeLock' in navigator) || document.h
 function set3D(on) {
   S.t3d = on; saveS(); $('tiltBtn').classList.toggle('on', on);
   if (!ready) return;
-  if (on) { map.setTerrain({ source: 'dem3d', exaggeration: 1.5 }); if (map.getPitch() < 30) map.easeTo({ pitch: 60, duration: 600 }); }
+  if (on) { if (!map.getTerrain()) map.setTerrain({ source: 'dem3d', exaggeration: 1.5 }); if (map.getPitch() < 30) map.easeTo({ pitch: 60, duration: 600 }); }
   else { map.setTerrain(null); map.easeTo({ pitch: 0, duration: 600 }); }
 }
 function pressMenu(ll) {
@@ -2416,7 +2420,7 @@ map.on('moveend', () => {
   if (!me || S.wxFrom === 'map') maybeWx();
   if (S.base === 'hist') wbLocalSoon();
   if (panel === 'more') panels.more.refresh();
-  clearTimeout(viewT); viewT = setTimeout(() => { const c = map.getCenter(); LS.set('suha.view', { c: [c.lng, c.lat], z: map.getZoom(), b: map.getBearing() }); }, 1500);
+  clearTimeout(viewT); viewT = setTimeout(() => { const c = map.getCenter(); LS.set('suha.view', { c: [c.lng, c.lat], z: map.getZoom(), b: map.getBearing(), p: Math.round(map.getPitch()) }); }, 1500);
 });
 map.on('dragstart', () => { if (follow) setFollow(0); });
 map.on('rotatestart', e => { if (e.originalEvent) { userRot = true; if (follow === 2) setFollow(1); } });
