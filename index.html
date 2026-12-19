@@ -113,10 +113,8 @@ h1,h2,h3{margin:0;line-height:1.1}
 <style>
 body.sheet-open #windHud,body.sheet-open .maplibregl-ctrl-bottom-right{display:none}
 #sheet{position:fixed;left:0;right:0;bottom:calc(var(--tabH) + var(--sb));max-height:60vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(14,20,15,.97);border:1px solid var(--ln);border-bottom:0;border-radius:20px 20px 0 0;padding:0 16px 20px;z-index:5;box-shadow:0 -6px 24px rgba(0,0,0,.45)}
-#grab{display:flex;justify-content:center;width:calc(100% + 32px);margin:0 -16px;padding:10px 0 6px;position:sticky;top:0;background:rgb(14,20,15);z-index:1}
-#grab i{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.1);color:#fff}
-#grab svg{width:14px;height:14px;display:block}
-#grab:active i{background:rgba(255,255,255,.28)}
+#grab{display:flex;justify-content:center;align-items:center;width:calc(100% + 32px);margin:0 -16px;padding:8px 0 6px;position:sticky;top:0;background:rgb(14,20,15);z-index:1}
+#grab i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(255,255,255,.08);color:#fff}
 #sheetBody h2{font-size:22px;margin:6px 0 12px}
 #sheetBody h3,.card h3{font-size:13px;color:var(--mute);font-weight:700;margin:20px 0 8px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
@@ -176,8 +174,18 @@ p{margin:8px 0}
 .lg{margin:8px 0}.lg b{display:block;margin-bottom:4px}
 .lg div{display:flex;align-items:center;gap:8px;margin:2px 0}.lg img{width:20px;height:20px;flex:none}
 details summary{cursor:pointer;padding:10px 0;color:var(--mute);font-size:14px}
-#tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabH) + var(--sb));padding-bottom:var(--sb);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#090d0a;border-top:1px solid var(--ln);z-index:6}
-#tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--mute);letter-spacing:-.1px}
+.vid{display:flex;gap:12px;align-items:center;padding:10px 12px;margin:8px 0;border-radius:14px;background:var(--pn2);border:1px solid var(--ln);color:var(--ink);text-decoration:none}
+.vid .pl{flex:none;width:42px;height:42px;border-radius:50%;background:var(--acc);display:grid;place-items:center}
+.vid b{display:block;font-size:15px}.vid span{font-size:13px;color:var(--mute)}
+.vid.soon{opacity:.6}
+.guide details{border-bottom:1px solid var(--ln)}.guide details summary{color:var(--ink);font-weight:650;font-size:15px;padding:12px 0}
+.guide ol,.guide ul,.inst ol{margin:0 0 12px;padding-left:20px}.guide li,.inst li{margin:5px 0;line-height:1.4;font-size:14px}
+.new{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.4px;color:#111;background:var(--mid);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+.key{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--ln);border-radius:6px;background:#202b22;font-weight:700;text-align:center}
+#start .inst{margin:10px 0 0;text-align:left;background:rgba(24,34,26,.9);border:1px solid var(--ln);border-radius:14px;padding:0 12px}
+#start .inst summary{color:var(--ink);font-weight:650}
+#tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabH) + var(--sb));padding-bottom:var(--sb);display:grid;grid-template-columns:repeat(8,minmax(0,1fr));background:#090d0a;border-top:1px solid var(--ln);z-index:6}
+#tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:600;color:var(--mute);letter-spacing:-.25px;white-space:nowrap;overflow:hidden}
 #flow{position:absolute;left:0;top:0;pointer-events:none}
 #solChip{background:rgba(24,34,66,.92);color:#dfe8ff}
 #cmpChip{background:rgba(130,95,0,.94);color:#fff}
@@ -210,7 +218,7 @@ select{-webkit-appearance:menulist;appearance:auto}
 #tabs button.on{color:var(--acc)}
 </style>
 
-<section id="sheet" hidden aria-live="polite"><button id="grab" aria-label="Close panel"><i><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2L12 12M12 2L2 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></i></button><div id="sheetBody"></div></section>
+<section id="sheet" hidden aria-live="polite"><button id="grab" aria-label="Close panel"><i><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></i></button><div id="sheetBody"></div></section>
 
 <nav id="tabs">
   <button data-tab="track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/></svg>Track</button>
@@ -220,6 +228,7 @@ select{-webkit-appearance:menulist;appearance:auto}
   <button data-tab="sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Solunar</button>
   <button data-tab="layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Layers</button>
   <button data-tab="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</button>
+  <button data-tab="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>Help</button>
 </nav>
 
 <style>
@@ -239,6 +248,12 @@ select{-webkit-appearance:menulist;appearance:auto}
 #toast.show{opacity:1}
 #lock{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:#080c09;padding:24px 22px calc(var(--sb) + 24px)}
 #lock[hidden]{display:none}
+#trialPop{position:fixed;inset:0;z-index:42;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:18px}
+#trialPop[hidden]{display:none}
+#trialPop .card{width:100%;max-width:400px;max-height:90vh;overflow-y:auto;background:#121a14;border:1px solid var(--ln);border-radius:22px;padding:22px 20px 14px;text-align:center}
+#trialPop h2{font-size:25px;margin:10px 0 4px}#trialPop .left{color:var(--acc);font-weight:800;font-size:17px;margin:0 0 12px}
+#trialPop p{line-height:1.4}#trialPop .price{font-size:17px}#trialPop .btn.pri{width:100%;margin:8px 0 4px}
+#trialPop details{text-align:left;margin-top:6px}#tpCode{text-align:center;font-size:20px;letter-spacing:2px;text-transform:uppercase}
 #lock .in{width:100%;max-width:420px;text-align:center}
 #lock h2{font-size:26px;line-height:1.15;margin:14px 0 8px}
 #lock .big{font-size:19px;margin:0 0 18px}
@@ -248,7 +263,8 @@ select{-webkit-appearance:menulist;appearance:auto}
 .tel{color:var(--acc);text-decoration:underline;white-space:nowrap}
 .linkb{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline}
 #start{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,rgba(8,12,9,.35) 0%,rgba(8,12,9,.82) 45%,#080c09 78%);padding:20px 22px calc(var(--sb) + 26px)}
-#start .in{width:100%;max-width:460px}
+#start{flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto}
+#start .in{width:100%;max-width:460px;margin-top:auto}
 #start h1{font-size:40px;line-height:1.02;letter-spacing:-.5px;margin:14px 0 10px}
 #start h1 span{color:var(--acc)}
 #start p{color:#c9d1c5;font-size:16px}
@@ -258,10 +274,26 @@ select{-webkit-appearance:menulist;appearance:auto}
 
 <div id="modal" hidden><div class="card" id="mCard"></div></div>
 <div id="ask" hidden><div class="card" style="max-width:380px"><p id="askMsg" style="font-size:16px;margin:4px 0 14px"></p><div class="row"><button class="btn grow" id="askNo">Cancel</button><button class="btn red grow" id="askOk">OK</button></div></div></div>
+<div id="trialPop" hidden role="dialog" aria-modal="true" aria-labelledby="tpH">
+  <div class="card">
+    <svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#18221a"/><circle cx="32" cy="32" r="21" fill="none" stroke="#ff6b1a" stroke-width="3"/><path d="M32 4v9M32 51v9M4 32h9M51 32h9" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/></svg>
+    <h2 id="tpH">7-day free trial</h2>
+    <p class="left" id="tpLeft"></p>
+    <p class="price">Try every feature free for 7 days. After that, it's <b>$25.00</b> to unlock the app for good.</p>
+    <p>Text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or Message on FB</p>
+    <button class="btn pri" id="tpOk">Got it</button>
+    <details><summary>I have an access code</summary>
+      <input id="tpCode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Access code" maxlength="12">
+      <div class="row"><button class="btn grow" id="tpGo">Unlock</button></div>
+      <p id="tpMsg" class="sm" role="status"></p>
+    </details>
+  </div>
+</div>
 <div id="lock" hidden>
   <div class="in">
     <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#18221a"/><circle cx="32" cy="32" r="21" fill="none" stroke="#ff6b1a" stroke-width="3"/><path d="M32 4v9M32 51v9M4 32h9M51 32h9" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/></svg>
     <h2>Your 7-day free trial has ended</h2>
+    <p class="mute">It's <b>$25.00</b> to unlock the app for good.</p>
     <p class="big"><b>Text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or Message on FB</b></p>
     <input id="lkCode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Access code" maxlength="12">
     <button id="lkGo" class="btn pri">Unlock</button>
@@ -282,6 +314,7 @@ select{-webkit-appearance:menulist;appearance:auto}
     <button id="mapOnly" class="btn ghost">Just look at the map</button>
     <p class="sm mute">Your phone will ask to use your location and motion sensors. Waypoints and tracks stay on this phone.</p>
     <p class="sm mute" id="trialNote"></p>
+    <div id="instTip"></div>
   </div>
 </div>
 
@@ -1246,7 +1279,9 @@ function flowSeed() {
 function spawn(p, t3) {
   const u = Math.random() * FL.w, v = FL.top + Math.random() * (FL.h - FL.top);
   let x, y;
-  if (t3) { const m = maplibregl.MercatorCoordinate.fromLngLat(map.unproject([u, v])); x = m.x; y = m.y; }
+  // 3D: find the ground under a random screen point with plain math (the plane through the map centre), not map.unproject,
+  // which reads pixels back from the graphics card and stalls the frame. The streak is then drawn at its true height.
+  if (t3) { const T = map.transform, m = T.pointCoordinate && T.pixelMatrixInverse ? T.pointCoordinate({ x: u, y: v }) : maplibregl.MercatorCoordinate.fromLngLat(map.unproject([u, v])); x = m.x; y = m.y; }
   else { const h = FL.Hi, w = h[6] * u + h[7] * v + h[8]; x = FL.c0.x + FL.s * (h[0] * u + h[1] * v + h[2]) / w; y = FL.c0.y + FL.s * (h[3] * u + h[4] * v + h[5]) / w; }
   FL.X[p] = x; FL.Y[p] = y; FL.A[p] = 0; FL.L[p] = 1.8 + Math.random() * 3.2; FL.U[p] = NaN; FL.R[p] = Math.random() * 2 - 1; FL.Z[p] = 0;
   // starting height: falling air comes down from above, rising air starts at the ground
@@ -1333,7 +1368,8 @@ function flowFrame(ts) {
   g.lineWidth = 1.9; for (let k = 0; k < 3; k++) { g.strokeStyle = FLCOL[k]; g.stroke(paths[k]); }
   g.lineWidth = 2.6; g.strokeStyle = FLCOL[4]; g.stroke(paths[4]);
   FL.drawn = true;
-  if (S.fP && !FL.moving && ts - (FL.pulse || 0) > 200) { // slow "breathing" of the pooled air, about 4 s a cycle
+  // slow "breathing" of the pooled air, about 4 s a cycle. Flat map only: in 3D each change redraws all the terrain, which drains the battery
+  if (S.fP && !FL.moving && !map.terrain && ts - (FL.pulse || 0) > 200) {
     FL.pulse = ts; const k = 0.72 + 0.28 * Math.sin(ts / 650);
     if (map.getLayer('pool')) map.setPaintProperty('pool', 'heatmap-opacity', k);
     if (map.getLayer('lift')) map.setPaintProperty('lift', 'heatmap-opacity', 0.62 + 0.23 * Math.sin(ts / 650 + 1.5));
@@ -1872,7 +1908,147 @@ const TCOLS = ['#ff6b1a', '#ffd60a', '#34c759', '#00e5a0', '#3fa9ff', '#bf5af2',
 const swatches = (id, cur) => `<div class="swatches" id="${id}">${TCOLS.map(c => `<button type="button" data-c="${c}" style="--c:${c}" class="${c === String(cur).toLowerCase() ? 'on' : ''}" aria-label="Colour ${c}"></button>`).join('')}<input type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(cur) ? cur : '#ff6b1a')}" aria-label="Pick any colour"></div>`;
 const swBind = (id, fn) => { const e = $(id); if (!e) return; e.onclick = ev => { const b = ev.target.closest('button[data-c]'); if (b) fn(b.dataset.c); }; const ci = e.querySelector('input[type=color]'); if (ci) ci.onchange = () => fn(ci.value.toLowerCase()); };
 
+/* ---------- Help: videos, install steps, sharing, the written guide ---------- */
+const APP_URL = 'https://lager466-bit.github.io/hunting/';
+const VIDS = [
+  { t: 'Full Guide', len: '8:44', u: 'https://youtu.be/u-1XxG24Y7s', s: 'Every feature, step by step' },
+  { t: "What's New", len: '', u: '', s: 'Ground-level tilt, 3D thermals and scent, the imagery slider, access codes, and adding the app to your Home Screen' }
+];
+const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
+const UA = navigator.userAgent || '';
+const isAndroid = /Android/i.test(UA), inAppBrowser = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger/i.test(UA);
+function installSteps(os) {
+  return os === 'android' ? `<ol>
+    <li>Open the link in <b>Chrome</b>.</li>
+    <li>Tap <span class="key">⋮</span> at the top right.</li>
+    <li>Tap <b>Add to Home screen</b> (some phones say <b>Install app</b>).</li>
+    <li>Tap <b>Install</b> (not "Create shortcut" if it asks), then <b>Add</b> if it asks.</li>
+    <li>From now on, open the app from its new icon.</li></ol>
+    <p class="sm mute">Samsung Internet: tap <span class="key">≡</span> › <b>Add page to</b> › <b>Home screen</b>.</p>`
+  : `<ol>
+    <li>Open the link in <b>Safari</b>.</li>
+    <li>Tap <span class="key">•••</span> beside the address bar at the bottom, then tap <b>Share</b>. On older iPhones, tap the Share button (the square with an arrow) instead.</li>
+    <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+    <li>Leave <b>Open as Web App</b> on, and tap <b>Add</b>.</li>
+    <li>From now on, open the app from its new icon. That's where your settings, waypoints and tracks are kept.</li></ol>
+    <p class="sm mute">Chrome on iPhone works too: tap the Share button in the address bar, then <b>Add to Home Screen</b>.</p>`;
+}
+const FB_TIP = `<p class="sm"><b>Opened the link inside Facebook or Messenger?</b> Tap <span class="key">•••</span> at the top right and choose <b>Open in Safari</b> on iPhone, or <b>Open in Chrome</b> / <b>Open in external browser</b> on Android, then follow the steps.</p>`;
+const inviteText = () => `Here's Sam's Ultimate Hunting App: ${APP_URL}
+iPhone: open the link in Safari, tap ••• (or the Share button) › Share › Add to Home Screen › Add.
+Android: open it in Chrome, tap ⋮ › Add to Home screen › Install.
+Then always open it from the new icon. It's free for 7 days, then $25.00. Text Sam at 902-574-3543 for an access code.
+How-to video: ${VIDS[0].u}`;
+const G = (title, body, isNew) => `<details><summary>${title}${isNew ? '<span class="new">NEW</span>' : ''}</summary>${body}</details>`;
+function guideHtml() {
+  return [
+    G('Getting started', `<ul>
+      <li><b>Just look at the map</b> lets you browse without GPS. <b>Start GPS &amp; compass</b> turns everything on: allow location and motion so your arrow follows you and turns as you turn.</li>
+      <li>Always open the app from its Home Screen icon. That's where your settings, waypoints and tracks are saved.</li>
+      <li>The buttons along the bottom open panels like this one. Tap the <b>circled ✕</b> at the top of a panel, or the same button again, to close it.</li>
+      <li>The app is free for 7 days, then $25.00 to unlock it for good with an access code (see <b>Free trial &amp; access codes</b> below).</li></ul>`),
+    G('The main map', `<ul>
+      <li>You're the <b>orange arrow</b>. It points the way your phone faces; the beam shows your view.</li>
+      <li>The <b>GPS chip</b> (top left) shows how accurate your fix is: green under 10 m, yellow under 30 m, red is a weak signal.</li>
+      <li>The <b>crosshair readout</b> under it gives the crosshair's coordinates, its distance and bearing from you, and its elevation. Tap it to switch between decimal, DMS, DDM, UTM and MGRS.</li>
+      <li><b>Two fingers:</b> pinch to zoom, twist to turn the map, and slide both fingers up or down to tilt it.</li>
+      <li>The <b>compass</b> (top right) shows north. Tap it to go back to north up and flat.</li>
+      <li>The <b>arrow button</b> follows you: tap once to keep the map centred on you, again for compass mode, where the map turns as you turn.</li>
+      <li><b>3D</b> stands the hills up so you can see ridges and draws. Tap again to go back.</li>
+      <li><b>Press and hold</b> anywhere for a menu: Drop waypoint, Go here, Copy coordinates, Whose land is this?</li></ul>`),
+    G('Tilt the map to ground level', `<ol>
+      <li>Tap <b>3D</b> so the hills stand up.</li>
+      <li>Put two fingers on the map side by side, level and about an inch apart.</li>
+      <li>Slide both fingers straight <b>up</b>. The map tips back toward the horizon, right down to near ground level, with sky at the top. Slide down to flatten it.</li>
+      <li>Twist your two fingers like a dial to look across a slope from another side.</li></ol>
+      <p class="sm mute">If it zooms or spins instead, your fingers moved apart or twisted: keep them level and push straight up. If 3D is off, tilting past about a third of the way turns it on. Tap the compass to get back to flat and north up.</p>`, true),
+    G('Waypoints', `<ul>
+      <li>Tap the <b>pin button</b> on the right to mark exactly where you're standing.</li>
+      <li>Pick what it is (tree stand, rub, scrape, trail camera, your truck and more), give it a name, add notes if you like, and tap <b>Save</b>.</li>
+      <li>To mark somewhere else, press and hold on the map and tap <b>Drop waypoint</b>.</li>
+      <li>The <b>Marks</b> tab lists your waypoints, nearest first, with the distance and direction to each one.</li></ul>`),
+    G('Navigating to a spot', `<ul>
+      <li>In <b>Marks</b>, tap the arrow beside a waypoint, or press and hold on the map and tap <b>Go here</b>.</li>
+      <li>The bar at the top shows the distance, the bearing, and how far to turn left or right.</li>
+      <li>If you've marked your truck, <b>Guide me back to the truck</b> takes you straight there.</li>
+      <li>Within about 10 m, it tells you you've arrived.</li></ul>`),
+    G('Recording a track', `<ul>
+      <li>Open <b>Track</b> and tap <b>Start recording</b>. Pick a colour for the track.</li>
+      <li>The red chip at the top shows the distance and time; the Track tab shows distance, time, moving time, speed, altitude, climb and heading.</li>
+      <li>Tap <b>❚❚ Pause</b> when you stop, and <b>Stop &amp; save</b> when you're done. Give it a name.</li>
+      <li>Under saved tracks, tap the eye to show or hide one, or tap the track to change its colour, see its stats or export it.</li>
+      <li>Keep the app open with the screen on while you record: iPhone pauses web apps in the background, so the app keeps your screen awake.</li></ul>`),
+    G('Wind', `<ul>
+      <li>The <b>wind button</b> (bottom left) points the way the wind is blowing, with the speed and gusts beside it.</li>
+      <li>Tap it, or the <b>Wind</b> tab, for the forecast: direction, speed, gusts, temperature, humidity, cloud and pressure.</li>
+      <li>In compass mode it tells you if the wind is in your face, at your back, or crossing from the left or right.</li>
+      <li>Swipe through the next 24 hours to plan which stand to hunt and when. Get the forecast for your GPS spot or the map centre.</li></ul>`),
+    G('Thermals &amp; scent', `<ul>
+      <li>Thermals are the slow air currents that carry your scent up or down the hills. The app works them out from the ground, the sun and the forecast.</li>
+      <li><b>Blue</b> streaks: falling. Cool air slides downhill and pools in low ground (the blue glow). <b>Orange</b>: rising. Sun-warmed air climbs, and lifts off the high ground (the orange glow). <b>Purple</b>: switching. Thin <b>white</b> streaks are the wind at ground level.</li>
+      <li>In the <b>Thermals</b> tab, slide the forecast time to see how a stand hunts at first light, midday or last light.</li>
+      <li>The <b>scent cone</b> shows where your scent is going, from you or from the crosshair. Put the crosshair on a stand to check it before you walk in.</li>
+      <li>Switch to arrows if you prefer, or turn each layer on and off.</li>
+      <li><b>Tilt the map</b> to see the air in 3D: rising thermals lift off the slopes and climb; falling thermals sink to the ground and slide downhill. With the scent cone on, <b style="color:#f0ff5a">yellow streaks</b> show your scent leaving you, rising or sinking with the air. The Thermals tab also tells you whether your scent rises, sinks and hugs the ground, or stays low in the wind. <span class="new">NEW</span></li>
+      <li>Thermals are estimates: always confirm with a puffer bottle or milkweed.</li></ul>`),
+    G('Solunar times', `<ul>
+      <li><b>Majors</b> (orange, about 2 hours) are when the moon is overhead or underfoot. <b>Minors</b> (blue, about 1 hour) are moonrise and moonset. A star marks a period that lines up with sunrise or sunset.</li>
+      <li>The bar shows the whole day, with daylight shaded and a white line for now. Each day gets up to 4 stars.</li>
+      <li>Scroll down for moonrise and moonset, the next full moon, legal hunting hours, and a 7-day outlook. Tap the arrows to check another day.</li>
+      <li>When a period is on, a chip on the map tells you. Tap it to jump to Solunar.</li></ul>`),
+    G('Map layers, history &amp; land', `<ul>
+      <li>In <b>Layers</b>, choose Satellite, Topo or Historical.</li>
+      <li><b>Historical:</b> drag the date bar to slide back and forth through satellite photos to 2014. The map changes to each date as you slide. With <b>Only dates where the photo changes here</b> on, it skips dates that show the same photo. <b>‹ Older</b> and <b>Newer ›</b> step one date at a time, and the blend slider mixes then and now to show old cuts, regrowth and new roads. <span class="new">NEW</span></li>
+      <li>Under Nova Scotia land, turn on Crown land, wildlife management areas, parks and sanctuaries.</li>
+      <li>Turn on <b>property lines</b> and zoom in close: every parcel is outlined in yellow with its PID.</li>
+      <li>Press and hold a spot and tap <b>Whose land is this?</b> It says if it's Crown land, or outlines the parcel in light blue with its PID and acreage. Owner names aren't free in Nova Scotia, so it tells you where to look the PID up. Get the landowner's permission before you hunt.</li></ul>`),
+    G('Tools &amp; settings', `<ul>
+      <li>In <b>More</b>, <b>Measure</b> lets you tap out a distance, or an area in acres and hectares.</li>
+      <li>Under Units, pick metres, kilometres, yards, feet or miles, with separate settings for elevation, speed and temperature.</li>
+      <li>The compass uses True North to match the map. If it's off from a road you're lined up with, nudge the fine-tune slider.</li>
+      <li>Settings save as soon as you change them. You can have the GPS start by itself when the app opens.</li>
+      <li><b>Back up everything</b> makes one file of your settings, waypoints and tracks to restore on a new phone. Export GPX for other GPS apps, or KMZ for Google Earth.</li></ul>`),
+    G('Free trial &amp; access codes', `<ul>
+      <li>The app is free for 7 days from the first time you open it. After that, it's <b>$25.00</b> to unlock it for good. <b>More</b> shows how many days are left.</li>
+      <li>To keep using it, text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or message him on FB.</li>
+      <li>Enter the code under <b>More</b>, or on the screen that appears when the trial ends. It unlocks the app for good on that phone.</li>
+      <li>Your waypoints and tracks stay on your phone, and you can save a backup of them even after the trial ends.</li></ul>`, true),
+    G('Before you head out', `<ul>
+      <li>Look over your hunting area at home while you have signal. The app saves the maps you've viewed, so they still show in the woods with no service.</li>
+      <li>Carry a battery pack, and keep a real compass and map as a backup.</li>
+      <li>Property lines are for reference only, not legal survey boundaries. Confirm lines and postings on the ground.</li></ul>`)
+  ].join('');
+}
+
 const panels = {
+  help: {
+    html() {
+      const vids = VIDS.filter(v => v.u).map(v => v.u
+        ? `<a class="vid" href="${v.u}" target="_blank" rel="noopener"><span class="pl"><svg width="18" height="18" viewBox="0 0 24 24" fill="#111"><path d="M7 4.5v15l13-7.5z"/></svg></span><span><b>${esc(v.t)}${v.len ? ` · ${v.len}` : ''}</b><span>${esc(v.s)}</span></span></a>`
+        : `<div class="vid soon"><span class="pl"><svg width="18" height="18" viewBox="0 0 24 24" fill="#111"><path d="M7 4.5v15l13-7.5z"/></svg></span><span><b>${esc(v.t)} · coming soon</b><span>${esc(v.s)}</span></span></div>`).join('');
+      return `<h2>Help &amp; how-to</h2>
+      <h3>Videos</h3>${vids}
+      <h3>Get the app on your Home Screen</h3>
+      ${isStandalone() ? '<p class="sm mute">✓ You\'re using the Home Screen app. Here are the steps for friends:</p>' : ''}
+      <details ${!isAndroid ? 'open' : ''} class="inst"><summary>iPhone</summary>${installSteps('ios')}</details>
+      <details ${isAndroid ? 'open' : ''} class="inst"><summary>Android</summary>${installSteps('android')}</details>
+      ${FB_TIP}
+      <h3>Share the app</h3>
+      <div class="kv"><span class="mono sm grow">${APP_URL.replace('https://', '')}</span></div>
+      <div class="row"><button class="btn grow" id="hShare">Share…</button><button class="btn grow" id="hCopy">Copy link</button><button class="btn grow" id="hInv">Copy invite</button></div>
+      <p class="mute sm">"Copy invite" copies the link with the install steps, ready to paste into a text or a Facebook message.</p>
+      <h3>How to use the app</h3>
+      <div class="guide">${guideHtml()}</div>`;
+    },
+    bind() {
+      $('hCopy').onclick = () => copy(APP_URL);
+      $('hInv').onclick = () => { navigator.clipboard?.writeText(inviteText()).then(() => toast('Invite copied: paste it into a text'), () => toast("Couldn't copy")); };
+      $('hShare').onclick = async () => {
+        if (navigator.share) { try { await navigator.share({ title: "Sam's Ultimate Hunting App", text: inviteText() }); } catch {} }
+        else navigator.clipboard?.writeText(inviteText()).then(() => toast('Invite copied: paste it into a text'));
+      };
+    }
+  },
   track: {
     html() {
       const list = tracks.slice().sort((a, b) => b.date - a.date);
@@ -2061,7 +2237,7 @@ const panels = {
         $('wbOld').onclick = () => step(1); $('wbNew').onclick = () => step(-1);
         // the date slider: oldest on the left, newest on the right; the map follows as you slide
         const sl = $('wbSl'), at = () => { const L = wbUse(); return L[L.length - 1 - +sl.value]; };
-        sl.oninput = () => { const w = at(); if (!w) return; set('wbDate', w.date); if (w.n !== S.wb) setWb(w.n); };
+        sl.oninput = () => { const w = at(); if (!w) return; set('wbDate', w.date); const sel = $('wbSel'); if (sel) sel.value = String(w.n); if (w.n !== S.wb) setWb(w.n); };
         sl.onchange = () => { wbDrag = false; const w = at(); if (w && w.n !== S.wb) setWb(w.n); wbUi(); };
         sl.onpointerdown = () => { wbDrag = true; };
         sl.onpointerup = sl.onpointercancel = () => { wbDrag = false; };
@@ -2311,8 +2487,17 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ga
 setInterval(gate, 10 * 60000);
 setFollow(0); gpsChip(); recChip(); refreshHud();
 const g0 = gate();
+// every start-up during the free trial: say what it is, what it costs after, and who to contact
+if (!g0.unlocked && !g0.over) {
+  set('tpLeft', g0.left >= 6.99 ? 'Starts today' : `${leftText(g0.left)} left`);
+  $('tpOk').textContent = g0.left >= 6.99 ? 'Start my free trial' : 'Got it';
+  $('trialPop').hidden = false;
+}
+$('tpOk').onclick = () => { $('trialPop').hidden = true; };
+$('tpGo').onclick = async () => { if (await tryCode($('tpCode').value, 'tpMsg')) setTimeout(() => { $('trialPop').hidden = true; }, 700); };
+$('tpCode').onkeydown = e => { if (e.key === 'Enter') $('tpGo').onclick(); };
+if (!isStandalone()) $('instTip').innerHTML = `<details class="inst" ${inAppBrowser ? 'open' : ''}><summary>📲 Add this app to your Home Screen</summary>${inAppBrowser ? FB_TIP : ''}${installSteps(isAndroid ? 'android' : 'ios')}</details>`;
 if (rec && !rec.paused) toast('Your track is still recording');
-else if (!g0.unlocked && !g0.over && g0.left <= 2) toast(`Free trial ends in ${leftText(g0.left)}. Text Sam at 902-574-3543 for an Access Code or Message on FB`);
 if (S.autoGps && !g0.over) { // saved setting: skip the start screen and start GPS straight away
   $('start').hidden = true; addOri(); startGPS(); wake();
   if (oriPerm()) setTimeout(() => { if (!lastOri) $('cmpChip').hidden = false; }, 2500);
