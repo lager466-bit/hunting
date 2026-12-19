@@ -235,6 +235,16 @@ select{-webkit-appearance:menulist;appearance:auto}
 .notes{white-space:pre-wrap;background:var(--pn2);border-radius:10px;padding:8px 10px}
 #toast{position:fixed;left:50%;bottom:calc(var(--tabH) + var(--sb) + 80px);transform:translateX(-50%);max-width:88vw;background:#f2f4ee;color:#111;padding:10px 16px;border-radius:14px;font-weight:650;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;z-index:40;pointer-events:none;text-align:center}
 #toast.show{opacity:1}
+#lock{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:#080c09;padding:24px 22px calc(var(--sb) + 24px)}
+#lock[hidden]{display:none}
+#lock .in{width:100%;max-width:420px;text-align:center}
+#lock h2{font-size:26px;line-height:1.15;margin:14px 0 8px}
+#lock .big{font-size:19px;margin:0 0 18px}
+#lkCode,#acCode{text-align:center;font-size:20px;letter-spacing:2px;text-transform:uppercase}
+#lock .btn.pri{width:100%;margin-top:10px}
+#lkMsg{min-height:20px;color:#ffcc00}
+.tel{color:var(--acc);text-decoration:underline;white-space:nowrap}
+.linkb{background:none;border:0;padding:0;color:var(--acc);font:inherit;text-decoration:underline}
 #start{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,rgba(8,12,9,.35) 0%,rgba(8,12,9,.82) 45%,#080c09 78%);padding:20px 22px calc(var(--sb) + 26px)}
 #start .in{width:100%;max-width:460px}
 #start h1{font-size:40px;line-height:1.02;letter-spacing:-.5px;margin:14px 0 10px}
@@ -246,6 +256,17 @@ select{-webkit-appearance:menulist;appearance:auto}
 
 <div id="modal" hidden><div class="card" id="mCard"></div></div>
 <div id="ask" hidden><div class="card" style="max-width:380px"><p id="askMsg" style="font-size:16px;margin:4px 0 14px"></p><div class="row"><button class="btn grow" id="askNo">Cancel</button><button class="btn red grow" id="askOk">OK</button></div></div></div>
+<div id="lock" hidden>
+  <div class="in">
+    <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#18221a"/><circle cx="32" cy="32" r="21" fill="none" stroke="#ff6b1a" stroke-width="3"/><path d="M32 4v9M32 51v9M4 32h9M51 32h9" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/></svg>
+    <h2>Your 7-day free trial has ended</h2>
+    <p class="big"><b>Text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or Message on FB</b></p>
+    <input id="lkCode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Access code" maxlength="12">
+    <button id="lkGo" class="btn pri">Unlock</button>
+    <p id="lkMsg" class="sm" role="status"></p>
+    <p class="sm mute">Your waypoints and tracks are still on this phone. <button class="linkb" id="lkBk">Save a backup of them</button></p>
+  </div>
+</div>
 <div id="toast" role="status"></div>
 <div id="updBar" hidden><span>The app was updated.</span><button class="btn pri" id="updGo">Reload</button><button class="btn" id="updX">Later</button></div>
 
@@ -258,6 +279,7 @@ select{-webkit-appearance:menulist;appearance:auto}
     <button id="goBtn" class="btn pri">Start GPS &amp; compass</button>
     <button id="mapOnly" class="btn ghost">Just look at the map</button>
     <p class="sm mute">Your phone will ask to use your location and motion sensors. Waypoints and tracks stay on this phone.</p>
+    <p class="sm mute" id="trialNote"></p>
   </div>
 </div>
 
@@ -278,6 +300,71 @@ const norm = d => ((d % 360) + 360) % 360;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
 const empty = { type: 'FeatureCollection', features: [] };
+
+/* ---------- free trial and access codes ---------- */
+// Free for 7 days from the first time the app is opened on a phone; an access code unlocks it for good.
+// Only scrambled fingerprints of the codes are kept here (PBKDF2), so the codes can't be read from this file.
+// To cancel a code, delete its line below and upload the app again: that phone locks the next time it opens.
+const TRIAL_DAYS = 7, CODE_SALT = 'suha-access-v1', CODE_HASHES = {
+  'Sam': 'abdd3c79ebfa0042850b564afda1b3dec808931ec7145e91986aed01bf072c3a',
+  'Friend 1': '5d46a75ea56e06b4a9fea9cbd0c5f6a949111e264662f2dec188439cc6c43cf0',
+  'Friend 2': 'ad8d59ce114368adce07ced99c01b11de230fe92d691f94e5ee0b0cdcfffa476',
+  'Friend 3': '48b6ac3a03bf6678329a2fd6c531504268b09b004e3e19a03e391b00b22068f8',
+  'Friend 4': 'd16929d8946cd72e6611e060cc3a6ae14fae926df71098103790cc49e35672d1',
+  'Friend 5': '83a5c2eb75b325f550879ae3a37524c4b78c58d7e130383b8b551332cea81515',
+  'Friend 6': '40b80c82fe05d3912f3ebde30f40831a821e2a6455811638b611382b73e6a954',
+  'Paid 01': '7aaf942533366b5437a242a2628f26e7bbe4af8330d11675c19c01584b763d4d',
+  'Paid 02': '4496cba529869bae771066ddafc19c39560d4cf461f80ab69cfcdf61b79f74bf',
+  'Paid 03': '53eb0316619717f8885ca39964adb5bc06af869fbadf51d3c3373c3ce54dd094',
+  'Paid 04': 'a36268ccb45c6c6623119455ef64924d10a4c30f76b6227e6d688a877dc28cc3',
+  'Paid 05': '638812c51b8a5c60a3bbae637c7ead050acb5a7827ae21ea0e3c86662be31162',
+  'Paid 06': '4caba95af2fc392e3d64ac0e7f7fdc350fd8c9e03673b75191bcf6d631aeaf47',
+  'Paid 07': 'b1a3cd185fd7e136644becafcde121f4b2777392e3b9666a1f5ba782a846aa09',
+  'Paid 08': 'c09413decd4e9f2609d59fbf6353a9efdb5d2306f1746348108aaae49acf33c8',
+  'Paid 09': '4b4879e5339188dbc1ba63d337ab1442fbd0dc3403ebec7734481a27493d4a78',
+  'Paid 10': '22c88a582ba338e55316402f95605c3ab753f7e3a83279fe0fbee93529b6960a',
+  'Paid 11': '1ba19d839b8492724f3b1011eaf8a6622ab8db40df1ff37bfc7ebc3724d424e3',
+  'Paid 12': 'acd4397b7d025af648860aaad7a6b63f03ac44a10179ae9404fe0aae612287ef',
+  'Paid 13': 'dec83fd66038f59f97de00834f2eaec2117b9be9249e25bf504c2d3d22cce4fe',
+  'Paid 14': '280ac4fb216068f18a09d936349585870505e3ba01ce62077b950175e4ca61ac',
+  'Paid 15': 'b070840f344e54078d564fa134051bbf29ed4323eb0b314a628d7ac3b95b3efc',
+  'Paid 16': 'bd54dea4edd3f39754940dde058980c27bbcc2815cbb1d494d7e7a7d938f4890',
+  'Paid 17': '43b2e54fae54520ab02f06ca2309cdbeae44f36c2f82ec55022246f4a814b306',
+  'Paid 18': '655ea3e0c4664ee51f243b3c65dc6d6e626b3d97d67d603366baadce43bff46d',
+  'Paid 19': '0e94b480a2fa97ab4ce5feffabfbe221da1c2de4e4f0a1f5887e68070907d0c3',
+  'Paid 20': 'c0817e299b50b6e54c578ed392ecd64634c5f813b58cf6d9dafd4326e19a052f'
+};
+const HASH_SET = new Set(Object.values(CODE_HASHES));
+const codeNorm = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+async function codeHash(c) {
+  const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(codeNorm(c)), 'PBKDF2', false, ['deriveBits']);
+  const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(CODE_SALT), iterations: 60000, hash: 'SHA-256' }, k, 256);
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function trialState() {
+  const now = Date.now(), t = LS.get('suha.trial', null) || { start: now, seen: now };
+  if (!(t.start <= now + 864e5)) t.start = now;              // a start date in the future can't be right
+  t.seen = Math.max(t.seen || now, now); LS.set('suha.trial', t); // turning the phone's clock back doesn't add days
+  const unlocked = HASH_SET.has(LS.get('suha.unlock', '')), left = Math.max(0, TRIAL_DAYS - (t.seen - t.start) / 864e5);
+  return { unlocked, left, over: !unlocked && left <= 0 };
+}
+const leftText = d => (d >= 1 ? `${Math.ceil(d)} day${Math.ceil(d) === 1 ? '' : 's'}` : d * 24 >= 1 ? `${Math.ceil(d * 24)} hours` : 'less than an hour');
+let gateOver = false;
+function gate() {
+  const g = trialState(), was = gateOver; gateOver = g.over;
+  $('lock').hidden = !g.over;
+  set('trialNote', g.unlocked || g.over ? '' : `Free for ${leftText(g.left)}. Have an access code? Enter it under More.`);
+  if (g.over && !was) { try { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } catch {} }
+  return g;
+}
+async function tryCode(v, msgId) {
+  const c = codeNorm(v);
+  if (c.length !== 8) { set(msgId, 'Access codes have 8 letters and numbers, like ABCD-2345.'); return false; }
+  set(msgId, 'Checking…');
+  let h; try { h = await codeHash(c); } catch { set(msgId, 'Open the app from its https:// link to enter a code.'); return false; }
+  if (!HASH_SET.has(h)) { await new Promise(r => setTimeout(r, 600)); set(msgId, "That code doesn't work. Check it and try again."); return false; }
+  LS.set('suha.unlock', h); set(msgId, 'Unlocked. Thanks!'); gate(); toast('Unlocked. Thanks!'); return true;
+}
 
 /* ---------- saved state ---------- */
 const DEF = {
@@ -1994,6 +2081,9 @@ const panels = {
     html() {
       const preset = S.dUnit === 'auto-m' && S.aUnit === 'm' && S.sUnit === 'kmh' && S.tUnit === 'c' ? 'metric' : S.dUnit === 'auto-yd' && S.aUnit === 'ft' && S.sUnit === 'mph' && S.tUnit === 'f' ? 'imperial' : '';
       return `<h2>Tools &amp; settings</h2>
+      ${(g => g.unlocked ? '<p class="sm mute">✓ Unlocked with an access code.</p>' : `<div class="kv"><span>Free trial</span><b>${leftText(g.left)} left</b></div>
+      <div class="row"><input id="acCode" class="grow" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Access code" aria-label="Access code" maxlength="12"><button class="btn" id="acGo">Unlock</button></div>
+      <p class="mute sm" id="acMsg">Text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or Message on FB</p>`)(trialState())}
       <div class="row"><button class="btn grow" id="mMeas">${ICON.ruler} Measure distance &amp; area</button></div>
       <h3>Coordinates</h3>
       ${seg('fmtSeg', FMTS, S.coord)}
@@ -2026,6 +2116,7 @@ const panels = {
     },
     bind() {
       const unitsChanged = () => { saveS(); rerender(); refreshHud(); updateCross(); gpsChip(); recChip(); drawMeas(); navUpdate(); };
+      if ($('acGo')) { const go = async () => { if (await tryCode($('acCode').value, 'acMsg')) rerender(); }; $('acGo').onclick = go; $('acCode').onkeydown = e => { if (e.key === 'Enter') go(); }; }
       $('mMeas').onclick = measStart;
       segBind('fmtSeg', v => { S.coord = v; saveS(); updateCross(); rerender(); });
       $('cpMe').onclick = () => { if (me) copy(fmtC(me.lat, me.lon)); else toast('No GPS fix yet'); };
@@ -2180,7 +2271,10 @@ function askOri() { // iPhone: must run from a tap
   try { if (oriPerm()) DeviceOrientationEvent.requestPermission().then(r => { $('cmpChip').hidden = true; if (r !== 'granted') toast('Compass not allowed, so the arrow will follow your direction of travel'); }).catch(() => {}); } catch {}
 }
 function startAll() { askOri(); addOri(); startGPS(); wake(); }
-$('goBtn').onclick = () => { startAll(); $('start').hidden = true; };
+$('lkGo').onclick = () => tryCode($('lkCode').value, 'lkMsg');
+$('lkCode').onkeydown = e => { if (e.key === 'Enter') tryCode($('lkCode').value, 'lkMsg'); };
+$('lkBk').onclick = () => backupAll();
+$('goBtn').onclick = () => { if (gate().over) return; startAll(); $('start').hidden = true; };
 $('cmpChip').onclick = () => { askOri(); addOri(); };
 $('mapOnly').onclick = () => { $('start').hidden = true; maybeWx(); };
 if (!window.isSecureContext) $('insecure').hidden = false;
@@ -2211,10 +2305,13 @@ $('tiltBtn').classList.toggle('on', !!S.t3d);
 setInterval(() => { if (rec && !rec.paused) { recChip(); if (panel === 'track') panels.track.refresh(); } }, 1000);
 setInterval(() => { if (!document.hidden) { maybeWx(); solNow(); if (tOff === 0) { thermSoon(true); thermPos(true); flowSoon(0); } } }, 60000);
 setInterval(() => { if (watchId != null && me) gpsChip(); }, 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { maybeWx(); wake(); solNow(); gpsChip(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { gate(); maybeWx(); wake(); solNow(); gpsChip(); } });
+setInterval(gate, 10 * 60000);
 setFollow(0); gpsChip(); recChip(); refreshHud();
+const g0 = gate();
 if (rec && !rec.paused) toast('Your track is still recording');
-if (S.autoGps) { // saved setting: skip the start screen and start GPS straight away
+else if (!g0.unlocked && !g0.over && g0.left <= 2) toast(`Free trial ends in ${leftText(g0.left)}. Text Sam at 902-574-3543 for an Access Code or Message on FB`);
+if (S.autoGps && !g0.over) { // saved setting: skip the start screen and start GPS straight away
   $('start').hidden = true; addOri(); startGPS(); wake();
   if (oriPerm()) setTimeout(() => { if (!lastOri) $('cmpChip').hidden = false; }, 2500);
 }
