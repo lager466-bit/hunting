@@ -113,8 +113,10 @@ h1,h2,h3{margin:0;line-height:1.1}
 <style>
 body.sheet-open #windHud,body.sheet-open .maplibregl-ctrl-bottom-right{display:none}
 #sheet{position:fixed;left:0;right:0;bottom:calc(var(--tabH) + var(--sb));max-height:60vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(14,20,15,.97);border:1px solid var(--ln);border-bottom:0;border-radius:20px 20px 0 0;padding:0 16px 20px;z-index:5;box-shadow:0 -6px 24px rgba(0,0,0,.45)}
-#grab{display:block;width:100%;padding:9px 0 4px;position:sticky;top:0;background:rgba(14,20,15,.97);z-index:1}
-#grab i{display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:0 auto}
+#grab{display:flex;justify-content:center;width:calc(100% + 32px);margin:0 -16px;padding:10px 0 6px;position:sticky;top:0;background:rgb(14,20,15);z-index:1}
+#grab i{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.1);color:#fff}
+#grab svg{width:14px;height:14px;display:block}
+#grab:active i{background:rgba(255,255,255,.28)}
 #sheetBody h2{font-size:22px;margin:6px 0 12px}
 #sheetBody h3,.card h3{font-size:13px;color:var(--mute);font-weight:700;margin:20px 0 8px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
@@ -208,7 +210,7 @@ select{-webkit-appearance:menulist;appearance:auto}
 #tabs button.on{color:var(--acc)}
 </style>
 
-<section id="sheet" hidden aria-live="polite"><button id="grab" aria-label="Close panel"><i></i></button><div id="sheetBody"></div></section>
+<section id="sheet" hidden aria-live="polite"><button id="grab" aria-label="Close panel"><i><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2L12 12M12 2L2 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></i></button><div id="sheetBody"></div></section>
 
 <nav id="tabs">
   <button data-tab="track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/></svg>Track</button>
