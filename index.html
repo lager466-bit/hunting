@@ -151,6 +151,7 @@ p{margin:8px 0}
 .lab b{font-variant-numeric:tabular-nums}
 .callout{background:var(--pn2);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0}
 .callout>div{margin:3px 0}
+.wbSl{height:44px}.wbEnds{display:flex;justify-content:space-between;margin:-6px 0 4px}
 .keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0}
 .keys i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
@@ -280,7 +281,7 @@ const empty = { type: 'FeatureCollection', features: [] };
 
 /* ---------- saved state ---------- */
 const DEF = {
-  coord: 'dd', base: 'sat', wb: null, wbOp: 1, labels: false, roads: false, hill: false, crown: false, wild: false, prop: false,
+  coord: 'dd', base: 'sat', wb: null, wbOp: 1, wbChg: true, labels: false, roads: false, hill: false, crown: false, wild: false, prop: false,
   tview: 'flow', fT: true, fW: true, fP: true, tmode: 'drift', cone: true, coneFrom: 'me', cross: true, awake: true, decl: 'auto', declOff: 0, t3d: false, wxFrom: 'me',
   dUnit: 'auto-m', aUnit: 'm', sUnit: 'kmh', tUnit: 'c', trkColor: '#ff6b1a', solChip: true, autoGps: false
 };
@@ -632,15 +633,20 @@ const exportUrl = (svc, extra = '') => `${svc}/export?bbox={bbox-epsg-3857}&bbox
 const gj = () => ({ type: 'geojson', data: empty });
 const raster = (url, max, attr) => Object.assign({ type: 'raster', tiles: [url], tileSize: 256, maxzoom: max }, attr ? { attribution: attr } : {});
 
+// historical layers swap instantly once the next date has loaded (no fade, so today's imagery never shows between dates)
+const WBP = { 'raster-fade-duration': 0, 'raster-opacity-transition': { duration: 0, delay: 0 } };
 const map = new maplibregl.Map({
-  container: 'map', center: view0.c, zoom: view0.z, bearing: view0.b || 0, maxZoom: 20, maxPitch: 75,
+  container: 'map', center: view0.c, zoom: view0.z, bearing: view0.b || 0, maxZoom: 20, maxPitch: 85,
   attributionControl: false, fadeDuration: 0,
   style: {
     version: 8,
+    // sky and a light haze at the horizon, for when the map is tilted far enough to see past it
+    sky: { 'sky-color': '#6f9fd8', 'horizon-color': '#d6e2ee', 'fog-color': '#c3d0dd', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.55, 'fog-ground-blend': 0.88, 'atmosphere-blend': 0 },
     sources: {
       sat: raster(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', 18, 'Imagery © Esri, Maxar, Earthstar Geographics'),
       topo: raster(ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', 17, 'Topo © Esri'),
       wb: raster(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', 18, 'Historical: Esri World Imagery Wayback'),
+      wb2: raster(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', 18),
       roads: raster(ESRI + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', 18),
       labels: raster(ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', 18),
       dem: { type: 'raster-dem', tiles: [TERR], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Terrain: AWS Terrain Tiles' },
@@ -653,7 +659,8 @@ const map = new maplibregl.Map({
     layers: [
       { id: 'sat', type: 'raster', source: 'sat' },
       { id: 'topo', type: 'raster', source: 'topo', layout: { visibility: 'none' } },
-      { id: 'wb', type: 'raster', source: 'wb', layout: { visibility: 'none' } },
+      { id: 'wb', type: 'raster', source: 'wb', layout: { visibility: 'none' }, paint: WBP },
+      { id: 'wb2', type: 'raster', source: 'wb2', layout: { visibility: 'none' }, paint: WBP },
       { id: 'hill', type: 'hillshade', source: 'dem', layout: { visibility: 'none' }, paint: { 'hillshade-exaggeration': 0.45 } },
       { id: 'crown', type: 'raster', source: 'crown', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62 } },
       { id: 'wild', type: 'raster', source: 'wild', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72 } },
@@ -684,8 +691,8 @@ let ready = false;
 const vis = (id, on) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); };
 function applyLayers() {
   if (!ready) return;
-  vis('sat', S.base !== 'topo'); vis('topo', S.base === 'topo'); vis('wb', S.base === 'hist' && !!wbCur());
-  map.setPaintProperty('wb', 'raster-opacity', S.wbOp);
+  vis('sat', S.base !== 'topo'); vis('topo', S.base === 'topo'); const hist = S.base === 'hist' && !!wbCur();
+  for (const id of ['wb', 'wb2']) { vis(id, hist && (id === wbAct || id === wbPend)); if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', id === wbAct ? S.wbOp : 0); }
   vis('hill', S.hill); vis('crown', S.crown); vis('wild', S.wild); vis('prop', S.prop); vis('roads', S.roads); vis('labels', S.labels);
   vis('therm', S.tview === 'arrows'); vis('cone', S.cone); vis('cone-l', S.cone);
   vis('pool', S.tview === 'flow' && S.fP); vis('lift', S.tview === 'flow' && S.fP);
@@ -702,8 +709,22 @@ function arrowImg(fill) {
 }
 
 /* ---------- historical imagery (Esri Wayback) ---------- */
-let wbList = [];
+// Two map layers take turns: the next date loads unseen in one while the other stays on screen, then they swap.
+// While a date is loading, the newest date asked for waits its turn, so sliding shows each date the tiles can keep up with.
+const WB_TM = 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tilemap';
+let wbList = [];                                   // every archived version, newest first
+let wbLocal = null, wbLocalKey = '', wbLocTok = 0, wbBusy = false, wbLocT = 0; // the versions whose photo changes here
+const wbLocCache = new Map();
+let wbAct = 'wb', wbPend = null, wbNext = null, wbDrag = false;
+const wbUrl = { wb: '', wb2: '' };
 const wbCur = () => wbList.find(w => w.n === S.wb);
+const wbUse = () => (S.wbChg && wbLocal && wbLocal.length ? wbLocal : wbList);
+// where the current date sits in a list; a date the list skips shows the same photo as the next older date in it
+function wbIdx(L) {
+  const i = L.findIndex(w => w.n === S.wb); if (i >= 0) return i;
+  const d = wbCur()?.date; if (!d) return 0;
+  const j = L.findIndex(w => w.date <= d); return j >= 0 ? j : L.length - 1;
+}
 async function loadWayback() {
   let cfg = LS.get('suha.wbcfg', null);
   if (!cfg || Date.now() - cfg.t > 7 * 864e5) {
@@ -717,12 +738,84 @@ async function loadWayback() {
   if (!wbCur() && wbList.length) S.wb = wbList[wbList.length - 1].n;
   setWb(S.wb);
   if (panel === 'layers') rerender();
+  wbLocalSoon(0);
 }
 function setWb(n) {
   const w = wbList.find(x => x.n === n); if (!w) return;
-  S.wb = n; saveS();
-  const src = map.getSource('wb'); if (src && src.setTiles) src.setTiles([w.url]);
-  applyLayers();
+  S.wb = n; saveS(); wbShow(w.url);
+}
+function wbShow(url) {
+  if (!map.getSource('wb')) return;
+  if (!wbUrl[wbAct]) { map.getSource(wbAct).setTiles([url]); wbUrl[wbAct] = url; applyLayers(); return; }
+  if (wbPend) { wbNext = url; return; }               // a date is still loading: this one goes next
+  if (wbUrl[wbAct] === url) { applyLayers(); return; }
+  const id = wbAct === 'wb' ? 'wb2' : 'wb';
+  let seen = wbUrl[id] === url;                         // the hidden layer may already hold this date
+  if (!seen) { map.getSource(id).setTiles([url]); wbUrl[id] = url; }
+  wbPend = id; applyLayers();                           // shown at 0% so its tiles load
+  if (S.base !== 'hist') { wbFlip(id); return; }
+  const t0 = Date.now(), on = e => { if (e.sourceId === id && e.tile) seen = true; };
+  map.on('sourcedata', on);
+  const chk = () => {
+    let ok = false; try { ok = seen && map.isSourceLoaded(id); } catch {}
+    const age = Date.now() - t0;
+    if (ok || S.base !== 'hist' || age > 6000 || (!navigator.onLine && age > 700)) { map.off('sourcedata', on); wbFlip(id); }
+    else setTimeout(chk, 70);
+  };
+  setTimeout(chk, 90);
+}
+function wbFlip(id) {
+  if (map.getLayer(id)) map.moveLayer(id, 'hill');     // on top of the old date, then the old one hides
+  wbAct = id; wbPend = null; applyLayers();
+  if (wbNext) { const u = wbNext; wbNext = null; if (u !== wbUrl[wbAct]) wbShow(u); }
+}
+// Find the dates where the photo at the middle of the map really changes. Esri's tile map tells us, for any date,
+// which earlier release the photo there comes from, so each lookup jumps straight to the next older photo.
+const wbLocalSoon = (ms = 700) => { clearTimeout(wbLocT); wbLocT = setTimeout(wbFindLocal, ms); };
+async function wbFindLocal() {
+  if (!ready || S.base !== 'hist' || !S.wbChg || !wbList.length) return;
+  const c = map.getCenter(), z = clamp(Math.round(map.getZoom()), 10, 18), n = 2 ** z;
+  const x = Math.floor((c.lng + 180) / 360 * n), y = Math.floor((1 - Math.log(Math.tan(Math.PI / 4 + c.lat * rad / 2)) / Math.PI) / 2 * n);
+  const key = `${z}/${y}/${x}`;
+  if (key === wbLocalKey && (wbLocal || wbBusy)) return;
+  wbLocalKey = key;
+  if (wbLocCache.has(key)) { wbLocal = wbLocCache.get(key); wbBusy = false; wbUi(); return; }
+  const tok = ++wbLocTok, idx = new Map(wbList.map((w, i) => [w.n, i])), out = [];
+  wbBusy = true; wbUi();
+  let i = 0, ok = true;
+  try {
+    while (i < wbList.length) {
+      const r = await fetch(`${WB_TM}/${wbList[i].n}/${z}/${y}/${x}`);
+      if (tok !== wbLocTok) return;
+      if (!r.ok) { ok = false; break; }
+      const j = await r.json();
+      if (tok !== wbLocTok) return;
+      if (!j || !j.data || !j.data[0]) break;          // no older photo of this spot
+      const k = idx.get(j.select && j.select[0] != null ? j.select[0] : wbList[i].n);
+      if (k == null || k < i) { out.push(wbList[i]); i++; continue; }
+      out.push(wbList[k]); i = k + 1;
+    }
+  } catch { ok = false; }
+  if (tok !== wbLocTok) return;
+  wbBusy = false;
+  if (ok && out.length) { wbLocal = out; wbLocCache.set(key, out); if (wbLocCache.size > 60) wbLocCache.delete(wbLocCache.keys().next().value); }
+  else { wbLocal = null; wbLocalKey = ''; }
+  wbUi();
+}
+// bring the Layers panel's date controls up to date without rebuilding it (so a finger on the slider isn't interrupted)
+function wbUi() {
+  const sl = $('wbSl'); if (!sl) return;
+  const L = wbUse(), i = wbIdx(L);
+  if (!wbDrag) {
+    sl.max = Math.max(0, L.length - 1); sl.value = L.length - 1 - i;
+    set('wbDate', L[i]?.date || '');
+    const sel = $('wbSel'); if (sel) { sel.innerHTML = L.map(w => `<option value="${w.n}">${esc(w.date)}</option>`).join(''); sel.value = String(L[i]?.n); }
+  }
+  set('wbFirst', L.length ? L[L.length - 1].date.slice(0, 4) : ''); set('wbLast', L.length ? L[0].date.slice(0, 4) : '');
+  set('wbStat', !S.wbChg ? `All ${wbList.length} dates. Several in a row can show the same photo.`
+    : wbBusy ? 'Finding the dates where the photo changes here…'
+    : wbLocal ? `${wbLocal.length} different photo${wbLocal.length === 1 ? '' : 's'} here, out of ${wbList.length} dates.`
+    : navigator.onLine ? `All ${wbList.length} dates.` : `All ${wbList.length} dates (finding the changes here needs a signal).`);
 }
 
 /* ---------- elevation (terrain tiles) ---------- */
@@ -827,8 +920,8 @@ const thermSoon = force => { clearTimeout(thermTimer); thermTimer = setTimeout((
 async function computeTherm(force) {
   const src = map.getSource('therm'); if (!ready || !src) return;
   if (S.tview !== 'arrows' || map.getZoom() < 11.5) { src.setData(empty); thermKey = ''; return; }
-  const L = Math.floor(map.getZoom()), cv = map.getCanvas(), W = cv.clientWidth, H = cv.clientHeight;
-  const cs = [[0, 0], [W, 0], [0, H], [W, H]].map(p => maplibregl.MercatorCoordinate.fromLngLat(map.unproject(p)));
+  const L = Math.floor(map.getZoom()), cv = map.getCanvas(), W = cv.clientWidth, H = cv.clientHeight, top = groundTop(H, 4);
+  const cs = [[0, top], [W, top], [0, H], [W, H]].map(p => maplibregl.MercatorCoordinate.fromLngLat(map.unproject(p)));
   const minx = Math.min(...cs.map(c => c.x)), maxx = Math.max(...cs.map(c => c.x)), miny = Math.min(...cs.map(c => c.y)), maxy = Math.max(...cs.map(c => c.y));
   let sp = 76 / (512 * 2 ** L);
   while (((maxx - minx) / sp) * ((maxy - miny) / sp) > 420) sp *= 2;
@@ -904,7 +997,8 @@ function thermStatusHtml() {
   let sw = '';
   if (r.sl.slope < 2) sw = 'The ground here is nearly flat, so thermals are weak and the wind rules.';
   else { const x = switchTimes(r.sl, r.p); sw = x && x.upAt ? `On this slope today: rising from about ${fTime(x.upAt)}${x.downAt ? `, falling again from about ${fTime(x.downAt)}` : ''}.` : 'On this slope today, no strong rising thermals are expected (low sun, shade or cloud).'; }
-  return `<div class="sm mute">${where} · ${r.sl.slope.toFixed(0)}° slope facing ${card(norm(r.sl.up + 180))}</div><div>${h}. Scent drifts toward the <b>${card(r.db)}</b>.</div><div class="sm">${tip}</div><div class="sm mute">${sw}</div>`;
+  const vert = r.windDom ? 'It stays low, carried along by the wind.' : r.k === 'up' ? 'It rises as it goes.' : r.k === 'down' ? 'It sinks and hugs the ground.' : 'It swirls up and down.';
+  return `<div class="sm mute">${where} · ${r.sl.slope.toFixed(0)}° slope facing ${card(norm(r.sl.up + 180))}</div><div>${h}. Scent drifts toward the <b>${card(r.db)}</b>. ${vert}</div><div class="sm">${tip}</div><div class="sm mute">${sw}</div>`;
 }
 
 /* ---------- animated flow: thermals and wind moving over the terrain ----------
@@ -912,8 +1006,8 @@ function thermStatusHtml() {
    how high or low it sits against the ground around it, and the sun. From that comes a thermal vector (up or down
    the slope) and a ground-wind vector (faster on ridges, slower in hollows, bent along steep slopes). Particles
    ride those vectors: falling thermals run downhill, gather in gullies and pool in low flat ground. */
-const FL = { cv: null, g: null, F: null, key: '', N: 0, nT: 0, nW: 0, X: null, Y: null, A: null, L: null, U: null, V: null, last: 0, moving: false, drawn: false, msg: '' };
-const FLCOL = ['rgba(255,145,30,.95)', 'rgba(70,175,255,.95)', 'rgba(200,130,255,.95)', 'rgba(255,255,255,.8)'];
+const FL = { cv: null, g: null, F: null, key: '', N: 0, nT: 0, nW: 0, nS: 0, Z: null, R: null, mpp: 1, pxM: 0, so: null, X: null, Y: null, A: null, L: null, U: null, V: null, last: 0, moving: false, drawn: false, msg: '' };
+const FLCOL = ['rgba(255,145,30,.95)', 'rgba(70,175,255,.95)', 'rgba(200,130,255,.95)', 'rgba(255,255,255,.8)', 'rgba(240,255,90,.97)']; // last: your scent
 function flowSetup() {
   const cv = document.createElement('canvas'); cv.id = 'flow'; cv.setAttribute('aria-hidden', 'true');
   map.getCanvas().after(cv); // inside the map, under the GPS arrow and waypoint pins
@@ -932,6 +1026,12 @@ const flowOn = () => S.tview === 'flow' && (S.fT || S.fW || S.fP);
 let flowTm = 0;
 function flowSoon(ms = 300) { clearTimeout(flowTm); flowTm = setTimeout(flowBuild, ms); }
 function flowClear() { if (FL.g) { FL.g.setTransform(1, 0, 0, 1, 0, 0); FL.g.clearRect(0, 0, FL.cv.width, FL.cv.height); } FL.drawn = false; }
+// Screen y (px from the top) above which the view looks too close to the horizon (less than `dep` degrees below it)
+// for thermals to mean anything; 0 when the whole screen looks at the ground. Lets the map tilt right over.
+function groundTop(H, dep) {
+  const f = (map.transform?._fov || 0.6435) / 2, a = (90 - map.getPitch() - dep) * rad;
+  return a >= f ? 0 : clamp(H / 2 - (H / 2) * Math.tan(a) / Math.tan(f), 0, H * 0.75);
+}
 function blur3(A, nx, ny) {
   const B = new Float32Array(A.length);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -944,7 +1044,7 @@ function blur3(A, nx, ny) {
 async function flowBuild() {
   if (!ready || !FL.cv) return;
   if (!flowOn()) { FL.F = null; FL.key = ''; FL.keyA = ''; FL.msg = ''; flowClear(); map.getSource('pool')?.setData(empty); map.getSource('lift')?.setData(empty); return; }
-  const z = map.getZoom(), W = FL.w, H = FL.h, top = map.getPitch() > 62 ? H * 0.22 : 0;
+  const z = map.getZoom(), W = FL.w, H = FL.h, top = Math.max(map.getPitch() > 62 ? H * 0.22 : 0, groundTop(H, 4));
   const cs = [[0, top], [W, top], [0, H], [W, H]].map(p => maplibregl.MercatorCoordinate.fromLngLat(map.unproject(p)));
   let minx = Math.min(...cs.map(c => c.x)), maxx = Math.max(...cs.map(c => c.x)), miny = Math.min(...cs.map(c => c.y)), maxy = Math.max(...cs.map(c => c.y));
   let sp = 7 / (512 * 2 ** z);
@@ -982,7 +1082,7 @@ async function flowBuild() {
   const box = (a, b, cc, d) => [I[d] - I[b] - I[cc] + I[a], C[d] - C[b] - C[cc] + C[a]];
   const sun = sunPos(t, c.lat, c.lng), cloud = clamp((w?.cloud ?? 30) / 100, 0, 1), ws = w?.ws ?? 0;
   const wb = norm((w?.wd ?? 0) + 180) * rad, gw = w ? ws * 0.35 : 0;
-  const TX = new Float32Array(n), TY = new Float32Array(n), WX = new Float32Array(n), WY = new Float32Array(n), K = new Uint8Array(n), PL = new Float32Array(n);
+  const TX = new Float32Array(n), TY = new Float32Array(n), WX = new Float32Array(n), WY = new Float32Array(n), K = new Uint8Array(n), PL = new Float32Array(n), VZ = new Float32Array(n);
   const pool = [], lift = [], mix = clamp(1 - (ws - 2.5) / 6, 0, 1), supW = clamp(1 - (ws - 2) / 8, 0.15, 1);
   let nUp = 0, nDn = 0;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -1006,6 +1106,10 @@ async function flowBuild() {
       const cool = r.k === 'down' ? (sun.alt <= 0 ? 1 : clamp((TH - r.heat) / TH, 0.3, 1)) * (1 - 0.65 * cloud) : 0;
       PL[q] = cool * mix * clamp(-tpi / 8, 0, 1) * clamp(1.15 - slope / 8, 0, 1);
       const lf = r.k === 'up' ? clamp((r.heat - TH) / (1 - TH) * 2, 0, 1) * mix * clamp(tpi / 8, 0, 1) : 0;
+      // up or down: rising air climbs off sunny slopes (most off ridges and knobs); falling air sinks to the ground and slides downhill.
+      // Strong wind flattens both. Shown when the map is tilted in 3D.
+      const lf0 = r.k === 'up' ? clamp((r.heat - TH) / (1 - TH) * 2, 0, 1) : 0;
+      VZ[q] = (r.k === 'up' ? 0.14 + 0.26 * lf0 + 0.16 * clamp(tpi / 8, 0, 1) : r.k === 'down' ? -(0.4 + 0.35 * clamp(PL[q] * 2, 0, 1)) : 0) * Math.max(supW, 0.3);
       if ((i & 1) === 0 && (j & 1) === 0) {
         const ll = new maplibregl.MercatorCoordinate((i0 + i + 0.5) * sp, (j0 + j + 0.5) * sp, 0).toLngLat();
         if (PL[q] > 0.12) pool.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [ll.lng, ll.lat] }, properties: { w: +PL[q].toFixed(2) } });
@@ -1014,7 +1118,7 @@ async function flowBuild() {
     }
     WX[q] = wx_; WY[q] = wy_;
   }
-  FL.F = { i0, j0, nx, ny, sp, TX, TY, WX, WY, K, PL, terr: terr && nUp + nDn > 0, hasW: gw > 0.02 };
+  FL.F = { i0, j0, nx, ny, sp, TX, TY, WX, WY, K, PL, VZ, terr: terr && nUp + nDn > 0, hasW: gw > 0.02 };
   FL.msg = !terr ? 'Zoom in closer to see thermals moving over the ground.' : nUp + nDn === 0 ? (navigator.onLine ? 'Getting terrain…' : 'Terrain for this area needs a signal the first time.') : '';
   const spx = sp * 2 * 512 * 2 ** z, rad0 = clamp(spx * 1.6, 8, 60), hr = ['interpolate', ['exponential', 2], ['zoom'], z - 4, rad0 / 16, z, rad0, z + 4, rad0 * 16];
   for (const id of ['pool', 'lift']) if (map.getLayer(id)) map.setPaintProperty(id, 'heatmap-radius', hr);
@@ -1024,7 +1128,7 @@ async function flowBuild() {
 }
 // map ↔ screen for flat ground: a homography from four points, refreshed every frame (cheap, and exact without 3D terrain)
 function homog() {
-  const W = FL.w, H = FL.h, top = Math.max(H * 0.1, map.getPitch() > 62 ? H * 0.25 : 0);
+  const W = FL.w, H = FL.h, top = Math.max(H * 0.1, map.getPitch() > 62 ? H * 0.25 : 0, groundTop(H, 5.5));
   const scr = [[W * 0.1, top], [W * 0.9, top], [W * 0.9, H * 0.92], [W * 0.1, H * 0.92]];
   const c0 = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter()), s = W / (512 * 2 ** map.getZoom());
   const src = scr.map(p => { const m = maplibregl.MercatorCoordinate.fromLngLat(map.unproject(p)); return [(m.x - c0.x) / s, (m.y - c0.y) / s]; });
@@ -1045,7 +1149,8 @@ function homog() {
 }
 function flowSeed() {
   const k = clamp(FL.w * FL.h / (390 * 760), 0.6, 2.2), t3 = !!map.getTerrain();
-  FL.nT = Math.round((t3 ? 420 : 1100) * k); FL.nW = Math.round((t3 ? 200 : 480) * k); FL.N = FL.nT + FL.nW;
+  FL.nT = Math.round((t3 ? 420 : 1100) * k); FL.nW = Math.round((t3 ? 200 : 480) * k); FL.nS = Math.round(70 * k); FL.N = FL.nT + FL.nW + FL.nS;
+  FL.Z = new Float32Array(FL.N); FL.R = new Float32Array(FL.N);
   FL.X = new Float64Array(FL.N); FL.Y = new Float64Array(FL.N); FL.A = new Float32Array(FL.N); FL.L = new Float32Array(FL.N).fill(-1);
   FL.U = new Float32Array(FL.N).fill(NaN); FL.V = new Float32Array(FL.N).fill(NaN); FL.t3 = t3;
 }
@@ -1054,7 +1159,20 @@ function spawn(p, t3) {
   let x, y;
   if (t3) { const m = maplibregl.MercatorCoordinate.fromLngLat(map.unproject([u, v])); x = m.x; y = m.y; }
   else { const h = FL.Hi, w = h[6] * u + h[7] * v + h[8]; x = FL.c0.x + FL.s * (h[0] * u + h[1] * v + h[2]) / w; y = FL.c0.y + FL.s * (h[3] * u + h[4] * v + h[5]) / w; }
-  FL.X[p] = x; FL.Y[p] = y; FL.A[p] = 0; FL.L[p] = 1.8 + Math.random() * 3.2; FL.U[p] = NaN;
+  FL.X[p] = x; FL.Y[p] = y; FL.A[p] = 0; FL.L[p] = 1.8 + Math.random() * 3.2; FL.U[p] = NaN; FL.R[p] = Math.random() * 2 - 1; FL.Z[p] = 0;
+  // starting height: falling air comes down from above, rising air starts at the ground
+  const F = FL.F;
+  if (F && F.VZ && p < FL.nT) {
+    const fi = Math.round(x / F.sp - F.i0 - 0.5), fj = Math.round(y / F.sp - F.j0 - 0.5);
+    if (fi >= 0 && fj >= 0 && fi < F.nx && fj < F.ny) { const vz = F.VZ[fj * F.nx + fi]; FL.Z[p] = (vz < -0.05 ? 0.35 + 0.65 * Math.random() : vz > 0.05 ? 0.08 * Math.random() : 0.3 * Math.random()) * 45 * FL.mpp; }
+  }
+}
+// your scent: leaves you (or the crosshair) at about body height, a little spread out, a few at a time
+function spawnS(p, wait) {
+  const o = FL.so, j = 6 * FL.pxM;
+  FL.X[p] = o.x + (Math.random() - 0.5) * j; FL.Y[p] = o.y + (Math.random() - 0.5) * j;
+  FL.L[p] = 2.5 + Math.random() * 3.5; FL.A[p] = wait ? -Math.random() * FL.L[p] : 0; FL.U[p] = NaN;
+  FL.Z[p] = Math.max(1.5, 3 * FL.mpp); FL.R[p] = Math.random() * 2 - 1;
 }
 function flowFrame(ts) {
   requestAnimationFrame(flowFrame);
@@ -1065,42 +1183,66 @@ function flowFrame(ts) {
   const t3 = !!map.getTerrain();
   if (!FL.N || FL.t3 !== t3) flowSeed();
   if (!t3 && !homog()) return;
-  if (t3) FL.top = map.getPitch() > 62 ? FL.h * 0.25 : FL.h * 0.08;
+  if (t3) FL.top = Math.max(map.getPitch() > 62 ? FL.h * 0.25 : FL.h * 0.08, groundTop(FL.h, 5.5));
   const g = FL.g, dpr = FL.dpr, cv = FL.cv;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  if (FL.moving) g.clearRect(0, 0, cv.width, cv.height);
+  const vc = map.getCenter(), vk = `${vc.lng},${vc.lat},${map.getZoom()},${map.getBearing()},${map.getPitch()}`, moved = vk !== FL.vk; FL.vk = vk;
+  if (FL.moving || moved) g.clearRect(0, 0, cv.width, cv.height);
   else { g.globalCompositeOperation = 'destination-in'; g.fillStyle = 'rgba(0,0,0,.9)'; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()], pxM = 1 / (512 * 2 ** map.getZoom());
-  const { i0, j0, nx, ny, sp, TX, TY, WX, WY, K, PL } = F, h = FL.H;
+  const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D(), new Path2D()], pxM = 1 / (512 * 2 ** map.getZoom());
+  const { i0, j0, nx, ny, sp, TX, TY, WX, WY, K, PL, VZ } = F, h = FL.H, nTW = FL.nT + FL.nW;
+  const mpp = 40075016.686 * Math.cos(map.getCenter().lat * rad) * pxM; FL.pxM = pxM; FL.mpp = mpp;
+  // scent plume from the same spot as the scent cone
+  const so = S.cone ? coneOrigin() : null; let doS = false;
+  if (so) { const m = maplibregl.MercatorCoordinate.fromLngLat(so), fi = m.x / sp - i0 - 0.5, fj = m.y / sp - j0 - 0.5; FL.so = m; doS = fi >= 0 && fj >= 0 && fi < nx - 1 && fj < ny - 1 && (F.terr || F.hasW); }
+  // in 3D, each streak is drawn at its height above the ground, so rising air climbs off the slopes and falling air sinks
+  const T = map.transform, ter = map.terrain, z3 = !!(t3 && ter && T.coordinatePoint && T.pixelMatrix3D && ter.getElevationForLngLatZoom), ex3 = z3 ? ter.exaggeration || 1 : 1;
+  let q = 0, ax = 0, ay = 0;
+  const ip = A => (A[q] * (1 - ax) + A[q + 1] * ax) * (1 - ay) + (A[q + nx] * (1 - ax) + A[q + nx + 1] * ax) * ay;
   const doT = S.fT && F.terr, doW = S.fW && F.hasW;
   for (let p = 0; p < FL.N; p++) {
-    const isW = p >= FL.nT;
-    if (isW ? !doW : !doT) continue;
-    if (FL.L[p] < 0) { spawn(p, t3); FL.A[p] = Math.random() * FL.L[p]; continue; }
+    const isW = p >= FL.nT && p < nTW, isS = p >= nTW;
+    if (isS ? !doS : isW ? !doW : !doT) { if (isS) FL.L[p] = -1; continue; }
+    if (FL.L[p] < 0) { if (isS) spawnS(p, true); else { spawn(p, t3); FL.A[p] = Math.random() * FL.L[p]; } continue; }
+    if (isS && FL.A[p] < 0) { FL.A[p] += dt; continue; } // waiting its turn to leave
     let x = FL.X[p], y = FL.Y[p];
     const fi = x / sp - i0 - 0.5, fj = y / sp - j0 - 0.5;
-    if (!(fi >= 0 && fj >= 0 && fi < nx - 1 && fj < ny - 1)) { spawn(p, t3); continue; }
-    const ii = fi | 0, jj = fj | 0, ax = fi - ii, ay = fj - jj, q = jj * nx + ii;
-    const VX = isW ? WX : TX, VY = isW ? WY : TY;
-    const vx = (VX[q] * (1 - ax) + VX[q + 1] * ax) * (1 - ay) + (VX[q + nx] * (1 - ax) + VX[q + nx + 1] * ax) * ay;
-    const vy = (VY[q] * (1 - ax) + VY[q + 1] * ax) * (1 - ay) + (VY[q + nx] * (1 - ax) + VY[q + nx + 1] * ax) * ay;
+    if (!(fi >= 0 && fj >= 0 && fi < nx - 1 && fj < ny - 1)) { if (isS) spawnS(p); else spawn(p, t3); continue; }
+    const ii = fi | 0, jj = fj | 0; ax = fi - ii; ay = fj - jj; q = jj * nx + ii;
+    let vx, vy;
+    if (isS) { vx = ip(TX) + ip(WX); vy = ip(TY) + ip(WY); } // scent goes where the air near the ground goes: thermal + wind
+    else if (isW) { vx = ip(WX); vy = ip(WY); }
+    else { vx = ip(TX); vy = ip(TY); }
     const v = Math.hypot(vx, vy), qn = Math.round(fj) * nx + Math.round(fi);
     let age = dt;
-    if (!isW) { if (v < 0.06) age = PL[qn] > 0.2 ? dt * 0.3 : dt * 4; else if (v < 0.3) age = dt * 0.45; } // slow air lingers where it pools
-    if ((FL.A[p] += age) > FL.L[p]) { spawn(p, t3); continue; }
-    if (v > 1e-4) { const pxs = isW ? Math.min(85, 15 * v) : Math.min(75, 28 * v), m = pxs * dt * pxM / v; x += vx * m; y -= vy * m; }
+    if (!isW && !isS) { if (v < 0.06) age = PL[qn] > 0.2 ? dt * 0.3 : dt * 4; else if (v < 0.3) age = dt * 0.45; } // slow air lingers where it pools
+    if (isS && v < 0.06) age = dt * 0.5;
+    if ((FL.A[p] += age) > FL.L[p]) { if (isS) spawnS(p); else spawn(p, t3); continue; }
+    const pxs = isW ? Math.min(85, 15 * v) : isS ? Math.min(70, 24 * v) : Math.min(75, 28 * v);
+    if (v > 1e-4) { const m = pxs * dt * pxM / v; x += vx * m; y -= vy * m; }
     FL.X[p] = x; FL.Y[p] = y;
+    if (z3 && !isW && VZ) {
+      const vz = K[qn] === 2 ? 0.18 * FL.R[p] : VZ[qn];
+      let zz = FL.Z[p] + vz * Math.max(pxs, 8) * mpp * dt; if (zz < 0) zz = 0;
+      if (zz > 160 * mpp) { if (isS) spawnS(p); else spawn(p, t3); continue; }
+      FL.Z[p] = zz;
+    }
     let u, w;
-    if (t3) { const pt = map.project([x * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * deg]); u = pt.x; w = pt.y; }
+    if (t3) {
+      const lng = x * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * deg;
+      if (z3) { const e = ter.getElevationForLngLatZoom(new maplibregl.LngLat(lng, lat), T.tileZoom) + (isW ? 0 : FL.Z[p] * ex3), pt = T.coordinatePoint({ x, y }, e, T.pixelMatrix3D); u = pt.x; w = pt.y; }
+      else { const pt = map.project([lng, lat]); u = pt.x; w = pt.y; }
+    }
     else { const xn = (x - FL.c0.x) / FL.s, yn = (y - FL.c0.y) / FL.s, d = h[6] * xn + h[7] * yn + 1; u = (h[0] * xn + h[1] * yn + h[2]) / d; w = (h[3] * xn + h[4] * yn + h[5]) / d; }
     const pu = FL.U[p], pv = FL.V[p];
-    if (pu === pu && Math.abs(u - pu) < 40 && Math.abs(w - pv) < 40) { const P = paths[isW ? 3 : K[qn]]; P.moveTo(pu, pv); P.lineTo(u, w); }
+    if (pu === pu && Math.abs(u - pu) < 40 && Math.abs(w - pv) < 40) { const P = paths[isS ? 4 : isW ? 3 : K[qn]]; P.moveTo(pu, pv); P.lineTo(u, w); }
     FL.U[p] = u; FL.V[p] = w;
   }
   g.lineCap = 'round';
   g.lineWidth = 1.3; g.strokeStyle = FLCOL[3]; g.stroke(paths[3]);
   g.lineWidth = 1.9; for (let k = 0; k < 3; k++) { g.strokeStyle = FLCOL[k]; g.stroke(paths[k]); }
+  g.lineWidth = 2.6; g.strokeStyle = FLCOL[4]; g.stroke(paths[4]);
   FL.drawn = true;
   if (S.fP && !FL.moving && ts - (FL.pulse || 0) > 200) { // slow "breathing" of the pooled air, about 4 s a cycle
     FL.pulse = ts; const k = 0.72 + 0.28 * Math.sin(ts / 650);
@@ -1726,9 +1868,10 @@ const panels = {
       <h3>On the map</h3>
       ${seg('thView', [['flow', 'Animated flow'], ['arrows', 'Arrows'], ['off', 'Off']], S.tview)}
       ${S.tview === 'flow' ? `${tog('fT', '<span><b class="up">●</b> <b class="dn">●</b> Thermal flow</span>', S.fT)}${tog('fW', '<span><b class="wd">●</b> Wind flow</span>', S.fW)}${tog('fP', 'Show where cool air pools (blue) and warm air lifts off (orange)', S.fP)}
-      <div class="keys"><span><i style="background:var(--up)"></i>Rising thermal</span><span><i style="background:var(--dn)"></i>Falling thermal</span><span><i style="background:var(--mx)"></i>Switching</span><span><i style="background:#fff"></i>Wind at ground level</span></div>
+      <div class="keys"><span><i style="background:var(--up)"></i>Rising thermal</span><span><i style="background:var(--dn)"></i>Falling thermal</span><span><i style="background:var(--mx)"></i>Switching</span><span><i style="background:#fff"></i>Wind at ground level</span>${S.cone ? '<span><i style="background:#f0ff5a"></i>Your scent</span>' : ''}</div>
       <p class="mute sm" id="flMsg"></p>
-      <p class="mute sm">Thermals and wind are drawn as separate layers, so you see both at once. Falling thermals run downhill, follow gullies and draws, and pool in low flat ground (blue glow). The wind layer speeds up over ridges and slows in hollows. Moving speeds are sped up so you can see them.</p>`
+      <p class="mute sm">Thermals and wind are drawn as separate layers, so you see both at once. Falling thermals run downhill, follow gullies and draws, and pool in low flat ground (blue glow). The wind layer speeds up over ridges and slows in hollows. Moving speeds are sped up so you can see them.</p>
+      <p class="mute sm"><b>Tilt the map</b> (two fingers, or the 3D button) to see the air in 3D: rising thermals lift off the slopes and climb, falling thermals sink to the ground and slide downhill. With the scent cone on, yellow streaks show your scent leaving you, rising or sinking with the air.</p>`
       : S.tview === 'arrows' ? `${seg('thMode', [['drift', 'Point where scent drifts (wind + thermal)'], ['therm', 'Point along the thermal']], S.tmode)}
       <div class="keys"><span><i style="background:var(--up)"></i>Rising</span><span><i style="background:var(--dn)"></i>Falling</span><span><i style="background:var(--mx)"></i>Switching</span></div>` : ''}
       <h3>Scent cone</h3>
@@ -1796,11 +1939,15 @@ const panels = {
   },
   layers: {
     html() {
-      const wb = wbCur();
-      const hist = S.base !== 'hist' ? '' : wbList.length ? `<div class="lab"><span>Imagery version</span><b>${esc(wb?.date || '')}</b></div>
-        <div class="row"><button class="btn" id="wbOld" aria-label="Older">‹ Older</button><select id="wbSel" class="grow">${wbList.map(w => `<option value="${w.n}" ${w.n === S.wb ? 'selected' : ''}>${esc(w.date)}</option>`).join('')}</select><button class="btn" id="wbNew" aria-label="Newer">Newer ›</button></div>
+      const L = wbUse(), wi = wbIdx(L);
+      const hist = S.base !== 'hist' ? '' : wbList.length ? `<div class="lab"><span>Imagery version</span><b id="wbDate">${esc(L[wi]?.date || '')}</b></div>
+        <input type="range" id="wbSl" class="wbSl" min="0" max="${Math.max(0, L.length - 1)}" step="1" value="${L.length - 1 - wi}" aria-label="Imagery date: slide left for older, right for newer">
+        <div class="wbEnds sm mute"><span>‹ <span id="wbFirst">${esc(L[L.length - 1]?.date.slice(0, 4) || '')}</span></span><span>Slide through time</span><span><span id="wbLast">${esc(L[0]?.date.slice(0, 4) || '')}</span> ›</span></div>
+        <div class="row"><button class="btn" id="wbOld" aria-label="Older">‹ Older</button><select id="wbSel" class="grow">${L.map(w => `<option value="${w.n}" ${w.n === L[wi]?.n ? 'selected' : ''}>${esc(w.date)}</option>`).join('')}</select><button class="btn" id="wbNew" aria-label="Newer">Newer ›</button></div>
+        ${tog('wbChg', 'Only dates where the photo changes here', S.wbChg)}
+        <p class="mute sm" id="wbStat"></p>
         <div class="lab"><span>Blend over today's imagery</span><b id="wbOpV">${Math.round(S.wbOp * 100)}%</b></div><input type="range" id="wbOp" min="0" max="100" value="${Math.round(S.wbOp * 100)}" aria-label="Historical imagery strength">
-        <p class="mute sm">Each date is an archived version of the satellite map, back to 2014. Out in the woods, several dates in a row can show the same photo, so step through until it changes. Slide the blend to compare then and now: cuts, regrowth, new roads.</p>`
+        <p class="mute sm">Each date is an archived version of the satellite map, back to 2014. Slide the date bar, or tap Older and Newer, and the map changes to that date as you go. With "Only dates where the photo changes here" on, the bar skips dates that show the same photo at the middle of the map. Turn it off to step through every date; out in the woods, several dates in a row can show the same photo. Slide the blend to compare then and now: cuts, regrowth, new roads.</p>`
         : `<p class="mute">${navigator.onLine ? 'Loading the list of imagery dates…' : 'Historical dates need a signal the first time.'}</p>`;
       return `<h2>Map layers</h2>
       ${seg('baseSeg', [['sat', 'Satellite'], ['topo', 'Topo'], ['hist', 'Historical']], S.base)}
@@ -1817,11 +1964,19 @@ const panels = {
       ${tog('lyRoads', 'Roads', S.roads)}${tog('lyLabels', 'Place names &amp; boundaries', S.labels)}${tog('lyHill', 'Hillshade (shows ridges and draws)', S.hill)}${tog('ly3d', '3D terrain', S.t3d)}`;
     },
     bind() {
-      segBind('baseSeg', v => { S.base = v; saveS(); applyLayers(); rerender(); if (v === 'hist' && !wbList.length) loadWayback(); });
+      segBind('baseSeg', v => { S.base = v; saveS(); applyLayers(); rerender(); if (v === 'hist') { if (!wbList.length) loadWayback(); else wbLocalSoon(0); } });
       if ($('wbSel')) {
-        $('wbSel').onchange = e => { setWb(+e.target.value); rerender(); };
-        const step = d => { const i = wbList.findIndex(w => w.n === S.wb), j = clamp(i + d, 0, wbList.length - 1); setWb(wbList[j].n); rerender(); };
+        wbUi();
+        $('wbSel').onchange = e => { setWb(+e.target.value); wbUi(); };
+        const step = d => { const L = wbUse(), j = clamp(wbIdx(L) + d, 0, L.length - 1); setWb(L[j].n); wbUi(); };
         $('wbOld').onclick = () => step(1); $('wbNew').onclick = () => step(-1);
+        // the date slider: oldest on the left, newest on the right; the map follows as you slide
+        const sl = $('wbSl'), at = () => { const L = wbUse(); return L[L.length - 1 - +sl.value]; };
+        sl.oninput = () => { const w = at(); if (!w) return; set('wbDate', w.date); if (w.n !== S.wb) setWb(w.n); };
+        sl.onchange = () => { wbDrag = false; const w = at(); if (w && w.n !== S.wb) setWb(w.n); wbUi(); };
+        sl.onpointerdown = () => { wbDrag = true; };
+        sl.onpointerup = sl.onpointercancel = () => { wbDrag = false; };
+        onChk('wbChg', v => { S.wbChg = v; saveS(); if (v) { wbLocalKey = ''; wbLocalSoon(0); } else { wbLocTok++; wbBusy = false; } wbUi(); });
         $('wbOp').oninput = e => { S.wbOp = e.target.value / 100; set('wbOpV', e.target.value + '%'); applyLayers(); saveS(); };
       }
       onChk('lyCrown', v => { S.crown = v; saveS(); applyLayers(); if (v && map.getZoom() < 9) toast('Zoom in to see Crown land clearly'); });
@@ -1985,21 +2140,29 @@ map.on('move', updateCross);
 map.on('rotate', updCompass); map.on('pitch', updCompass);
 let viewT = 0;
 map.on('moveend', () => {
+  // MapLibre 4.7 leaves the terrain height frozen after an animated move (tapping 3D, the compass, re-centring), so in 3D
+  // the middle of the screen stops matching the map centre: the crosshair, its coordinates and the scent cone drift apart. Unfreeze it.
+  if (map.terrain && map._elevationFreeze && !map.isMoving()) { map._elevationFreeze = false; map.triggerRepaint(); }
   thermSoon(); crossElevUpd(); flowSoon();
   if (!me || S.coneFrom === 'cross') thermPos(); else drawCone();
   if (!me || S.wxFrom === 'map') maybeWx();
+  if (S.base === 'hist') wbLocalSoon();
   if (panel === 'more') panels.more.refresh();
   clearTimeout(viewT); viewT = setTimeout(() => { const c = map.getCenter(); LS.set('suha.view', { c: [c.lng, c.lat], z: map.getZoom(), b: map.getBearing() }); }, 1500);
 });
 map.on('dragstart', () => { if (follow) setFollow(0); });
 map.on('rotatestart', e => { if (e.originalEvent) { userRot = true; if (follow === 2) setFollow(1); } });
 map.on('rotateend', () => { userRot = false; });
+let userPitch = false;
+map.on('pitchstart', e => { if (e.originalEvent) userPitch = true; });
+map.on('pitchend', () => { if (userPitch && !S.t3d && map.getPitch() > 35) { set3D(true); toast('3D terrain on'); } userPitch = false; });
 map.on('click', e => { if (meas) { meas.push([e.lngLat.lng, e.lngLat.lat]); drawMeas(); } });
-let lp = null;
+let lp = null, lpHeld = false, lpUp = 0; // lpHeld: the menu opened under a finger that is still down
+for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, () => { if (lpHeld) { lpHeld = false; lpUp = Date.now(); } }, true);
 const lpClear = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
 map.on('touchstart', e => {
   lpClear(); if (meas || e.originalEvent.touches.length !== 1) return;
-  const pt = e.point, ll = e.lngLat; lp = { pt, t: setTimeout(() => { lp = null; pressMenu(ll); }, 650) };
+  const pt = e.point, ll = e.lngLat; lp = { pt, t: setTimeout(() => { lp = null; lpHeld = true; pressMenu(ll); }, 650) };
 });
 map.on('touchmove', e => { if (lp && Math.hypot(e.point.x - lp.pt.x, e.point.y - lp.pt.y) > 10) lpClear(); });
 map.on('touchend', lpClear); map.on('touchcancel', lpClear); map.on('movestart', e => { if (e.originalEvent) lpClear(); });
@@ -2042,7 +2205,8 @@ $('mAddC').onclick = () => { const c = map.getCenter(); meas.push([c.lng, c.lat]
 $('mUndo').onclick = () => { meas.pop(); drawMeas(); };
 $('mClear').onclick = () => { meas = []; drawMeas(); };
 $('mDone').onclick = () => { meas = null; drawMeas(); $('measBar').hidden = true; };
-$('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
+// lifting the finger that opened the press-and-hold menu must not count as a tap outside it
+$('modal').onclick = e => { if (e.target === $('modal') && !lpHeld && Date.now() - lpUp > 500) closeModal(); };
 $('tiltBtn').classList.toggle('on', !!S.t3d);
 setInterval(() => { if (rec && !rec.paused) { recChip(); if (panel === 'track') panels.track.refresh(); } }, 1000);
 setInterval(() => { if (!document.hidden) { maybeWx(); solNow(); if (tOff === 0) { thermSoon(true); thermPos(true); flowSoon(0); } } }, 60000);
