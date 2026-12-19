@@ -1135,7 +1135,9 @@ function flowSetup() {
   map.getCanvas().after(cv); // inside the map, under the GPS arrow and waypoint pins
   FL.cv = cv; FL.g = cv.getContext('2d'); flowSize();
   map.on('resize', () => { flowSize(); flowSoon(); });
-  map.on('movestart', () => { FL.moving = true; }); map.on('moveend', () => { FL.moving = false; });
+  // FL.gest: your fingers are moving the map, or it is zooming (not the small automatic moves that follow you as you walk)
+  map.on('movestart', e => { FL.moving = true; if (e.originalEvent) FL.gest = true; }); map.on('zoomstart', () => { FL.gest = true; });
+  map.on('moveend', () => { FL.moving = false; FL.gest = false; });
   requestAnimationFrame(flowFrame);
 }
 function flowSize() {
@@ -1302,6 +1304,7 @@ function flowFrame(ts) {
   requestAnimationFrame(flowFrame);
   const F = FL.F;
   if (!F || !ready || document.hidden || S.tview !== 'flow') { if (FL.drawn) flowClear(); return; }
+  if (FL.gest) { if (FL.drawn) flowClear(); FL.last = ts; FL.U?.fill(NaN); return; }   // you're moving or zooming the map: no streak work until it stops
   if (ts - FL.last < 30) return;
   const dt = Math.min(0.1, (ts - FL.last) / 1000); FL.last = ts;
   const t3 = !!map.getTerrain();
@@ -1368,12 +1371,8 @@ function flowFrame(ts) {
   g.lineWidth = 1.9; for (let k = 0; k < 3; k++) { g.strokeStyle = FLCOL[k]; g.stroke(paths[k]); }
   g.lineWidth = 2.6; g.strokeStyle = FLCOL[4]; g.stroke(paths[4]);
   FL.drawn = true;
-  // slow "breathing" of the pooled air, about 4 s a cycle. Flat map only: in 3D each change redraws all the terrain, which drains the battery
-  if (S.fP && !FL.moving && !map.terrain && ts - (FL.pulse || 0) > 200) {
-    FL.pulse = ts; const k = 0.72 + 0.28 * Math.sin(ts / 650);
-    if (map.getLayer('pool')) map.setPaintProperty('pool', 'heatmap-opacity', k);
-    if (map.getLayer('lift')) map.setPaintProperty('lift', 'heatmap-opacity', 0.62 + 0.23 * Math.sin(ts / 650 + 1.5));
-  }
+  // (The glow used to "breathe", but every change of its opacity made the whole map redraw, about 36 times a second
+  //  even with nothing moving: that drained the battery and made zooming and panning stutter. It now holds still.)
 }
 
 /* ---------- my location & compass ---------- */
