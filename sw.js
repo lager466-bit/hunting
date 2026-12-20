@@ -2,7 +2,7 @@
 // The app itself is cached on install. Map tiles, terrain and land-layer images are kept
 // as you view them, so areas you've looked at while you had signal still show without it.
 // Areas saved under Layers › Offline maps have their own store, which is never trimmed.
-const SHELL = 'suha-shell-v13';
+const SHELL = 'suha-shell-v14';
 const TILES = 'suha-tiles-v1';
 const DATA = 'suha-data-v1';
 const OFFL = 'suha-offline-v1';
@@ -12,8 +12,11 @@ const CTR = 'https://cdn.jsdelivr.net/npm/maplibre-contour@0.1.0/dist/';
 // and opening the app doesn't re-check it over the network.
 const LIBC = 'suha-lib-4.7.1';
 const LIB_URLS = [LIB + 'maplibre-gl.js', LIB + 'maplibre-gl.css', CTR + 'index.min.js'];
-const SHELL_URLS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './glyphs-NotoSansMedium-0-255.pbf'];
-const TILE_HOSTS = ['server.arcgisonline.com', 'wayback.maptiles.arcgis.com', 's3.amazonaws.com', 'nsgiwa.novascotia.ca', 'nsgiwa2.novascotia.ca', 'novarocmaps.novascotia.ca'];
+const SHELL_URLS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './glyphs-NotoSansMedium-0-255.pbf', './provinces.json'];
+const TILE_HOSTS = ['server.arcgisonline.com', 'wayback.maptiles.arcgis.com', 's3.amazonaws.com', 'nsgiwa.novascotia.ca', 'nsgiwa2.novascotia.ca', 'novarocmaps.novascotia.ca',
+  // land layers across Canada
+  'geonb.snb.ca', 'servicescarto.mern.gouv.qc.ca', 'ws.lioservices.lrc.gov.on.ca', 'gis.saskatchewan.ca', 'geospatial.alberta.ca', 'geoweb-ags.bc-er.ca',
+  'gov.nl.ca', 'gis.princeedwardisland.ca', 'maps-cartes.ec.gc.ca', 'proxyinternet.nrcan-rncan.gc.ca'];
 const DATA_HOSTS = ['api.open-meteo.com', 's3-us-west-2.amazonaws.com'];
 const MAX_TILES = 12000;
 
@@ -48,7 +51,7 @@ async function tileFirst(req) {
   if (hit) return hit;
   const res = await fetch(req);
   // identify/legend lookups are live questions, not tiles: don't keep them
-  if (res.ok && !/\/(identify|legend)\b/.test(new URL(req.url).pathname)) {
+  if (res.ok && !/\/(identify|legend|query)\b/.test(new URL(req.url).pathname)) {
     c.put(req, res.clone());
     if (++puts % 300 === 0) trim();
   }

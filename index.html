@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sam's Ultimate Hunting App</title>
-<meta name="description" content="Live GPS tracking on satellite imagery with wind, thermals, Crown land and historical imagery for hunting.">
+<meta name="description" content="Live GPS tracking on satellite imagery with wind, thermals, Crown land across Canada and historical imagery for hunting.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -182,7 +182,7 @@ p{margin:8px 0}
 .land{background:var(--pn2);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px}
 .land b{display:block;font-size:14px;margin-bottom:3px}
 .land span{color:var(--mute)}
-.lg{margin:8px 0}.lg b{display:block;margin-bottom:4px}
+.lg{margin:8px 0}.lg b{display:block;margin-bottom:4px}.sw{display:inline-block;flex:none;width:20px;height:14px;border:2px solid;border-radius:3px}
 .lg div{display:flex;align-items:center;gap:8px;margin:2px 0}.lg img{width:20px;height:20px;flex:none}
 details summary{cursor:pointer;padding:10px 0;color:var(--mute);font-size:14px}
 .vid{display:flex;gap:12px;align-items:center;padding:10px 12px;margin:8px 0;border-radius:14px;background:var(--pn2);border:1px solid var(--ln);color:var(--ink);text-decoration:none}
@@ -382,7 +382,7 @@ body.bt-on #windHud,body.framing #windHud,body.bt-on #measBar{display:none}
   <div class="in">
     <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#18221a"/><circle cx="32" cy="32" r="21" fill="none" stroke="#ff6b1a" stroke-width="3"/><path d="M32 4v9M32 51v9M4 32h9M51 32h9" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/><path d="M32 17l9 25-9-5-9 5z" fill="#f2f4ee"/></svg>
     <h1>Sam's Ultimate <span>Hunting</span> App</h1>
-    <p>Live GPS on satellite imagery, wind, thermals, Crown land and historical imagery, all in one map.</p>
+    <p>Live GPS on satellite imagery, wind, thermals, Crown land across Canada and historical imagery, all in one map.</p>
     <p id="insecure" class="sm" style="color:#ffcc00" hidden>Open this app from its https:// web address. GPS and the compass only work on a secure link.</p>
     <button id="goBtn" class="btn pri">Start GPS &amp; compass</button>
     <button id="mapOnly" class="btn ghost">Just look at the map</button>
@@ -479,7 +479,7 @@ async function tryCode(v, msgId) {
 
 /* ---------- saved state ---------- */
 const DEF = {
-  coord: 'dd', base: 'sat', wb: null, wbOp: 1, wbChg: true, labels: false, roads: false, hill: false, crown: false, wild: false, prop: false,
+  coord: 'dd', base: 'sat', wb: null, wbOp: 1, wbChg: true, labels: false, roads: false, hill: false, crown: false, wild: false, fn: false, prop: false,
   tview: 'flow', fT: true, fW: true, fP: true, tmode: 'drift', cone: true, coneFrom: 'me', cross: true, awake: true, decl: 'auto', declOff: 0, t3d: false, wxFrom: 'me',
   dUnit: 'auto-m', aUnit: 'm', sUnit: 'kmh', tUnit: 'c', trkColor: '#ff6b1a', solChip: true, autoGps: false,
   contours: false, night: false, nightDim: 0.35, bdAt: 'me', jMap: true
@@ -828,6 +828,79 @@ const WILD_IDS = [43, 44, 25, 26, 27, 23, 41];
 // Nova Scotia Property Records Database boundaries (Service Nova Scotia), drawn yellow with PID labels so they show on satellite
 const NSPRD = 'https://nsgiwa2.novascotia.ca/arcgis/rest/services/PLAN/PLAN_NSPRD_WM84/MapServer';
 const PROP_DL = JSON.stringify([{ id: 0, source: { type: 'mapLayer', mapLayerId: 0 }, drawingInfo: { renderer: { type: 'simple', symbol: { type: 'esriSFS', style: 'esriSFSNull', outline: { type: 'esriSLS', style: 'esriSLSSolid', color: [255, 224, 40, 255], width: 1.2 } } }, showLabels: true, labelingInfo: [{ labelExpression: '[PID]', labelPlacement: 'esriServerPolygonPlacementAlwaysHorizontal', useCodedValues: false, symbol: { type: 'esriTS', color: [255, 244, 170, 255], haloColor: [0, 0, 0, 255], haloSize: 1.2, font: { family: 'Arial', size: 9, weight: 'bold' } } }] } }]);
+/* ---------- land across Canada ---------- */
+// Each province's own public map services: Crown and public land, parks and wildlife areas, First Nation lands, property lines.
+// Every layer is limited to its province's box, so the map only asks that province's server for tiles there.
+const PN = { pe: 'Prince Edward Island', ns: 'Nova Scotia', nb: 'New Brunswick', nl: 'Newfoundland and Labrador', qc: 'Quebec', on: 'Ontario', mb: 'Manitoba', sk: 'Saskatchewan', ab: 'Alberta', bc: 'British Columbia', yt: 'Yukon', nt: 'Northwest Territories', nu: 'Nunavut' };
+const BBX = { ns: [-66.4, 43.4, -59.6, 47.1], nb: [-69.1, 44.5, -63.7, 48.1], pe: [-64.5, 45.9, -61.9, 47.1], nl: [-67.9, 46.5, -52.5, 60.4], qc: [-79.8, 44.9, -57, 62.6], on: [-95.2, 41.6, -74.3, 56.9], mb: [-102.1, 48.9, -88.9, 60.1], sk: [-110.1, 48.9, -101.3, 60.1], ab: [-120.1, 48.9, -109.9, 60.1], bc: [-139.2, 48.2, -114, 60.1], yt: [-141.1, 59.9, -123.7, 69.7], nt: [-136.5, 59.9, -101.9, 78.8], nu: [-120.7, 51.9, -61, 83.2], ca: [-141.1, 41.6, -52.5, 83.2] };
+const GEONB = 'https://geonb.snb.ca/arcgis/rest/services/', QCS = 'https://servicescarto.mern.gouv.qc.ca/pes/rest/services/', SKG = 'https://gis.saskatchewan.ca/arcgis/rest/services/';
+const PEIG = 'https://gis.princeedwardisland.ca/server/rest/services/', ABG = 'https://geospatial.alberta.ca/', PMBC = 'https://geoweb-ags.bc-er.ca/arcgis/rest/services/REFERENCE/PMBC/MapServer';
+const CPCAD = 'https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer';
+const CLSS = 'https://proxyinternet.nrcan-rncan.gc.ca/arcgis/rest/services/CLSS-SATC/CLSS_Administrative_Boundaries/MapServer';
+const MBF = 'https://services.arcgis.com/mMUesHYPkXjaFGfS/ArcGIS/rest/services/';
+// the app's own colours: fill and outline (red, green, blue, alpha 0-255) and outline width
+const LSY = { crown: [[46, 204, 64, 120], [20, 140, 30, 255], 1], green: [[46, 204, 64, 55], [20, 140, 30, 255], 2], lease: [[255, 200, 40, 100], [220, 160, 10, 255], 1.2], grant: [[255, 150, 40, 100], [235, 125, 15, 255], 1.2], prot: [[150, 90, 220, 70], [150, 90, 230, 255], 1.5], closed: [[230, 40, 40, 60], [230, 40, 40, 255], 1.5], fn: [[255, 110, 60, 40], [255, 90, 40, 255], 2] };
+const sym = k => ({ type: 'esriSFS', style: 'esriSFSSolid', color: LSY[k][0], outline: { type: 'esriSLS', style: 'esriSLSSolid', color: LSY[k][1], width: LSY[k][2] } });
+const PID_DI = JSON.parse(PROP_DL)[0].drawingInfo; // yellow parcel lines with PID labels, as for Nova Scotia
+function dynL(ids, r, o = {}) { // draws a service's layers in the app's colours, at every zoom
+  return JSON.stringify(ids.map(id => Object.assign({ id, source: { type: 'mapLayer', mapLayerId: id }, minScale: 0, maxScale: 0,
+    drawingInfo: o.pid ? Object.assign({}, PID_DI, { labelingInfo: [Object.assign({}, PID_DI.labelingInfo[0], { labelExpression: `[${o.pid}]` })] }) : { renderer: typeof r === 'string' ? { type: 'simple', symbol: sym(r) } : r, showLabels: false } },
+    o.where ? { definitionExpression: o.where } : {})));
+}
+const BC_OWN = { type: 'uniqueValue', field1: 'OWNERTYPE', uniqueValueInfos: ['CROWN PROVINCIAL', 'UNTITLEDPROV', 'CROWN AGENCY'].map(value => ({ value, label: value, symbol: sym('crown') })) };
+// k: crown (Crown & public land), wild (parks, wildlife areas & closures), fn (First Nation lands), prop (property lines)
+// full: the map holds all of the province's Crown land, so a spot that isn't on it isn't Crown land
+const LD = [
+  { id: 'crown', p: 'ns', k: 'crown', svc: CROWN, op: 0.62, full: 1, name: 'Crown land', by: 'Province of Nova Scotia' },
+  { id: 'cr_nb', p: 'nb', k: 'crown', svc: GEONB + 'GeoNB_DNR_Crown_Land/MapServer', dl: dynL([3], 'crown'), full: 1, at: [], name: 'Crown land', by: 'Province of New Brunswick (GeoNB)' },
+  { id: 'cr_qc', p: 'qc', k: 'crown', svc: QCS + 'Forets/STF_WMS/MapServer', dl: dynL([44, 45, 46, 47, 48, 49, 50, 51, 52], 'crown'), full: 1, min: 7, name: "Public land (terres du domaine de l'État)", by: 'Gouvernement du Québec (MRNF), CC BY 4.0', at: ['DESCR_MGE', 'Description', 'NOM_GES'] },
+  { id: 'cr_on', p: 'on', k: 'crown', svc: 'https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/LIO_OPEN_DATA/LIO_Open08/MapServer', dl: dynL([32, 33, 34], 'crown'), full: 1, name: 'Crown land', by: 'Ontario Ministry of Natural Resources, Open Government Licence – Ontario', at: [], sub: 1 },
+  { id: 'cr_sk', p: 'sk', k: 'crown', svc: SKG + 'Agriculture/CrownLand_AG/MapServer', dl: dynL([2], 'crown'), min: 8, name: 'Agricultural Crown land', by: 'Government of Saskatchewan' },
+  { id: 'cr_sk2', p: 'sk', k: 'crown', svc: SKG + 'Planning/MapServer', dl: dynL([7, 14], 'crown'), name: 'Wildlife land (FWDF or WHPA)', by: 'Government of Saskatchewan' },
+  { id: 'cr_ab', p: 'ab', k: 'crown', svc: ABG + 'mimas/rest/services/boundaries/land_green_white_area_public/MapServer', dl: dynL([0], 'green', { where: "GWA_NAME = 'Green Area'" }), at: [], name: 'Green Area (mostly public forest land)', by: 'Government of Alberta, Open Government Licence – Alberta' },
+  { id: 'cr_ab2', p: 'ab', k: 'crown', svc: ABG + 'titan/rest/services/recaccess/recaccess_grazing/MapServer', dl: dynL([1], 'lease'), min: 8, name: 'Grazing lease on public land', by: 'Government of Alberta', tip: 'Contact the leaseholder before you hunt a grazing lease.' },
+  { id: 'cr_bc', p: 'bc', k: 'crown', svc: PMBC, dl: dynL([6], BC_OWN), min: 9, name: 'Crown parcel', by: 'ParcelMap BC (LTSA), Open Government Licence – British Columbia', ok: r => /CROWN|UNTITLED/i.test(Object.values(r.attributes || {}).join(' ')) },
+  { id: 'cr_nl', p: 'nl', k: 'crown', svc: 'https://gov.nl.ca/landuseatlasmaps/rest/services/LandUseDetails/MapServer', dl: dynL([3], 'grant'), min: 10, granted: 1, name: 'Land granted or leased by the Crown', by: 'Government of Newfoundland and Labrador (Crown Lands)' },
+  { id: 'wild', p: 'ns', k: 'wild', svc: NOVAROC, q: '&layers=show:' + WILD_IDS.join(','), il: 'all:' + WILD_IDS.join(','), op: 0.72, name: 'Wildlife & protected areas', by: 'Province of Nova Scotia' },
+  { id: 'wd_ca', p: 'ca', k: 'wild', svc: CPCAD, dl: dynL([0], 'prot', { where: 'LOC <> 7' }), name: 'Park or protected area', park: 1, by: 'Environment and Climate Change Canada (CPCAD), Open Government Licence – Canada', at: ['Name – English', 'NAME_E', 'Type – English', 'TYPE_E'] },
+  { id: 'wd_qc', p: 'qc', k: 'wild', svc: QCS + 'Territoire/TRQ_WMS/MapServer', q: '&layers=show:0,7,8,11,15,16', il: 'all:0,7,8,11,15,16', op: 0.75, at: ['NOM_OFFICIEL', 'NATURE_DU_DROIT_OCTROYÉ', 'NATURE_DU_DROIT_OCTROYE'], name: 'Wildlife territory', by: 'Gouvernement du Québec (MRNF), CC BY 4.0' },
+  { id: 'wd_pe', p: 'pe', k: 'wild', svc: PEIG + 'GeoLincData/GeoLinc_Wildlife_Management_Area/MapServer', op: 0.75, name: 'Wildlife management area', by: 'Government of Prince Edward Island' },
+  { id: 'wd_sk', p: 'sk', k: 'wild', svc: SKG + 'Planning/MapServer', dl: dynL([1, 15], 'closed'), closed: 1, name: 'Game preserve or wildlife refuge', by: 'Government of Saskatchewan' },
+  { id: 'wd_ab', p: 'ab', k: 'wild', svc: ABG + 'titan/rest/services/recaccess/recaccess_military/MapServer', dl: dynL([1, 3], 'closed'), closed: 1, sub: 1, name: 'Military base or air weapons range', by: 'Government of Alberta' },
+  { id: 'fn_ca', p: 'ca', k: 'fn', svc: CLSS, dl: dynL([0], 'fn'), at: ['adminAreaNameEng', 'distributionTypeEng'], name: 'First Nation reserve or settlement land', by: 'Natural Resources Canada (Canada Lands Survey System), Open Government Licence – Canada' },
+  { id: 'prop', p: 'ns', k: 'prop', svc: NSPRD, dl: PROP_DL, pid: 'PID', min: 13, name: 'Property parcel', by: 'Service Nova Scotia (NSPRD)' },
+  { id: 'pr_nb', p: 'nb', k: 'prop', svc: GEONB + 'GeoNB_SNB_Parcels/MapServer', dl: dynL([0], 0, { pid: 'PID' }), pid: 'PID', min: 13, name: 'Property parcel', by: 'Service New Brunswick (GeoNB)' },
+  { id: 'pr_pe', p: 'pe', k: 'prop', svc: PEIG + 'property_parcels/MapServer', dl: dynL([0], 0, { pid: 'PID' }), pid: 'PID', min: 13, name: 'Property parcel', by: 'Government of Prince Edward Island' },
+  { id: 'pr_bc', p: 'bc', k: 'prop', svc: PMBC, dl: dynL([4], 0, { pid: 'PID' }), pid: 'PID', min: 13, name: 'Property parcel', by: 'ParcelMap BC (LTSA), Open Government Licence – British Columbia' }
+];
+// Manitoba publishes these only as shapes, not pictures, so the app draws them itself
+const VQ = [
+  { p: 'mb', k: 'crown', c: 'crown', u: MBF + 'Manitoba_Provincial_Forests___Version_6/FeatureServer/1', f: 'PROV_FOREST_NAME', name: 'Provincial forest (Crown land)' },
+  { p: 'mb', k: 'wild', c: 'prot', u: MBF + 'Manitoba_Wildlife_Lands/FeatureServer/2', f: 'NAME_E', name: 'Wildlife management area' },
+  { p: 'mb', k: 'wild', c: 'prot', u: MBF + 'Manitoba_Wildlife_Lands/FeatureServer/1', f: '*', name: 'Special conservation area' },
+  { p: 'mb', k: 'wild', c: 'closed', u: MBF + 'Manitoba_Wildlife_Lands/FeatureServer/0', f: 'NAME,TYPE,HUNTING_RESTRICTIONS', name: 'Refuge', closed: 1 },
+  { p: 'mb', k: 'wild', c: 'closed', u: MBF + 'Lands_Closed_to_Hunting/FeatureServer/0', f: 'Name,Restric', name: 'Closed to hunting', closed: 1 }
+].map(v => Object.assign(v, { by: 'Government of Manitoba' }));
+const VQC = ['match', ['get', 'c'], 'crown', '#2ecc40', 'closed', '#e62828', '#965adc'];
+const landUrl = d => d.k === 'prop'
+  ? `${d.svc}/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=1024,1024&dpi=192&format=png32&transparent=true&dynamicLayers=${encodeURIComponent(d.dl)}&f=image`
+  : exportUrl(d.svc, d.dl ? '&dynamicLayers=' + encodeURIComponent(d.dl) : d.q || '');
+const landSrc = () => Object.fromEntries(LD.map(d => [d.id, { type: 'raster', tiles: [`land://${d.id}/{z}/{x}/{y}`], tileSize: 512, minzoom: d.min || 5, bounds: BBX[d.p], attribution: d.by }]));
+const LDI = Object.fromEntries(LD.map(d => [d.id, d]));
+const landTile = (d, z, x, y) => landUrl(d).replace('{bbox-epsg-3857}', mlBBox(x, y, z));
+// The provinces' boxes overlap (Quebec's reaches Cape Breton), so each tile is checked against the province's outline first.
+// A tile that misses it gets a blank picture, and that province's server isn't asked at all.
+const BLANK = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='), c => c.charCodeAt(0));
+maplibregl.addProtocol('land', async (params, ac) => {
+  const m = params.url.match(/^land:\/\/([^/]+)\/(\d+)\/(\d+)\/(\d+)/), d = m && LDI[m[1]], z = m && +m[2], x = m && +m[3], y = m && +m[4];
+  if (!d || !tileHit(d.p, z, x, y)) return { data: BLANK.slice().buffer };
+  const r = await fetch(landTile(d, z, x, y), { signal: ac.signal });
+  if (!r.ok) throw new Error('tile ' + r.status);
+  return { data: await r.arrayBuffer() };
+});
+const landLay = k => LD.filter(d => d.k === k).map(d => ({ id: d.id, type: 'raster', source: d.id, layout: { visibility: 'none' }, paint: { 'raster-opacity': d.op || 0.9 } }));
+const vqLay = k => [{ id: `vq-${k}f`, type: 'fill', source: 'vq', filter: ['==', ['get', 'k'], k], layout: { visibility: 'none' }, paint: { 'fill-color': VQC, 'fill-opacity': 0.3 } },
+  { id: `vq-${k}l`, type: 'line', source: 'vq', filter: ['==', ['get', 'k'], k], layout: { visibility: 'none' }, paint: { 'line-color': VQC, 'line-width': 1.6 } }];
 const exportUrl = (svc, extra = '') => `${svc}/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true${extra}&f=image`;
 const gj = () => ({ type: 'geojson', data: empty });
 // letters for the contour labels (Noto Sans, SIL Open Font License: glyphs-OFL.txt), kept with the app so they work offline
@@ -854,10 +927,8 @@ const map = new maplibregl.Map({
       labels: raster(ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', 18),
       dem: { type: 'raster-dem', tiles: [TERR], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Terrain: AWS Terrain Tiles' },
       dem3d: { type: 'raster-dem', tiles: [TERR], tileSize: 256, maxzoom: 14, encoding: 'terrarium' },
-      crown: { type: 'raster', tiles: [exportUrl(CROWN)], tileSize: 512, minzoom: 5, attribution: 'Crown land © Province of Nova Scotia' },
-      wild: { type: 'raster', tiles: [exportUrl(NOVAROC, '&layers=show:' + WILD_IDS.join(','))], tileSize: 512, minzoom: 5, attribution: 'Wildlife & protected areas © Province of Nova Scotia' },
-      prop: { type: 'raster', tiles: [`${NSPRD}/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=1024,1024&dpi=192&format=png32&transparent=true&dynamicLayers=${encodeURIComponent(PROP_DL)}&f=image`], tileSize: 512, minzoom: 13, attribution: 'Property boundaries © Service Nova Scotia (NSPRD)' },
-      acc: gj(), cone: gj(), trks: gj(), live: gj(), meas: gj(), nav: gj(), therm: gj(), parcel: gj(), pool: gj(), lift: gj(), offl: gj(), jrnl: gj(), bt: gj()
+      ...landSrc(),
+      acc: gj(), cone: gj(), trks: gj(), live: gj(), meas: gj(), nav: gj(), therm: gj(), parcel: gj(), pool: gj(), lift: gj(), offl: gj(), jrnl: gj(), bt: gj(), vq: gj()
     },
     layers: [
       { id: 'sat', type: 'raster', source: 'sat' },
@@ -865,9 +936,7 @@ const map = new maplibregl.Map({
       { id: 'wb', type: 'raster', source: 'wb', layout: { visibility: 'none' }, paint: WBP },
       { id: 'wb2', type: 'raster', source: 'wb2', layout: { visibility: 'none' }, paint: WBP },
       { id: 'hill', type: 'hillshade', source: 'dem', layout: { visibility: 'none' }, paint: { 'hillshade-exaggeration': 0.45 } },
-      { id: 'crown', type: 'raster', source: 'crown', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.62 } },
-      { id: 'wild', type: 'raster', source: 'wild', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.72 } },
-      { id: 'prop', type: 'raster', source: 'prop', layout: { visibility: 'none' } },
+      ...landLay('crown'), ...vqLay('crown'), ...landLay('wild'), ...vqLay('wild'), ...landLay('fn'), ...landLay('prop'),
       { id: 'parcel-f', type: 'fill', source: 'parcel', paint: { 'fill-color': '#00e5ff', 'fill-opacity': 0.12 } },
       { id: 'parcel-l', type: 'line', source: 'parcel', paint: { 'line-color': '#00e5ff', 'line-width': 3 } },
       { id: 'pool', type: 'heatmap', source: 'pool', layout: { visibility: 'none' }, paint: { 'heatmap-weight': ['min', 1, ['*', 2.2, ['get', 'w']]], 'heatmap-intensity': 1.6, 'heatmap-opacity': 0.9, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(40,140,255,0)', 0.15, 'rgba(40,140,255,0.16)', 0.45, 'rgba(60,160,255,0.36)', 0.8, 'rgba(110,190,255,0.5)', 1, 'rgba(160,215,255,0.6)'] } },
@@ -902,7 +971,7 @@ function applyLayers() {
   if (!ready) return;
   vis('sat', S.base !== 'topo'); vis('topo', S.base === 'topo'); const hist = S.base === 'hist' && !!wbCur();
   for (const id of ['wb', 'wb2']) { vis(id, hist && (id === wbAct || id === wbPend)); if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', id === wbAct ? S.wbOp : 0); }
-  vis('hill', S.hill); vis('crown', S.crown); vis('wild', S.wild); vis('prop', S.prop); vis('roads', S.roads); vis('labels', S.labels);
+  vis('hill', S.hill); for (const d of LD) vis(d.id, !!S[d.k]); for (const k of ['crown', 'wild']) { vis(`vq-${k}f`, S[k]); vis(`vq-${k}l`, S[k]); } vqSoon(); vis('roads', S.roads); vis('labels', S.labels);
   vis('therm', S.tview === 'arrows'); vis('cone', S.cone); vis('cone-l', S.cone);
   vis('pool', S.tview === 'flow' && S.fP); vis('lift', S.tview === 'flow' && S.fP);
   if (map.getLayer('live')) map.setPaintProperty('live', 'line-color', S.trkColor);
@@ -1769,21 +1838,151 @@ function drawMeas() {
   set('measTxt', !meas || !meas.length ? 'Tap the map to add points' : meas.length === 1 ? 'Tap the next point' : `${fDist(d)}${meas.length > 2 ? ' · area ' + fArea(area(meas)) : ''}`);
 }
 
-/* ---------- Nova Scotia land lookups ---------- */
-async function identify(svc, p, layers, geom) {
+/* ---------- legal hunting hours ---------- */
+const legalOff = p => provAt([p[0], p[1]]) === 'bc' ? 36e5 : 18e5; // BC: an hour either side of the sun; elsewhere half an hour
+function legalNote(p) {
+  const k = provAt([p[0], p[1]]), here = ' These times are calculated for this exact spot.';
+  if (k === 'ns') return "*Nova Scotia allows hunting from half an hour before sunrise to half an hour after sunset. These times are calculated for this exact spot. The law uses the province's official sunrise and sunset table, which can differ by a few minutes, so check the Hunting &amp; Furharvesting Summary when you're cutting it close.";
+  if (k === 'bc') return "*British Columbia allows hunting game (except migratory game birds) from one hour before sunrise to one hour after sunset." + here + " Check the BC hunting regulations synopsis for species with other hours.";
+  if (k === 'qc') return "*Quebec allows hunting most species from half an hour before sunrise to half an hour after sunset (wild turkey hunting ends at noon)." + here;
+  if (k === 'on') return "*Ontario allows hunting from half an hour before sunrise to half an hour after sunset, except night raccoon hunting and spring wild turkey hours." + here;
+  if (k === 'ab') return "*Alberta doesn't allow hunting from half an hour after sunset to half an hour before sunrise." + here;
+  return `*Shown as half an hour before sunrise to half an hour after sunset.${here} Check ${k ? PN[k] + "'s" : 'your province\'s'} hunting guide to confirm the hours there.`;
+}
+
+/* ---------- which province ---------- */
+let PROVP = null; // simplified province outlines (Natural Earth, public domain), kept with the app so they work offline
+fetch('provinces.json').then(r => r.json()).then(j => { PROVP = j; landNoteUpd(); }).catch(() => {});
+const inBB = (p, b, m = 0) => p[0] >= b[0] - m && p[0] <= b[2] + m && p[1] >= b[1] - m && p[1] <= b[3] + m;
+const bbHit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+function inRing(p, r) {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; }
+  return c;
+}
+function provAt(p) {
+  const cand = Object.keys(PN).filter(k => inBB(p, BBX[k]));
+  if (!PROVP) return cand[0] || null;
+  return cand.find(k => (PROVP[k] || []).some(r => inRing(p, r))) || null;
+}
+function provsNear(p) { // the province at the spot, plus any within about 3 km of it (the outlines are simplified)
+  const s = new Set(), d = 0.04;
+  for (const q of [p, [p[0] + d, p[1]], [p[0] - d, p[1]], [p[0], p[1] + d * 0.7], [p[0], p[1] - d * 0.7]]) { const k = provAt(q); if (k) s.add(k); }
+  if (!s.size) for (const k of Object.keys(PN)) if (inBB(p, BBX[k], 0.3)) s.add(k); // just offshore
+  return [...s];
+}
+function segHitsBox(a, b, r) { // Liang-Barsky: does the segment a-b cross the box r?
+  let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
+  for (const [p, q] of [[-dx, a[0] - r[0]], [dx, r[2] - a[0]], [-dy, a[1] - r[1]], [dy, r[3] - a[1]]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return true;
+}
+function boxHitsProv(r, k) { // r: [w, s, e, n]; the province outline, give or take about 4 km
+  if (k === 'ca') return Object.keys(PN).some(j => boxHitsProv(r, j));
+  if (!bbHit(r, BBX[k])) return false;
+  if (!PROVP || !PROVP[k]) return true;
+  const g = [r[0] - 0.05, r[1] - 0.04, r[2] + 0.05, r[3] + 0.04];
+  for (const ring of PROVP[k]) {
+    if (inRing([(g[0] + g[2]) / 2, (g[1] + g[3]) / 2], ring)) return true;
+    for (let i = 0; i < ring.length - 1; i++) if (segHitsBox(ring[i], ring[i + 1], g)) return true;
+  }
+  return false;
+}
+const tileHitC = new Map();
+function tileHit(k, z, x, y) {
+  const key = k + z + '/' + x + '/' + y; let v = tileHitC.get(key);
+  if (v === undefined) {
+    const n = 2 ** z, lon = i => i / n * 360 - 180, lat = j => Math.atan(Math.sinh(Math.PI * (1 - 2 * j / n))) * 180 / Math.PI;
+    v = boxHitsProv([lon(x), lat(y + 1), lon(x + 1), lat(y)], k);
+    if (PROVP) { if (tileHitC.size > 20000) tileHitC.clear(); tileHitC.set(key, v); }
+  }
+  return v;
+}
+function provsIn(bb) { // the provinces an area touches: a grid of spots over it, each with its 3 km margin
+  const s = new Set();
+  for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) for (const k of provsNear([bb[0] + (bb[2] - bb[0]) * i / 4, bb[1] + (bb[3] - bb[1]) * j / 4])) s.add(k);
+  return [...s];
+}
+const provHere = () => { const c = map.getCenter(); return provAt([c.lng, c.lat]); };
+// what the land layers show in each province
+const COV = {
+  ns: 'Crown land, wildlife management areas, parks and sanctuaries, and property lines with PIDs. Turn on Crown land with property lines: parcels without Crown shading are private or other ownership.',
+  nb: 'Crown land and property lines with PIDs (GeoNB), plus parks and protected areas.',
+  pe: "Property lines with PIDs, wildlife management areas, parks and protected areas. PEI's public land map isn't online, so Crown land isn't shaded; most of the Island is privately owned.",
+  nl: "Land the Crown has granted or leased is shaded orange when you zoom in; most other land is Crown land. The Crown's records don't include every private lot, so watch for homes, cabins, fences and postings.",
+  qc: "Public land (terres du domaine de l'État) is shaded green, with ZECs, réserves fauniques and outfitters with exclusive rights on top. Quebec property lines aren't available.",
+  on: "Crown land is shaded green, plus parks and conservation reserves. Ontario property lines aren't public.",
+  mb: "Manitoba doesn't publish a full Crown land map. Provincial forests (Crown land), wildlife management areas, refuges and areas closed to hunting are shown; they need a signal.",
+  sk: "Agricultural Crown land (by quarter section) and wildlife lands are shaded green, with game preserves and refuges in red. Crown forest land in the north isn't shaded.",
+  ab: "The Green Area (mostly public forest land) is shaded light green and grazing leases on public land yellow. Contact the leaseholder before you hunt a lease. Alberta property lines aren't public.",
+  bc: 'Crown parcels are shaded green, and property lines show PIDs. Land with no parcel at all is usually unsurveyed Crown land.',
+  yt: "Parks, protected areas and First Nation settlement lands are shown. There's no Crown land map for the territories.",
+  nt: "Parks, protected areas and Indigenous settlement lands are shown. There's no Crown land map for the territories.",
+  nu: "Parks, protected areas and Inuit owned lands are shown. There's no Crown land map for the territories."
+};
+const COVX = { // why a spot missing from a partial Crown land map can still be Crown land
+  sk: "Those maps show agricultural Crown land and wildlife lands only, not northern Crown forest land.",
+  ab: 'Those maps show the Green Area and grazing leases only.',
+  mb: "Manitoba's map shows provincial forests only, not all Crown land."
+};
+const landWhere = () => { const k = provHere(); return k ? '· ' + PN[k] : '· outside Canada'; };
+function landNote() {
+  const k = provHere();
+  if (!k) return 'The land layers cover Canada.';
+  return COV[k] + (LD.some(d => d.k === 'prop' && d.p === k) ? ' Property lines appear when you zoom in to about 1 km across the screen.' : '');
+}
+function landNoteUpd() { if ($('landNote')) { set('landNote', landNote()); set('landWhere', landWhere()); } if (legendFor && legendFor !== (provHere() || '') && $('legBox')?.open) loadLegend(); }
+
+/* ---------- Manitoba's shapes ---------- */
+let vqT = 0, vqBox = null, vqSet = '', vqN = 0;
+function vqSoon() { if (!vqT) vqT = setTimeout(() => { vqT = 0; vqLoad(); }, 300); } // not reset by repeat calls: the map redraws often
+async function vqLoad() {
+  if (!ready) return;
+  const b = map.getBounds(), z = map.getZoom(), bb = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+  const on = z >= 6 ? VQ.filter(v => S[v.k] && bbHit(bb, BBX[v.p])) : [], set1 = on.map(v => v.u).join();
+  if (!on.length) { if (vqSet) { vqSet = ''; vqBox = null; map.getSource('vq')?.setData(empty); } return; }
+  // the last load covered this view at this detail: nothing to fetch
+  if (set1 === vqSet && vqBox && Math.floor(z) === vqBox.z && bb[0] >= vqBox.b[0] && bb[1] >= vqBox.b[1] && bb[2] <= vqBox.b[2] && bb[3] <= vqBox.b[3]) return;
+  const w = (bb[2] - bb[0]) * 0.3, h = (bb[3] - bb[1]) * 0.3, box = [bb[0] - w, bb[1] - h, bb[2] + w, bb[3] + h], n = ++vqN;
+  const tol = (360 / (512 * 2 ** Math.floor(z))).toPrecision(2);
+  const rs = await Promise.allSettled(on.map(v => fetch(`${v.u}/query?` + new URLSearchParams({ where: '1=1', geometry: box.map(x => x.toFixed(4)).join(','), geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', outFields: 'OBJECTID', outSR: '4326', maxAllowableOffset: tol, geometryPrecision: '5', resultRecordCount: '2000', f: 'geojson' })).then(r => r.ok ? r.json() : Promise.reject(r.status))));
+  if (n !== vqN) return;
+  if (rs.every(r => r.status === 'rejected')) return; // no signal: keep what's drawn and try again next time the map moves
+  const fs = [];
+  rs.forEach((r, i) => { if (r.status === 'fulfilled') for (const f of r.value.features || []) if (f.geometry) fs.push({ type: 'Feature', geometry: f.geometry, properties: { k: on[i].k, c: on[i].c } }); });
+  vqSet = set1; vqBox = { z: Math.floor(z), b: box };
+  map.getSource('vq')?.setData({ type: 'FeatureCollection', features: fs });
+}
+async function vqAt(v, p) {
+  const r = await fetch(`${v.u}/query?` + new URLSearchParams({ geometry: `${p[0]},${p[1]}`, geometryType: 'esriGeometryPoint', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', outFields: v.f, returnGeometry: 'false', f: 'json' }));
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json(); if (j.error) throw new Error(j.error.message || 'error');
+  return (j.features || []).map(f => ({ layerName: v.name, attributes: f.attributes }));
+}
+
+/* ---------- land lookups ---------- */
+async function identify(svc, p, layers, geom, dl) {
   // Always ask about a small window round the exact point (about 1.4 m per pixel), whatever the map zoom:
   // a tolerance in screen pixels at a zoomed-out view would also catch land hundreds of metres away.
   const a = 0.0025, ext = `${p[0] - a},${p[1] - a},${p[0] + a},${p[1] + a}`;
   const q = new URLSearchParams({ geometry: `${p[0]},${p[1]}`, geometryType: 'esriGeometryPoint', sr: '4326', layers, tolerance: '1', mapExtent: ext, imageDisplay: '400,400,96', returnGeometry: geom ? 'true' : 'false', f: 'json' });
+  if (dl) q.set('dynamicLayers', dl);
   const r = await fetch(`${svc}/identify?${q}`); if (!r.ok) throw new Error(r.status);
   const j = await r.json(); if (j.error) throw new Error(j.error.message || 'error');
   return j.results || [];
 }
-const SKIP = /^(objectid|fid|shape|globalid|st_area|st_length|shape_area|shape_length|shape\.)/i;
+const SKIP = /^(objectid|fid|shape|globalid|starea|stlength|ogfid)|datetime$/; // field names, lower case, letters and digits only
+const fnorm = k => String(k).toLowerCase().replace(/[^a-z0-9à-ÿ]/g, '');
+const FLBL = { nameenglish: 'Name', namee: 'Name', name: 'Name', nomofficiel: 'Name', adminareanameeng: 'Name', provforestname: 'Name', distributiontypeeng: 'Type', typeenglish: 'Type', type: 'Type', description: 'Type',
+  naturedudroitoctroyé: 'Rights', naturedudroitoctroye: 'Rights', huntingrestrictions: 'Restrictions', restric: 'Restrictions', lld: 'Land location' };
 function landHtml(rs) {
-  return rs.slice(0, 6).map(r => {
-    const at = Object.entries(r.attributes || {}).filter(([k, v]) => v != null && v !== '' && v !== 'Null' && !SKIP.test(k)).slice(0, 6);
-    return `<div class="land"><b>${esc(r.layerName)}</b>${at.map(([k, v]) => `<div><span>${esc(k)}:</span> ${esc(v)}</div>`).join('')}</div>`;
+  return rs.slice(0, 6).map(({ d, x }) => {
+    let at = Object.entries(x.attributes || {}).filter(([k, v]) => v != null && v !== '' && v !== 'Null' && v !== 'Nul' && v !== ' ' && !SKIP.test(fnorm(k)));
+    if (d.at) at = at.filter(([k]) => d.at.some(a => fnorm(a) === fnorm(k)));  // only the fields worth reading
+    const title = d.dl || d.u ? d.name : x.layerName || d.name, sub = d.sub && x.layerName ? `<div>${esc(x.layerName)}</div>` : '';
+    return `<div class="land"><b>${esc(title)}</b>${sub}${at.slice(0, 6).map(([k, v]) => `<div><span>${esc(FLBL[fnorm(k)] || k)}:</span> ${esc(v)}</div>`).join('')}</div>`;
   }).join('');
 }
 function ringsArea(rings) { // outer rings add, holes subtract (Esri: outer clockwise)
@@ -1792,37 +1991,74 @@ function ringsArea(rings) { // outer rings add, holes subtract (Esri: outer cloc
   return Math.abs(s);
 }
 function showParcel(rings) { map.getSource('parcel')?.setData(rings ? { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: rings } } : empty); }
+// where to find a parcel's owner, by province
+const OWN = {
+  ns: pid => `The province doesn't give owner names for free. To find the registered owner of PID ${pid}: search it in <b>Property Online</b> (Service Nova Scotia, monthly subscription), request it from <b>ViewPoint.ca</b> (pay per request), or ask at any <b>Land Registry office</b> (small search fee).`,
+  nb: pid => `Owner names aren't shown. To find the owner of PID ${pid}, search it through <b>Service New Brunswick</b>'s land registry (fee) or ask at a Service New Brunswick office.`,
+  pe: pid => `Owner names aren't shown. To find the owner of PID ${pid}, look it up in <b>GeoLinc Plus</b> (Government of PEI, subscription) or ask at the Land Registry office.`,
+  bc: pid => `Owner names aren't shown. To find the owner of PID ${pid}, search the title with the <b>Land Title and Survey Authority of BC</b> (LTSA, fee per title).`
+};
+const pidOf = at => { for (const [k, v] of Object.entries(at || {})) if (/^pid$/i.test(k) && v != null && v !== '' && v !== 'Null') return String(v); return ''; };
 async function landCheck(p, out) {
-  out.innerHTML = '<p class="mute sm">Checking the provincial maps…</p>';
-  const [a, b, c] = await Promise.allSettled([identify(CROWN, p, 'all'), identify(NOVAROC, p, 'all:' + WILD_IDS.join(',')), identify(NSPRD, p, 'all', true)]);
-  let h = '', failed = 0;
-  const crown = a.status === 'fulfilled' && a.value.length, parcel = c.status === 'fulfilled' ? c.value.find(r => r.attributes?.PID) : null;
-  if (a.status === 'fulfilled') h += crown ? `<h3>Crown land</h3>${landHtml(a.value)}` : `<p><b>Not Crown land</b> on the province's Crown land map${parcel ? ', so this parcel is most likely private' : '. It is likely private or other ownership'}.</p>`;
-  else failed++;
+  const pv = provsNear(p), home = provAt(p) || pv[0] || '';
+  out.innerHTML = `<p class="mute sm">Checking the ${home ? esc(PN[home]) + ' and ' : ''}federal land maps…</p>`;
+  const use = LD.filter(d => d.p === 'ca' || pv.includes(d.p)), vq = VQ.filter(v => pv.includes(v.p));
+  const [rs, vs] = await Promise.all([Promise.allSettled(use.map(d => identify(d.svc, p, d.il || 'all', d.k === 'prop', d.dl))), Promise.allSettled(vq.map(v => vqAt(v, p)))]);
+  const hit = { crown: [], wild: [], fn: [], prop: [] }, okd = new Set();
+  let failed = 0;
+  rs.forEach((r, i) => { const d = use[i]; if (r.status !== 'fulfilled') { failed++; return; } okd.add(d); for (const x of r.value) if (!d.ok || d.ok(x)) hit[d.k].push({ d, x }); });
+  vs.forEach((r, i) => { const v = vq[i]; if (r.status !== 'fulfilled') { failed++; return; } okd.add(v); for (const x of r.value) hit[v.k].push({ d: v, x }); });
+  const parcel = hit.prop.find(h => pidOf(h.x.attributes));
+  const crD = [...use, ...vq].filter(d => d.k === 'crown' && d.p === home), crOk = crD.length && crD.every(d => okd.has(d));
+  const cr = hit.crown.filter(h => !h.d.granted), gr = hit.crown.filter(h => h.d.granted);
+  let h = '';
+  if (cr.length) h += `<h3>Crown &amp; public land</h3>${landHtml(cr)}${cr.filter(c => c.d.tip).map(c => `<p class="sm">${esc(c.d.tip)}</p>`).slice(0, 1).join('')}`;
+  else if (!crOk) { if (home && !crD.length) h += `<p class="sm">${esc(PN[home])} has no Crown land map in the app.</p>`; }
+  else if (home === 'nl') h += gr.length ? `<h3>Granted or leased by the Crown</h3>${landHtml(gr)}<p class="sm">This land has been granted or leased, so it's most likely private or leased. Get the owner's permission before you hunt.</p>`
+    : `<p><b>No Crown grant or lease on record here</b>, so this is most likely Crown land. The Crown's records don't include every private lot: watch for homes, cabins, fences and postings.</p>`;
+  else if (home === 'bc') h += parcel ? `<p><b>Titled parcel, not a Crown parcel</b>: most likely private or other ownership.</p>` : `<p><b>No parcel at this spot.</b> In BC, land with no parcel is usually unsurveyed Crown land.</p>`;
+  else if (crD.some(d => d.full)) h += `<p><b>Not Crown land</b> on ${esc(PN[home])}'s Crown land map${hit.fn.length ? '' : parcel ? ', so this parcel is most likely private' : '. It is likely private or other ownership'}.</p>`;
+  else h += `<p><b>Not on ${esc(PN[home])}'s public land maps.</b> ${esc(COVX[home] || '')}</p>`;
   if (parcel) {
-    const at = parcel.attributes, rings = parcel.geometry?.rings, ac = rings ? ringsArea(rings) : null, upd = /^\d{8}$/.test(at.UPDAT_DATE || '') ? `${at.UPDAT_DATE.slice(0, 4)}-${at.UPDAT_DATE.slice(4, 6)}-${at.UPDAT_DATE.slice(6)}` : '';
+    const at = parcel.x.attributes, pid = pidOf(at), rings = parcel.x.geometry?.rings, ac = rings ? ringsArea(rings) : null, upd = /^\d{8}$/.test(at.UPDAT_DATE || '') ? `${at.UPDAT_DATE.slice(0, 4)}-${at.UPDAT_DATE.slice(4, 6)}-${at.UPDAT_DATE.slice(6)}` : '';
     showParcel(rings || null);
-    h += `<h3>Property parcel</h3><div class="land"><b>PID ${esc(at.PID)}</b>${ac ? `<div>About ${fArea(ac)}</div>` : ''}${upd ? `<div><span>Boundary last updated:</span> ${esc(upd)}</div>` : ''}<div><span>Outlined on the map in light blue.</span></div></div>
-      <div class="row"><button class="btn sm grow" data-pid="${esc(at.PID)}">Copy PID</button><button class="btn sm grow" data-clr="1">Clear outline</button></div>
-      ${crown ? '' : `<p class="sm">The province doesn't give owner names for free. To find the registered owner of PID ${esc(at.PID)}: search it in <b>Property Online</b> (Service Nova Scotia, monthly subscription), request it from <b>ViewPoint.ca</b> (pay per request), or ask at any <b>Land Registry office</b> (small search fee). Get the owner's permission before you hunt.</p>`}`;
-  } else if (c.status === 'fulfilled') { showParcel(null); h += '<p class="mute sm">No property parcel found at this exact spot (it may be on a road, a lake or a parcel edge).</p>'; }
-  else failed++;
-  if (b.status === 'fulfilled') { if (b.value.length) h += `<h3>Wildlife &amp; protected areas</h3>${landHtml(b.value)}`; }
-  else failed++;
-  if (failed) h += `<p class="mute sm">Couldn't reach ${failed === 3 ? 'the' : 'some of the'} provincial map services (no signal, or the service is down).</p>`;
-  out.innerHTML = h + '<p class="mute sm">Province of Nova Scotia data. Property lines are for reference only, not legal survey boundaries. Confirm boundaries, postings and hunting rules on the ground.</p>';
+    h += `<h3>Property parcel</h3><div class="land"><b>PID ${esc(pid)}</b>${ac ? `<div>About ${fArea(ac)}</div>` : ''}${upd ? `<div><span>Boundary last updated:</span> ${esc(upd)}</div>` : ''}<div><span>Outlined on the map in light blue.</span></div></div>
+      <div class="row"><button class="btn sm grow" data-pid="${esc(pid)}">Copy PID</button><button class="btn sm grow" data-clr="1">Clear outline</button></div>
+      ${cr.length ? '' : `<p class="sm">${(OWN[parcel.d.p] || OWN.nb)(esc(pid))} Get the owner's permission before you hunt.</p>`}`;
+  } else if (use.some(d => d.k === 'prop' && okd.has(d))) { showParcel(null); h += '<p class="mute sm">No property parcel found at this exact spot (it may be on a road, a lake or a parcel edge).</p>'; }
+  const nm = x => Object.entries(x.attributes || {}).find(([k]) => FLBL[fnorm(k)] === 'Name')?.[1] || '';
+  hit.wild = hit.wild.filter((w, i) => !w.d.park || !nm(w.x) || !hit.wild.some((o, j) => j !== i && !o.d.park && nm(o.x) === nm(w.x))); // the same area from two maps
+  if (hit.wild.length) {
+    const closed = hit.wild.some(w => w.d.closed), park = hit.wild.some(w => w.d.park && /\b(park|parc|ecological reserve|réserve écologique|wilderness|sanctuary)\b/i.test(nm(w.x)));
+    h += `<h3>Parks, wildlife areas &amp; closures</h3>${landHtml(hit.wild)}`;
+    if (closed) h += '<p class="sm warn">Hunting is closed or restricted here. Check the rules before you hunt.</p>';
+    else if (park) h += "<p class=\"sm\">Hunting isn't allowed in national parks or in many provincial parks and reserves. Check this area's rules.</p>";
+  }
+  if (hit.fn.length) h += `<h3>First Nation land</h3>${landHtml(hit.fn)}<p class="sm">Reserve and settlement lands have their own rules. Ask the First Nation or community before you hunt here.</p>`;
+  if (failed) h += `<p class="mute sm">Couldn't reach ${failed === use.length + vq.length ? 'the' : 'some of the'} land map services (no signal, or a service is down).</p>`;
+  const by = [...new Set([...use, ...vq].map(d => d.by))];
+  out.innerHTML = h + `<p class="mute sm">Data: ${esc(by.join(' · '))}. Property lines are for reference only, not legal survey boundaries. Confirm boundaries, postings and hunting rules on the ground.</p>`;
   for (const el of out.querySelectorAll('[data-pid]')) el.onclick = () => copy(el.dataset.pid);
   for (const el of out.querySelectorAll('[data-clr]')) el.onclick = () => { showParcel(null); el.remove(); };
 }
-let legendHtml = '';
+const LEG = [['crown', 'Crown or public land'], ['green', 'Alberta Green Area (mostly public forest land)'], ['lease', 'Alberta grazing lease on public land'], ['grant', 'Granted or leased by the Crown (Newfoundland and Labrador)'], ['prot', 'Park, protected or wildlife area'], ['closed', 'Closed or restricted to hunting'], ['fn', 'First Nation reserve or settlement land']];
+const swatch = k => { const [c, o] = LSY[k]; return `<i class="sw" style="background:rgba(${c[0]},${c[1]},${c[2]},${(c[3] / 255).toFixed(2)});border-color:rgb(${o[0]},${o[1]},${o[2]})"></i>`; };
+let legendHtml = '', legendFor = '';
 async function loadLegend() {
   const out = $('legOut'); if (!out) return;
-  if (legendHtml) { out.innerHTML = legendHtml; return; }
-  const one = async (svc, ids) => { const r = await fetch(`${svc}/legend?f=json`); const j = await r.json(); return (j.layers || []).filter(l => !ids || ids.includes(l.layerId)).map(l => `<div class="lg"><b>${esc(l.layerName)}</b>${(l.legend || []).slice(0, 14).map(x => `<div><img alt="" src="data:${esc(x.contentType || 'image/png')};base64,${esc(x.imageData)}">${esc(x.label || '')}</div>`).join('')}</div>`).join(''); };
-  const [a, b] = await Promise.allSettled([one(CROWN), one(NOVAROC, WILD_IDS)]);
-  legendHtml = (a.status === 'fulfilled' ? a.value : '') + (b.status === 'fulfilled' ? b.value : '');
-  if (!legendHtml) { out.textContent = 'Legend needs a signal.'; return; }
-  out.innerHTML = legendHtml;
+  const pv = provHere() || '';
+  if (legendHtml && legendFor === pv) { out.innerHTML = legendHtml; return; }
+  const own = `<div class="lg">${LEG.map(([k, t]) => `<div>${swatch(k)}${t}</div>`).join('')}<div><i class="sw" style="border-color:#ffe028"></i>Property line, with its PID</div></div>`;
+  out.innerHTML = own + '<p class="mute">Loading the province’s own legend…</p>';
+  const svc = LD.filter(d => !d.dl && d.p === pv); // layers drawn in the province's own colours
+  const one = async d => {
+    const r = await fetch(`${d.svc}/legend?f=json`); const j = await r.json(), ids = d.il ? d.il.replace(/^all:/, '').split(',').map(Number) : null;
+    return (j.layers || []).filter(l => !ids || ids.includes(l.layerId)).map(l => `<div class="lg"><b>${esc(l.layerName)}</b>${(l.legend || []).slice(0, 14).map(x => `<div><img alt="" src="data:${esc(x.contentType || 'image/png')};base64,${esc(x.imageData)}">${esc(x.label || '')}</div>`).join('')}</div>`).join('');
+  };
+  const rs = await Promise.allSettled(svc.map(one));
+  legendHtml = own + rs.map(r => r.status === 'fulfilled' ? r.value : '').join(''); legendFor = pv;
+  if ($('legOut')) $('legOut').innerHTML = legendHtml + (rs.some(r => r.status === 'rejected') ? '<p class="mute">Part of the legend needs a signal.</p>' : '');
+  if (rs.some(r => r.status === 'rejected')) legendHtml = '';
 }
 
 /* ---------- GPX import / export ---------- */
@@ -2099,7 +2335,7 @@ function guideHtml() {
     G('Offline maps', `<ul>
       <li>Open <b>Layers</b> and tap <b>Save an area for offline use</b>. Move and zoom the map so the blue box covers your hunting area, then tap <b>Save this area</b>.</li>
       <li>Pick the detail: <b>Good</b> shows trails, cuts and clearings, <b>Sharp</b> shows single trees, and <b>Sharpest</b> goes as close as the map does. It tells you the size before you download.</li>
-      <li>Satellite photos and terrain are always saved, so 3D, thermals, contour lines and elevation work offline too. You can add the topo map, roads and the Nova Scotia land layers.</li>
+      <li>Satellite photos and terrain are always saved, so 3D, thermals, contour lines and elevation work offline too. You can add the topo map, roads, the land layers and property lines.</li>
       <li>Keep the app open until it says the area is saved. In <b>Layers</b>, saved areas show as blue dashed boxes. <b>Update</b> finishes an area that stopped or refreshes it, and <b>Delete</b> frees up the space.</li>
       <li>Zoom in past the detail you saved and the map keeps showing the closest photo it has, just blurrier.</li></ul>`, true),
     G('Contour lines', `<ul>
@@ -2143,9 +2379,9 @@ function guideHtml() {
       <li>In <b>Layers</b>, choose Satellite, Topo or Historical.</li>
       <li><b>Historical:</b> drag the date bar to slide back and forth through satellite photos to 2014. The map changes to each date as you slide. With <b>Only dates where the photo changes here</b> on, it skips dates that show the same photo. <b>‹ Older</b> and <b>Newer ›</b> step one date at a time, and the blend slider mixes then and now to show old cuts, regrowth and new roads.</li>
       <li><b>Google Earth's history:</b> tap <b>🌍 Open this spot in Google Earth</b> in Layers (or press and hold a spot and tap <b>Google Earth</b>). It also copies the spot's coordinates: if Google Earth opens on its home screen, paste them into its search box. Then turn on <b>Historical imagery</b> in Google Earth to see every date it has there, winter photos and older aerial photos included. <span class="new">NEW</span></li>
-      <li>Under Nova Scotia land, turn on Crown land, wildlife management areas, parks and sanctuaries.</li>
-      <li>Turn on <b>property lines</b> and zoom in close: every parcel is outlined in yellow with its PID.</li>
-      <li>Press and hold a spot and tap <b>Whose land is this?</b> It says if it's Crown land, or outlines the parcel in light blue with its PID and acreage. Owner names aren't free in Nova Scotia, so it tells you where to look the PID up. Get the landowner's permission before you hunt.</li></ul>`),
+      <li><b>Land, across Canada:</b> under <b>Land</b>, turn on Crown &amp; public land, parks and wildlife areas (with hunting closures in red), and First Nation reserves &amp; settlement lands. Each province's own government maps are used, so what's shown depends on what that province publishes; the line under the switches says what's covered where the map is. <span class="new">NEW</span></li>
+      <li>Turn on <b>property lines</b> and zoom in close: in Nova Scotia, New Brunswick, PEI and BC every parcel is outlined in yellow with its PID. Other provinces don't publish property lines for free.</li>
+      <li>Press and hold a spot and tap <b>Whose land is this?</b> It checks that province's maps and says if it's Crown land, a park, a wildlife area or First Nation land, and outlines the parcel in light blue with its PID and acreage where there are property lines. Owner names aren't free, so it tells you where to look the PID up. Get the landowner's permission before you hunt.</li></ul>`),
     G('Tools &amp; settings', `<ul>
       <li>In <b>More</b>, <b>Measure</b> lets you tap out a distance, or an area in acres and hectares.</li>
       <li>Under Units, pick metres, kilometres, yards, feet or miles, with separate settings for elevation, speed and temperature.</li>
@@ -2363,7 +2599,7 @@ const panels = {
       const rows = d.per.map(x => `<div class="per"><span class="tag ${x.k}">${x.k === 'maj' ? 'MAJOR' : 'MINOR'}</span><div class="grow"><b>${fTime(x.a)} – ${fTime(x.b)}</b>${x.prime ? ' <span class="prime">★ at sunrise/sunset</span>' : ''}<div class="mute sm">${x.why} ${fTime(x.c)}${x.a < s0 || x.b > d.s1 ? (x.a < s0 ? ' · starts the day before' : ' · runs past midnight') : ''}</div></div></div>`).join('') || '<p class="mute">No solunar periods fall in this day.</p>';
       const mp = moonPos(now, p[1], p[0]);
       const ev = (l, a) => `<div><span>${l}</span><b>${a.length ? a.map(fTime).join(', ') : '—'}</b></div>`;
-      const sunRows = [['First light', st.dawn], ['Legal start*', st.rise && st.rise - 18e5], ['Sunrise', st.rise], ['Solar noon', st.noon], ['Sunset', st.set], ['Legal end*', st.set && st.set + 18e5], ['Last light', st.dusk]];
+      const sunRows = [['First light', st.dawn], ['Legal start*', st.rise && st.rise - legalOff(p)], ['Sunrise', st.rise], ['Solar noon', st.noon], ['Sunset', st.set], ['Legal end*', st.set && st.set + legalOff(p)], ['Last light', st.dusk]];
       const wk = Array.from({ length: 7 }, (_, i) => { const s = dayAdd(dayStart(), i), x = solunar(s, p[1], p[0]); return `<div class="item" data-day="${i}"><span style="width:84px;flex:none">${i === 0 ? 'Today' : new Date(s).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</span><span class="grow">${starsHtml(x.stars)}</span><span class="mute sm">${x.label}</span></div>`; }).join('');
       return `<h2>Solunar &amp; moon</h2>
       <div class="row" style="align-items:center"><button class="btn sm" id="sPrev" ${solDay ? '' : 'disabled style="opacity:.4"'}>‹</button><b class="grow" style="text-align:center">${dayName}, ${new Date(s0).toLocaleDateString([], { month: 'short', day: 'numeric' })}</b><button class="btn sm" id="sNext" ${solDay < 13 ? '' : 'disabled style="opacity:.4"'}>›</button></div>
@@ -2378,7 +2614,7 @@ const panels = {
       <h3>Next 7 days</h3><div class="list wk">${wk}</div>
       ${tog('solOn', 'Show the current solunar period on the map', S.solChip)}
       <p class="mute sm">For ${me ? 'your GPS location' : 'the map centre'}. Major periods: the moon overhead or underfoot, about 2 hours. Minor periods: moonrise and moonset, about 1 hour. ★ marks a period that lines up with sunrise or sunset. The day rating blends closeness to a new or full moon (half the score), periods at sunrise or sunset, and how near the moon is. Solunar theory (John Alden Knight) is popular but not proven; weather, temperature, pressure, the rut and hunting pressure usually matter more.</p>
-      <p class="mute sm full">*Nova Scotia allows hunting from half an hour before sunrise to half an hour after sunset. These times are calculated for this exact spot. The law uses the province's official sunrise and sunset table, which can differ by a few minutes, so check the Hunting &amp; Furharvesting Summary when you're cutting it close.</p>`;
+      <p class="mute sm full">${legalNote(p)}</p>`;
     },
     bind() {
       $('sPrev').onclick = () => { if (solDay > 0) { solDay--; rerender(); } };
@@ -2404,11 +2640,12 @@ const panels = {
       ${hist}
       <div class="row"><button class="btn grow" id="geBtn">🌍 Open this spot in Google Earth</button></div>
       <p class="mute sm">${EARTH_TIP} It opens the middle of the map.</p>
-      <h3>Nova Scotia land</h3>
-      ${tog('lyCrown', 'Crown land', S.crown)}
-      ${tog('lyWild', 'Wildlife management areas, game sanctuaries, parks &amp; wilderness areas', S.wild)}
-      ${tog('lyProp', 'Property lines &amp; PID numbers (private land)', S.prop)}
-      <p class="mute sm">Property lines appear when you zoom in to about 1 km across the screen. Turn on Crown land too: parcels without Crown shading are private or other ownership.</p>
+      <h3>Land <span class="mute sm" id="landWhere">${esc(landWhere())}</span></h3>
+      ${tog('lyCrown', 'Crown &amp; public land', S.crown)}
+      ${tog('lyWild', 'Parks, wildlife areas &amp; hunting closures', S.wild)}
+      ${tog('lyFn', 'First Nation reserves &amp; settlement lands', S.fn)}
+      ${tog('lyProp', 'Property lines &amp; PID numbers', S.prop)}
+      <p class="mute sm" id="landNote">${esc(landNote())}</p>
       <div class="row"><button class="btn grow" id="landBtn">Whose land is at the crosshair?</button></div>
       <div id="landOut"></div>
       <details id="legBox"><summary>Legend for the land layers</summary><div id="legOut" class="sm">Loading…</div></details>
@@ -2435,6 +2672,7 @@ const panels = {
       }
       onChk('lyCrown', v => { S.crown = v; saveS(); applyLayers(); if (v && map.getZoom() < 9) toast('Zoom in to see Crown land clearly'); });
       onChk('lyWild', v => { S.wild = v; saveS(); applyLayers(); });
+      onChk('lyFn', v => { S.fn = v; saveS(); applyLayers(); if (v && map.getZoom() < 8) toast('Zoom in to see reserve and settlement land boundaries'); });
       onChk('lyProp', v => { S.prop = v; saveS(); applyLayers(); if (v && map.getZoom() < 13) toast('Zoom in closer to see property lines'); });
       $('landBtn').onclick = () => { const c = map.getCenter(); landCheck([c.lng, c.lat], $('landOut')); };
       $('legBox').ontoggle = () => { if ($('legBox').open) loadLegend(); };
@@ -2447,7 +2685,7 @@ const panels = {
       for (const el of $('sheetBody').querySelectorAll('[data-off]')) el.onclick = e => {
         const a = offl.find(x => x.id === el.dataset.off), b = e.target.closest('[data-oa]'); if (!a || !b) return;
         if (b.dataset.oa === 'show') { closeSheet(); setFollow(0); map.fitBounds([[a.bb[0], a.bb[1]], [a.bb[2], a.bb[3]]], { padding: 40, duration: 700 }); vis('offl', true); setTimeout(() => { if (panel !== 'layers' && !offFr) vis('offl', false); }, 6000); }
-        else if (b.dataset.oa === 'upd') { a.specs = offSpecs(a.dz, a.lay || []); offRun(a); }
+        else if (b.dataset.oa === 'upd') { a.specs = offSpecs(a.dz, a.lay || [], a.bb); offRun(a); }
         else offDelete(a);
       };
       offCheck(); if (offDl) offProgUi();
@@ -2493,7 +2731,7 @@ const panels = {
       <div class="row"><button class="btn grow" id="bExp">Export GPX</button><button class="btn grow" id="bKmz">Export KMZ</button><label class="btn grow">Import GPX<input type="file" id="bImp" class="vh"></label></div>
       <div class="row"><button class="btn red grow" id="bDel">Delete all my data</button></div>
       <p class="mute sm">A backup file holds your settings, waypoints, tracks, journal, blood trails and emergency contacts; save it to Files or iCloud Drive and restore it on a new phone. GPX opens in most GPS apps; KMZ opens in Google Earth. Waypoints and tracks are kept on this phone only, and removing the app from your Home Screen erases them, so back up now and then.</p>
-      <p class="mute sm">Data: imagery and topo © Esri and partners · historical imagery: Esri World Imagery Wayback · elevation: AWS Terrain Tiles · weather: Open-Meteo.com · Crown land, wildlife and protected areas: Province of Nova Scotia · property boundaries: Service Nova Scotia (NSPRD) · magnetic model: NOAA WMM2025.</p>`;
+      <p class="mute sm">Data: imagery and topo © Esri and partners · historical imagery: Esri World Imagery Wayback · elevation: AWS Terrain Tiles · weather: Open-Meteo.com · land: ${esc([...new Set([...LD, ...VQ].map(d => d.by))].join(' · '))} · province outlines: Natural Earth · magnetic model: NOAA WMM2025.</p>`;
     },
     bind() {
       const unitsChanged = () => { saveS(); rerender(); refreshHud(); updateCross(); gpsChip(); recChip(); drawMeas(); navUpdate(); if (S.contours) applyContours(); };
@@ -2776,6 +3014,7 @@ const OFFL = 'suha-offline-v1', OFF_MAX = 8000;
 let offl = LS.get('suha.offl', []), offDl = null, offFr = false;
 const DETAIL = [[16, 'Good', 'trails, cuts and clearings'], [17, 'Sharp', 'single trees'], [18, 'Sharpest', 'as close as the map goes']];
 const OFF_KB = { sat: 20, dem: 90, topo: 22, roads: 6, labels: 4, crown: 6, wild: 6, prop: 28 };
+const offKB = k => OFF_KB[k] || (LD.find(d => d.id === k)?.k === 'prop' ? 28 : 6);
 function mlBBox(x, y, z) { // MapLibre's own getTileBBox, step for step, so the addresses match the ones the map asks for
   y = (Math.pow(2, z) - y - 1);
   const res = (2 * Math.PI * 6378137 / 256) / Math.pow(2, z), h = 2 * Math.PI * 6378137 / 2.0;
@@ -2786,27 +3025,32 @@ function tileRange(bb, z, m = 0) {
   return [clamp(Math.floor(a[0]) - m, 0, n - 1), clamp(Math.floor(a[1]) - m, 0, n - 1), clamp(Math.floor(b[0]) + m, 0, n - 1), clamp(Math.floor(b[1]) + m, 0, n - 1)];
 }
 // The map asks a 256-pixel layer for tiles one zoom above the map's zoom, and a 512-pixel layer at the map's zoom.
-function offSpecs(dz, lay) {
-  const src = id => map.getSource(id)?.tiles?.[0], sp = [['sat', 10, dz], ['dem', 6, 14, 1]];
+function offSpecs(dz, lay, bb) {
+  const src = id => LDI[id] ? landUrl(LDI[id]) : map.getSource(id)?.tiles?.[0], sp = [['sat', 10, dz], ['dem', 6, 14, 1]];
+  const pv = bb && provsIn(bb), here = d => !bb || d.p === 'ca' || pv.includes(d.p);
   if (lay.includes('topo')) sp.push(['topo', 10, Math.min(dz, 17)]);
   if (lay.includes('roads')) sp.push(['roads', 10, dz], ['labels', 10, dz]);
-  if (lay.includes('land')) sp.push(['crown', 8, dz - 1], ['wild', 8, dz - 1]);
-  if (lay.includes('prop')) sp.push(['prop', 13, dz - 1]);
-  return sp.map(([k, z0, z1, m = 0]) => ({ k, u: src(k), z0, z1, m })).filter(s => s.u);
+  if (lay.includes('land')) for (const d of LD) if (d.k !== 'prop' && here(d)) sp.push([d.id, Math.max(8, d.min || 0), dz - 1]);
+  if (lay.includes('prop')) for (const d of LD) if (d.k === 'prop' && here(d)) sp.push([d.id, 13, dz - 1]);
+  return sp.map(([k, z0, z1, m = 0]) => Object.assign({ k, u: src(k), z0, z1, m }, LDI[k] ? { p: LDI[k].p } : {})).filter(s => s.u);
 }
 function offCount(bb, specs) {
   let n = 0, kb = 0;
-  for (const s of specs) for (let z = s.z0; z <= s.z1; z++) { const r = tileRange(bb, z, s.m), c = (r[2] - r[0] + 1) * (r[3] - r[1] + 1); n += c; kb += c * (OFF_KB[s.k] || 20); }
+  for (const s of specs) for (let z = s.z0; z <= s.z1; z++) {
+    const r = tileRange(bb, z, s.m); let c = (r[2] - r[0] + 1) * (r[3] - r[1] + 1);
+    if (s.p && c < 4000) { c = 0; for (let x = r[0]; x <= r[2]; x++) for (let y = r[1]; y <= r[3]; y++) if (tileHit(s.p, z, x, y)) c++; } // only tiles touching the province
+    n += c; kb += c * offKB(s.k);
+  }
   return { n, mb: kb / 1024 };
 }
 function* offUrls(a) {
   for (const s of a.specs) for (let z = s.z0; z <= s.z1; z++) {
     const r = tileRange(a.bb, z, s.m);
     for (let x = r[0]; x <= r[2]; x++) for (let y = r[1]; y <= r[3]; y++)
-      yield new URL(s.u.replace('{z}', z).replace('{x}', x).replace('{y}', y).replace('{bbox-epsg-3857}', mlBBox(x, y, z))).href;
+      if (!s.p || tileHit(s.p, z, x, y)) yield new URL(s.u.replace('{z}', z).replace('{x}', x).replace('{y}', y).replace('{bbox-epsg-3857}', mlBBox(x, y, z))).href;
   }
 }
-const inNS = bb => bb[2] > -66.6 && bb[0] < -59.6 && bb[3] > 43.3 && bb[1] < 47.2;
+const propIn = bb => { const pv = provsIn(bb); return LD.some(d => d.k === 'prop' && pv.includes(d.p)); }, landIn = bb => bbHit(bb, BBX.ca);
 const bbKm = bb => [dist([bb[0], (bb[1] + bb[3]) / 2], [bb[2], (bb[1] + bb[3]) / 2]) / 1000, dist([bb[0], bb[1]], [bb[0], bb[3]]) / 1000];
 const fMB = mb => mb < 10 ? `${mb.toFixed(1)} MB` : `${Math.round(mb)} MB`;
 function frameBB() {
@@ -2827,7 +3071,7 @@ function offFrameStart() {
 }
 function offFrameEnd() { offFr = false; document.body.classList.remove('framing'); $('offFrame').hidden = true; $('offBar').hidden = true; vis('offl', panel === 'layers'); }
 function offSetup(bb) {
-  const lay = [...(S.base === 'topo' ? ['topo'] : []), ...(S.roads || S.labels ? ['roads'] : []), ...(inNS(bb) && (S.crown || S.wild) ? ['land'] : []), ...(inNS(bb) && S.prop ? ['prop'] : [])];
+  const lay = [...(S.base === 'topo' ? ['topo'] : []), ...(S.roads || S.labels ? ['roads'] : []), ...(landIn(bb) && (S.crown || S.wild || S.fn) ? ['land'] : []), ...(propIn(bb) && S.prop ? ['prop'] : [])];
   let dz = 17;
   const [kw, kh] = bbKm(bb);
   showModal(`<h2>Save this area for offline use</h2>
@@ -2837,12 +3081,12 @@ function offSetup(bb) {
     <p class="sm mute" id="oDzTxt"></p>
     <label>Also save</label>
     ${tog('oTopo', 'Topo map', lay.includes('topo'))}${tog('oRoads', 'Roads &amp; place names', lay.includes('roads'))}
-    ${inNS(bb) ? tog('oLand', 'Crown land, wildlife &amp; protected areas', lay.includes('land')) + tog('oProp', 'Property lines', lay.includes('prop')) : ''}
+    ${landIn(bb) ? tog('oLand', 'Land layers (Crown land, parks, wildlife areas, First Nation lands)', lay.includes('land')) : ''}${propIn(bb) ? tog('oProp', 'Property lines', lay.includes('prop')) : ''}
     <div class="callout" id="oEst"></div>
     <div class="row"><button class="btn pri grow" id="oGo">Download</button><button class="btn grow" id="oX">Cancel</button></div>`, () => {
     const cur = () => [...($('oTopo').checked ? ['topo'] : []), ...($('oRoads').checked ? ['roads'] : []), ...($('oLand')?.checked ? ['land'] : []), ...($('oProp')?.checked ? ['prop'] : [])];
     const est = () => {
-      const c = offCount(bb, offSpecs(dz, cur())), big = c.n > OFF_MAX;
+      const c = offCount(bb, offSpecs(dz, cur(), bb)), big = c.n > OFF_MAX;
       set('oDzTxt', DETAIL.find(d => d[0] === dz)[2].replace(/^./, s => s.toUpperCase()) + '.');
       $('oEst').innerHTML = big ? `<b class="warn">Too big: about ${nf(c.n)} tiles.</b> Pick less detail, or go back and zoom in on a smaller area (up to ${nf(OFF_MAX)} tiles).` : `About <b>${nf(c.n)} tiles, ${fMB(c.mb)}</b>.${c.mb > 60 ? ' Use Wi-Fi if you can.' : ''}`;
       $('oGo').disabled = big; $('oGo').style.opacity = big ? 0.45 : '';
@@ -2853,7 +3097,7 @@ function offSetup(bb) {
     $('oX').onclick = closeModal;
     $('oGo').onclick = () => {
       const a = { id: uid(), name: $('oName').value.trim() || `Hunting area ${offl.length + 1}`, bb: bb.map(v => +v.toFixed(6)), dz, lay: cur(), t: Date.now(), bytes: 0 };
-      a.specs = offSpecs(dz, a.lay); offl.push(a); LS.set('suha.offl', offl); drawOffl(); offRun(a);
+      a.specs = offSpecs(dz, a.lay, a.bb); offl.push(a); LS.set('suha.offl', offl); drawOffl(); offRun(a);
     };
   });
 }
@@ -3370,7 +3614,7 @@ map.on('moveend', () => {
   // MapLibre 4.7 leaves the terrain height frozen after an animated move (tapping 3D, the compass, re-centring), so in 3D
   // the middle of the screen stops matching the map centre: the crosshair, its coordinates and the scent cone drift apart. Unfreeze it.
   if (map.terrain && map._elevationFreeze && !map.isMoving()) { map._elevationFreeze = false; map.triggerRepaint(); }
-  thermSoon(); crossElevUpd(); flowSoon();
+  thermSoon(); crossElevUpd(); flowSoon(); vqSoon(); if (panel === 'layers') landNoteUpd();
   if (!me || S.coneFrom === 'cross') thermPos(); else drawCone();
   if (!me || S.wxFrom === 'map') maybeWx();
   if (S.base === 'hist') wbLocalSoon();
@@ -3479,7 +3723,7 @@ $('updGo').onclick = () => location.reload();
 $('updX').onclick = () => { $('updBar').hidden = true; };
 $('solChip').onclick = () => { solDay = 0; openTab('sun'); };
 
-window.SUHA = { nextMoon, enu, toUTM, toMGRS, declination, sunPos, sunTimes, moon, moonPos, moonEvents, solunar, thermal, fmtC, fDist, fAcc, fSpd, fAlt, wxAt, map, dist, brg, area, kmz, gpx, S, FL, flowBuild, homog, get thermInfo() { return thermInfo; }, get me() { return me; }, get hdg() { return hdg; }, computeTherm, landCheck, panels, openTab,
+window.SUHA = { applyLayers, provsIn, provAt, provsNear, legalOff, legalNote, landCheck, landNote, LD, VQ, offSpecs, offCount, vqLoad, nextMoon, enu, toUTM, toMGRS, declination, sunPos, sunTimes, moon, moonPos, moonEvents, solunar, thermal, fmtC, fDist, fAcc, fSpd, fAlt, wxAt, map, dist, brg, area, kmz, gpx, S, FL, flowBuild, homog, get thermInfo() { return thermInfo; }, get me() { return me; }, get hdg() { return hdg; }, computeTherm, landCheck, panels, openTab,
   mlBBox, offUrls, offSpecs, offCount, tileRange, frameBB, offFrameStart, offSetup, offRun, offCheck, get offl() { return offl; }, get offDl() { return offDl; },
   windRate, winRate, huntWins, stAt, standsHtml, fetchStWx, get stWx() { return stWx; }, presTrend, prAt, presHtml, get wx() { return wx; },
   parseShared, wpLink, wpShareText, earthUrl, offerShared, logJ, openJ, jBuckets, patternsHtml, jFill, get jr() { return jr; }, set jr(v) { jr = v; saveJ(); }, wxSnap,
