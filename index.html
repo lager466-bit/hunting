@@ -395,6 +395,7 @@ body.bt-on #windHud,body.framing #windHud,body.bt-on #measBar{display:none}
 <i class="nl" id="nGray" hidden aria-hidden="true"></i><i class="nl" id="nRed" hidden aria-hidden="true"></i><i class="nl" id="nDim" hidden aria-hidden="true"></i>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="fr.js"></script>
 <script>
 (() => {
 'use strict';
@@ -479,13 +480,52 @@ async function tryCode(v, msgId) {
 
 /* ---------- saved state ---------- */
 const DEF = {
-  coord: 'dd', base: 'sat', wb: null, wbOp: 1, wbChg: true, labels: false, roads: false, hill: false, crown: false, wild: false, fn: false, prop: false,
+  coord: 'dd', base: 'sat', wb: null, wbOp: 1, wbChg: true, labels: false, roads: false, hill: false, crown: false, wild: false, fn: false, prop: false, lang: 'auto',
   tview: 'flow', fT: true, fW: true, fP: true, tmode: 'drift', cone: true, coneFrom: 'me', cross: true, awake: true, decl: 'auto', declOff: 0, t3d: false, wxFrom: 'me',
   dUnit: 'auto-m', aUnit: 'm', sUnit: 'kmh', tUnit: 'c', trkColor: '#ff6b1a', solChip: true, autoGps: false,
   contours: false, night: false, nightDim: 0.35, bdAt: 'me', jMap: true
 };
 const S0 = LS.get('suha.set', {}) || {};
 const S = Object.assign({}, DEF, S0);
+
+/* ---------- language ---------- */
+// French when the phone is set to French, or when chosen under More › Language. The French words are in fr.js.
+// Every piece of text the app writes on screen passes through tr(), which swaps in the French when there is one.
+const LANG = S.lang === 'en' || S.lang === 'fr' ? S.lang : /^fr\b/i.test(navigator.language || '') ? 'fr' : 'en';
+const FR = LANG === 'fr' && !!window.FRD;
+document.documentElement.lang = FR ? 'fr' : 'en';
+const FRT = FR ? new Map(Object.entries(FRD.t)) : null;
+const deHtml = x => x.replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const enHtml = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function tr(x, pats) { // one piece of plain text, in French if there is a translation for it
+  if (!FR || typeof x !== 'string' || !/[A-Za-z]/.test(x)) return x;
+  const m = x.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2].replace(/\s+/g, ' ');
+  let t = pats ? undefined : FRT.get(core);
+  if (t === undefined) for (const [re, r] of pats || FRD.p) if (re.test(core)) { t = core.replace(re, r); break; }
+  if (t === undefined) { if (window.__trMiss && !pats) window.__trMiss.add(core); return x; }
+  return m[1] + t + m[3];
+}
+function trHtml(h) { // the text in a piece of HTML, and the labels people read (not the tags or the code)
+  if (!FR || !/[A-Za-z]/.test(h)) return h;
+  return h.split(/(<[^>]*>)/).map(p => p.charCodeAt(0) === 60
+    ? p.replace(/(\s(?:placeholder|aria-label|title|alt)=")([^"]*)"/g, (a, b, v) => b + enHtml(tr(deHtml(v))).replace(/"/g, '&quot;') + '"')
+       .replace(/(\svalue=")([^"]*)"/g, (a, b, v) => b + enHtml(tr(deHtml(v), FRD.v)).replace(/"/g, '&quot;') + '"')
+    : /[A-Za-z]/.test(p) ? enHtml(tr(deHtml(p))) : p).join('');
+}
+if (FR) {
+  const ih = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  Object.defineProperty(Element.prototype, 'innerHTML', { configurable: true, get() { return ih.get.call(this); }, set(v) { ih.set.call(this, typeof v === 'string' ? trHtml(v) : v); } });
+  const tc = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent');
+  Object.defineProperty(Node.prototype, 'textContent', { configurable: true, get() { return tc.get.call(this); }, set(v) { tc.set.call(this, this.nodeType === 1 && typeof v === 'string' ? tr(v) : v); } });
+  const sa = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function (n, v) { return sa.call(this, n, /^(aria-label|title|placeholder)$/.test(n) ? tr(String(v)) : v); };
+  // the page as it was first written (the app's name stays as it is)
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (!/^(SCRIPT|STYLE)$/.test(n.parentNode.tagName) && !n.parentNode.closest('h1')) { const t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+  for (const el of document.querySelectorAll('[aria-label],[title],[placeholder]')) for (const a of ['aria-label', 'title', 'placeholder']) if (el.hasAttribute(a)) el.setAttribute(a, el.getAttribute(a));
+  // shorter names in the tab bar, so they fit on small phones
+  for (const [k, v, full] of [['therm', 'Therm.', 'Thermiques'], ['sun', 'Lune', 'Solunaire']]) { const b = document.querySelector(`#tabs button[data-tab="${k}"]`); if (b) { b.lastChild.nodeValue = v; b.setAttribute('aria-label', full); } }
+}
 // settings saved by the first version of the app
 if (!('dUnit' in S0) && S0.units === 'imperial') Object.assign(S, { dUnit: 'auto-yd', aUnit: 'ft', sUnit: 'mph', tUnit: 'f' });
 if (!('tview' in S0) && S0.therm === false) S.tview = 'off';
@@ -559,7 +599,7 @@ function area(pts) {
   return Math.abs(s * 6371007.2 ** 2 / 2);
 }
 const circle = (c, r, n = 40) => Array.from({ length: n + 1 }, (_, i) => dest(c, i * 360 / n, r));
-const CARD = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const CARD = FR ? ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'] : ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 const card = d => CARD[Math.round(norm(d) / 22.5) % 16];
 
 /* ---------- formatting ---------- */
@@ -831,7 +871,9 @@ const PROP_DL = JSON.stringify([{ id: 0, source: { type: 'mapLayer', mapLayerId:
 /* ---------- land across Canada ---------- */
 // Each province's own public map services: Crown and public land, parks and wildlife areas, First Nation lands, property lines.
 // Every layer is limited to its province's box, so the map only asks that province's server for tiles there.
-const PN = { pe: 'Prince Edward Island', ns: 'Nova Scotia', nb: 'New Brunswick', nl: 'Newfoundland and Labrador', qc: 'Quebec', on: 'Ontario', mb: 'Manitoba', sk: 'Saskatchewan', ab: 'Alberta', bc: 'British Columbia', yt: 'Yukon', nt: 'Northwest Territories', nu: 'Nunavut' };
+const PN = FR ? { pe: 'Île-du-Prince-Édouard', ns: 'Nouvelle-Écosse', nb: 'Nouveau-Brunswick', nl: 'Terre-Neuve-et-Labrador', qc: 'Québec', on: 'Ontario', mb: 'Manitoba', sk: 'Saskatchewan', ab: 'Alberta', bc: 'Colombie-Britannique', yt: 'Yukon', nt: 'Territoires du Nord-Ouest', nu: 'Nunavut' }
+  : { pe: 'Prince Edward Island', ns: 'Nova Scotia', nb: 'New Brunswick', nl: 'Newfoundland and Labrador', qc: 'Quebec', on: 'Ontario', mb: 'Manitoba', sk: 'Saskatchewan', ab: 'Alberta', bc: 'British Columbia', yt: 'Yukon', nt: 'Northwest Territories', nu: 'Nunavut' };
+const DEP = { pe: "de l'Île-du-Prince-Édouard", ns: 'de la Nouvelle-Écosse', nb: 'du Nouveau-Brunswick', nl: 'de Terre-Neuve-et-Labrador', qc: 'du Québec', on: "de l'Ontario", mb: 'du Manitoba', sk: 'de la Saskatchewan', ab: "de l'Alberta", bc: 'de la Colombie-Britannique', yt: 'du Yukon', nt: 'des Territoires du Nord-Ouest', nu: 'du Nunavut' }; // "of" each province, in French
 const BBX = { ns: [-66.4, 43.4, -59.6, 47.1], nb: [-69.1, 44.5, -63.7, 48.1], pe: [-64.5, 45.9, -61.9, 47.1], nl: [-67.9, 46.5, -52.5, 60.4], qc: [-79.8, 44.9, -57, 62.6], on: [-95.2, 41.6, -74.3, 56.9], mb: [-102.1, 48.9, -88.9, 60.1], sk: [-110.1, 48.9, -101.3, 60.1], ab: [-120.1, 48.9, -109.9, 60.1], bc: [-139.2, 48.2, -114, 60.1], yt: [-141.1, 59.9, -123.7, 69.7], nt: [-136.5, 59.9, -101.9, 78.8], nu: [-120.7, 51.9, -61, 83.2], ca: [-141.1, 41.6, -52.5, 83.2] };
 const GEONB = 'https://geonb.snb.ca/arcgis/rest/services/', QCS = 'https://servicescarto.mern.gouv.qc.ca/pes/rest/services/', SKG = 'https://gis.saskatchewan.ca/arcgis/rest/services/';
 const PEIG = 'https://gis.princeedwardisland.ca/server/rest/services/', ABG = 'https://geospatial.alberta.ca/', PMBC = 'https://geoweb-ags.bc-er.ca/arcgis/rest/services/REFERENCE/PMBC/MapServer';
@@ -1841,6 +1883,7 @@ function drawMeas() {
 /* ---------- legal hunting hours ---------- */
 const legalOff = p => provAt([p[0], p[1]]) === 'bc' ? 36e5 : 18e5; // BC: an hour either side of the sun; elsewhere half an hour
 function legalNote(p) {
+  if (FR) return legalNoteFr(provAt([p[0], p[1]]));
   const k = provAt([p[0], p[1]]), here = ' These times are calculated for this exact spot.';
   if (k === 'ns') return "*Nova Scotia allows hunting from half an hour before sunrise to half an hour after sunset. These times are calculated for this exact spot. The law uses the province's official sunrise and sunset table, which can differ by a few minutes, so check the Hunting &amp; Furharvesting Summary when you're cutting it close.";
   if (k === 'bc') return "*British Columbia allows hunting game (except migratory game birds) from one hour before sunrise to one hour after sunset." + here + " Check the BC hunting regulations synopsis for species with other hours.";
@@ -1848,6 +1891,16 @@ function legalNote(p) {
   if (k === 'on') return "*Ontario allows hunting from half an hour before sunrise to half an hour after sunset, except night raccoon hunting and spring wild turkey hours." + here;
   if (k === 'ab') return "*Alberta doesn't allow hunting from half an hour after sunset to half an hour before sunrise." + here;
   return `*Shown as half an hour before sunrise to half an hour after sunset.${here} Check ${k ? PN[k] + "'s" : 'your province\'s'} hunting guide to confirm the hours there.`;
+}
+
+function legalNoteFr(k) {
+  const here = ' Ces heures sont calculées pour cet endroit précis.';
+  if (k === 'ns') return "*La Nouvelle-Écosse permet la chasse d'une demi-heure avant le lever du soleil à une demi-heure après le coucher." + here + " La loi utilise la table officielle des levers et couchers de soleil de la province, qui peut différer de quelques minutes : vérifiez le sommaire de la chasse et du piégeage quand c'est serré.";
+  if (k === 'bc') return "*La Colombie-Britannique permet la chasse au gibier (sauf les oiseaux migrateurs) d'une heure avant le lever du soleil à une heure après le coucher." + here + " Vérifiez le résumé des règlements de chasse de la C.-B. pour les espèces aux heures différentes.";
+  if (k === 'qc') return "*Le Québec permet la chasse de la plupart des espèces d'une demi-heure avant le lever du soleil à une demi-heure après le coucher (la chasse au dindon sauvage se termine à midi)." + here;
+  if (k === 'on') return "*L'Ontario permet la chasse d'une demi-heure avant le lever du soleil à une demi-heure après le coucher, sauf la chasse au raton laveur la nuit et les heures du dindon sauvage au printemps." + here;
+  if (k === 'ab') return "*L'Alberta interdit la chasse d'une demi-heure après le coucher du soleil à une demi-heure avant le lever." + here;
+  return `*Indiqué d'une demi-heure avant le lever du soleil à une demi-heure après le coucher.${here} Vérifiez le guide de chasse ${k ? DEP[k] : 'de votre province'} pour confirmer les heures.`;
 }
 
 /* ---------- which province ---------- */
@@ -1927,11 +1980,31 @@ const COVX = { // why a spot missing from a partial Crown land map can still be 
   ab: 'Those maps show the Green Area and grazing leases only.',
   mb: "Manitoba's map shows provincial forests only, not all Crown land."
 };
-const landWhere = () => { const k = provHere(); return k ? '· ' + PN[k] : '· outside Canada'; };
+const COV_FR = {
+  ns: "Terres de la Couronne, aires de gestion de la faune, parcs et refuges, et limites de propriété avec PID. Activez les terres de la Couronne avec les limites de propriété : les parcelles sans ombrage de la Couronne sont privées ou à un autre propriétaire.",
+  nb: 'Terres de la Couronne et limites de propriété avec PID (GeoNB), plus les parcs et les aires protégées.',
+  pe: "Limites de propriété avec PID, aires de gestion de la faune, parcs et aires protégées. La carte des terres publiques de l'Î.-P.-É. n'est pas en ligne, alors les terres de la Couronne ne sont pas ombrées; la majeure partie de l'île est privée.",
+  nl: "Les terres concédées ou louées par la Couronne sont ombrées en orange quand vous vous rapprochez; la plupart des autres terres appartiennent à la Couronne. Les registres de la Couronne n'incluent pas tous les lots privés, alors surveillez les maisons, chalets, clôtures et affiches.",
+  qc: "Les terres du domaine de l'État sont ombrées en vert, avec les ZEC, les réserves fauniques et les pourvoiries à droits exclusifs par-dessus. Les limites de propriété du Québec ne sont pas disponibles.",
+  on: "Les terres de la Couronne sont ombrées en vert, plus les parcs et les réserves de conservation. Les limites de propriété de l'Ontario ne sont pas publiques.",
+  mb: "Le Manitoba ne publie pas de carte complète des terres de la Couronne. Les forêts provinciales (terres de la Couronne), les aires de gestion de la faune, les refuges et les zones fermées à la chasse sont affichés; ils ont besoin de réseau.",
+  sk: "Les terres agricoles de la Couronne (par quart de section) et les terres fauniques sont ombrées en vert, avec les réserves de gibier et les refuges en rouge. Les terres forestières de la Couronne du nord ne sont pas ombrées.",
+  ab: "La zone verte (surtout des terres forestières publiques) est ombrée en vert pâle et les baux de pâturage sur terres publiques en jaune. Communiquez avec le titulaire du bail avant de chasser sur un bail. Les limites de propriété de l'Alberta ne sont pas publiques.",
+  bc: "Les parcelles de la Couronne sont ombrées en vert, et les limites de propriété montrent les PID. Une terre sans aucune parcelle est habituellement une terre de la Couronne non arpentée.",
+  yt: "Les parcs, les aires protégées et les terres visées par un règlement des Premières Nations sont affichés. Il n'y a pas de carte des terres de la Couronne pour les territoires.",
+  nt: "Les parcs, les aires protégées et les terres visées par un règlement autochtone sont affichés. Il n'y a pas de carte des terres de la Couronne pour les territoires.",
+  nu: "Les parcs, les aires protégées et les terres appartenant aux Inuits sont affichés. Il n'y a pas de carte des terres de la Couronne pour les territoires."
+};
+const COVX_FR = {
+  sk: "Ces cartes ne montrent que les terres agricoles de la Couronne et les terres fauniques, pas les terres forestières de la Couronne du nord.",
+  ab: 'Ces cartes ne montrent que la zone verte et les baux de pâturage.',
+  mb: "La carte du Manitoba ne montre que les forêts provinciales, pas toutes les terres de la Couronne."
+};
+const landWhere = () => { const k = provHere(); return k ? '· ' + PN[k] : FR ? '· hors du Canada' : '· outside Canada'; };
 function landNote() {
   const k = provHere();
-  if (!k) return 'The land layers cover Canada.';
-  return COV[k] + (LD.some(d => d.k === 'prop' && d.p === k) ? ' Property lines appear when you zoom in to about 1 km across the screen.' : '');
+  if (!k) return FR ? 'Les couches des terres couvrent le Canada.' : 'The land layers cover Canada.';
+  return (FR ? COV_FR : COV)[k] + (LD.some(d => d.k === 'prop' && d.p === k) ? FR ? ' Les limites de propriété apparaissent quand l\'écran couvre environ 1 km de large.' : ' Property lines appear when you zoom in to about 1 km across the screen.' : '');
 }
 function landNoteUpd() { if ($('landNote')) { set('landNote', landNote()); set('landWhere', landWhere()); } if (legendFor && legendFor !== (provHere() || '') && $('legBox')?.open) loadLegend(); }
 
@@ -1992,6 +2065,12 @@ function ringsArea(rings) { // outer rings add, holes subtract (Esri: outer cloc
 }
 function showParcel(rings) { map.getSource('parcel')?.setData(rings ? { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: rings } } : empty); }
 // where to find a parcel's owner, by province
+const OWN_FR = {
+  ns: pid => `La province ne donne pas les noms des propriétaires gratuitement. Pour trouver le propriétaire inscrit du PID ${pid} : cherchez-le dans <b>Property Online</b> (Service Nova Scotia, abonnement mensuel), demandez-le à <b>ViewPoint.ca</b> (paiement par demande), ou informez-vous à un <b>bureau d'enregistrement foncier</b> (petits frais de recherche).`,
+  nb: pid => `Les noms des propriétaires ne sont pas affichés. Pour trouver le propriétaire du PID ${pid}, cherchez-le dans le registre foncier de <b>Service Nouveau-Brunswick</b> (frais) ou informez-vous à un bureau de Service Nouveau-Brunswick.`,
+  pe: pid => `Les noms des propriétaires ne sont pas affichés. Pour trouver le propriétaire du PID ${pid}, cherchez-le dans <b>GeoLinc Plus</b> (gouvernement de l'Î.-P.-É., abonnement) ou informez-vous au bureau d'enregistrement foncier.`,
+  bc: pid => `Les noms des propriétaires ne sont pas affichés. Pour trouver le propriétaire du PID ${pid}, cherchez le titre auprès de la <b>Land Title and Survey Authority of BC</b> (LTSA, frais par titre).`
+};
 const OWN = {
   ns: pid => `The province doesn't give owner names for free. To find the registered owner of PID ${pid}: search it in <b>Property Online</b> (Service Nova Scotia, monthly subscription), request it from <b>ViewPoint.ca</b> (pay per request), or ask at any <b>Land Registry office</b> (small search fee).`,
   nb: pid => `Owner names aren't shown. To find the owner of PID ${pid}, search it through <b>Service New Brunswick</b>'s land registry (fee) or ask at a Service New Brunswick office.`,
@@ -2001,7 +2080,7 @@ const OWN = {
 const pidOf = at => { for (const [k, v] of Object.entries(at || {})) if (/^pid$/i.test(k) && v != null && v !== '' && v !== 'Null') return String(v); return ''; };
 async function landCheck(p, out) {
   const pv = provsNear(p), home = provAt(p) || pv[0] || '';
-  out.innerHTML = `<p class="mute sm">Checking the ${home ? esc(PN[home]) + ' and ' : ''}federal land maps…</p>`;
+  out.innerHTML = FR ? `<p class="mute sm">Consultation des cartes des terres ${home ? esc(DEP[home]) + ' et ' : ''}fédérales…</p>` : `<p class="mute sm">Checking the ${home ? esc(PN[home]) + ' and ' : ''}federal land maps…</p>`;
   const use = LD.filter(d => d.p === 'ca' || pv.includes(d.p)), vq = VQ.filter(v => pv.includes(v.p));
   const [rs, vs] = await Promise.all([Promise.allSettled(use.map(d => identify(d.svc, p, d.il || 'all', d.k === 'prop', d.dl))), Promise.allSettled(vq.map(v => vqAt(v, p)))]);
   const hit = { crown: [], wild: [], fn: [], prop: [] }, okd = new Set();
@@ -2013,18 +2092,19 @@ async function landCheck(p, out) {
   const cr = hit.crown.filter(h => !h.d.granted), gr = hit.crown.filter(h => h.d.granted);
   let h = '';
   if (cr.length) h += `<h3>Crown &amp; public land</h3>${landHtml(cr)}${cr.filter(c => c.d.tip).map(c => `<p class="sm">${esc(c.d.tip)}</p>`).slice(0, 1).join('')}`;
-  else if (!crOk) { if (home && !crD.length) h += `<p class="sm">${esc(PN[home])} has no Crown land map in the app.</p>`; }
+  else if (!crOk) { if (home && !crD.length) h += FR ? `<p class="sm">Pas de carte des terres de la Couronne ${esc(DEP[home])} dans l'application.</p>` : `<p class="sm">${esc(PN[home])} has no Crown land map in the app.</p>`; }
   else if (home === 'nl') h += gr.length ? `<h3>Granted or leased by the Crown</h3>${landHtml(gr)}<p class="sm">This land has been granted or leased, so it's most likely private or leased. Get the owner's permission before you hunt.</p>`
     : `<p><b>No Crown grant or lease on record here</b>, so this is most likely Crown land. The Crown's records don't include every private lot: watch for homes, cabins, fences and postings.</p>`;
   else if (home === 'bc') h += parcel ? `<p><b>Titled parcel, not a Crown parcel</b>: most likely private or other ownership.</p>` : `<p><b>No parcel at this spot.</b> In BC, land with no parcel is usually unsurveyed Crown land.</p>`;
-  else if (crD.some(d => d.full)) h += `<p><b>Not Crown land</b> on ${esc(PN[home])}'s Crown land map${hit.fn.length ? '' : parcel ? ', so this parcel is most likely private' : '. It is likely private or other ownership'}.</p>`;
-  else h += `<p><b>Not on ${esc(PN[home])}'s public land maps.</b> ${esc(COVX[home] || '')}</p>`;
+  else if (crD.some(d => d.full)) h += FR ? `<p><b>Pas une terre de la Couronne</b> selon la carte des terres de la Couronne ${esc(DEP[home])}${hit.fn.length ? '' : parcel ? ', alors cette parcelle est probablement privée' : ". C'est probablement une terre privée ou à un autre propriétaire"}.</p>`
+    : `<p><b>Not Crown land</b> on ${esc(PN[home])}'s Crown land map${hit.fn.length ? '' : parcel ? ', so this parcel is most likely private' : '. It is likely private or other ownership'}.</p>`;
+  else h += FR ? `<p><b>Absent des cartes des terres publiques ${esc(DEP[home])}.</b> ${esc(COVX_FR[home] || '')}</p>` : `<p><b>Not on ${esc(PN[home])}'s public land maps.</b> ${esc(COVX[home] || '')}</p>`;
   if (parcel) {
     const at = parcel.x.attributes, pid = pidOf(at), rings = parcel.x.geometry?.rings, ac = rings ? ringsArea(rings) : null, upd = /^\d{8}$/.test(at.UPDAT_DATE || '') ? `${at.UPDAT_DATE.slice(0, 4)}-${at.UPDAT_DATE.slice(4, 6)}-${at.UPDAT_DATE.slice(6)}` : '';
     showParcel(rings || null);
     h += `<h3>Property parcel</h3><div class="land"><b>PID ${esc(pid)}</b>${ac ? `<div>About ${fArea(ac)}</div>` : ''}${upd ? `<div><span>Boundary last updated:</span> ${esc(upd)}</div>` : ''}<div><span>Outlined on the map in light blue.</span></div></div>
       <div class="row"><button class="btn sm grow" data-pid="${esc(pid)}">Copy PID</button><button class="btn sm grow" data-clr="1">Clear outline</button></div>
-      ${cr.length ? '' : `<p class="sm">${(OWN[parcel.d.p] || OWN.nb)(esc(pid))} Get the owner's permission before you hunt.</p>`}`;
+      ${cr.length ? '' : FR ? `<p class="sm">${(OWN_FR[parcel.d.p] || OWN_FR.nb)(esc(pid))} Obtenez la permission du propriétaire avant de chasser.</p>` : `<p class="sm">${(OWN[parcel.d.p] || OWN.nb)(esc(pid))} Get the owner's permission before you hunt.</p>`}`;
   } else if (use.some(d => d.k === 'prop' && okd.has(d))) { showParcel(null); h += '<p class="mute sm">No property parcel found at this exact spot (it may be on a road, a lake or a parcel edge).</p>'; }
   const nm = x => Object.entries(x.attributes || {}).find(([k]) => FLBL[fnorm(k)] === 'Name')?.[1] || '';
   hit.wild = hit.wild.filter((w, i) => !w.d.park || !nm(w.x) || !hit.wild.some((o, j) => j !== i && !o.d.park && nm(o.x) === nm(w.x))); // the same area from two maps
@@ -2035,9 +2115,9 @@ async function landCheck(p, out) {
     else if (park) h += "<p class=\"sm\">Hunting isn't allowed in national parks or in many provincial parks and reserves. Check this area's rules.</p>";
   }
   if (hit.fn.length) h += `<h3>First Nation land</h3>${landHtml(hit.fn)}<p class="sm">Reserve and settlement lands have their own rules. Ask the First Nation or community before you hunt here.</p>`;
-  if (failed) h += `<p class="mute sm">Couldn't reach ${failed === use.length + vq.length ? 'the' : 'some of the'} land map services (no signal, or a service is down).</p>`;
-  const by = [...new Set([...use, ...vq].map(d => d.by))];
-  out.innerHTML = h + `<p class="mute sm">Data: ${esc(by.join(' · '))}. Property lines are for reference only, not legal survey boundaries. Confirm boundaries, postings and hunting rules on the ground.</p>`;
+  if (failed) h += FR ? `<p class="mute sm">Impossible de joindre ${failed === use.length + vq.length ? 'les' : 'certains'} services de cartes des terres (pas de réseau, ou un service en panne).</p>` : `<p class="mute sm">Couldn't reach ${failed === use.length + vq.length ? 'the' : 'some of the'} land map services (no signal, or a service is down).</p>`;
+  const by = [...new Set([...use, ...vq].map(d => tr(d.by)))];
+  out.innerHTML = h + (FR ? `<p class="mute sm">Données : ${esc(by.join(' · '))}. Les limites de propriété sont fournies à titre indicatif seulement; ce ne sont pas des limites d'arpentage légales. Vérifiez les limites, les affiches et les règles de chasse sur le terrain.</p>` : `<p class="mute sm">Data: ${esc(by.join(' · '))}. Property lines are for reference only, not legal survey boundaries. Confirm boundaries, postings and hunting rules on the ground.</p>`);
   for (const el of out.querySelectorAll('[data-pid]')) el.onclick = () => copy(el.dataset.pid);
   for (const el of out.querySelectorAll('[data-clr]')) el.onclick = () => { showParcel(null); el.remove(); };
 }
@@ -2210,7 +2290,7 @@ function windRelText(w) {
   return r < 180 ? 'Crosswind from your right' : 'Crosswind from your left';
 }
 function windDial(w) {
-  return `<svg viewBox="-60 -60 120 120" class="dial"><circle r="55" fill="#101711" stroke="rgba(255,255,255,.15)" stroke-width="2"/>${['N', 'E', 'S', 'W'].map((l, i) => `<text x="${(Math.sin(i * Math.PI / 2) * 44).toFixed(1)}" y="${(-Math.cos(i * Math.PI / 2) * 44 + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="${l === 'N' ? '#ff453a' : '#a3ae9f'}">${l}</text>`).join('')}<g transform="rotate(${norm(w.wd + 180)})"><path d="M0-32L11-11H3.5V30H-3.5V-11H-11Z" fill="#ff6b1a" stroke="#000" stroke-width="1"/></g></svg>`;
+  return `<svg viewBox="-60 -60 120 120" class="dial"><circle r="55" fill="#101711" stroke="rgba(255,255,255,.15)" stroke-width="2"/>${['N', 'E', 'S', FR ? 'O' : 'W'].map((l, i) => `<text x="${(Math.sin(i * Math.PI / 2) * 44).toFixed(1)}" y="${(-Math.cos(i * Math.PI / 2) * 44 + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="${l === 'N' ? '#ff453a' : '#a3ae9f'}">${l}</text>`).join('')}<g transform="rotate(${norm(w.wd + 180)})"><path d="M0-32L11-11H3.5V30H-3.5V-11H-11Z" fill="#ff6b1a" stroke="#000" stroke-width="1"/></g></svg>`;
 }
 function hoursStrip() {
   if (!wx?.h) return '';
@@ -2401,6 +2481,140 @@ function guideHtml() {
   ].join('');
 }
 
+function guideHtmlFr() {
+  return [
+    G('Pour commencer', `<ul>
+      <li><b>Juste regarder la carte</b> permet de naviguer sans GPS. <b>Démarrer le GPS et la boussole</b> active tout : autorisez la position et le mouvement pour que votre flèche vous suive et tourne avec vous.</li>
+      <li>Ouvrez toujours l'application à partir de son icône sur l'écran d'accueil. C'est là que vos réglages, repères et traces sont enregistrés.</li>
+      <li>Les boutons en bas ouvrent des panneaux comme celui-ci. Touchez le <b>✕ encerclé</b> en haut d'un panneau, ou le même bouton encore, pour le fermer.</li>
+      <li>L'application est gratuite pendant 7 jours, puis 25,00 $ pour la débloquer pour de bon avec un code d'accès (voir <b>Essai gratuit et codes d'accès</b> plus bas).</li></ul>`),
+    G('La carte', `<ul>
+      <li>Vous êtes la <b>flèche orange</b>. Elle pointe dans la direction de votre téléphone; le faisceau montre votre champ de vision.</li>
+      <li>La <b>pastille GPS</b> (en haut à gauche) montre la précision de votre position : vert sous 10 m, jaune sous 30 m, rouge pour un signal faible.</li>
+      <li>La <b>lecture du réticule</b> juste en dessous donne les coordonnées du réticule, sa distance et son azimut par rapport à vous, et son altitude. Touchez-la pour passer entre décimal, DMS, DDM, UTM et MGRS.</li>
+      <li><b>Deux doigts :</b> pincez pour zoomer, tournez pour faire pivoter la carte, et glissez les deux doigts vers le haut ou le bas pour l'incliner.</li>
+      <li>La <b>boussole</b> (en haut à droite) indique le nord. Touchez-la pour revenir au nord en haut et à plat.</li>
+      <li>Le <b>bouton flèche</b> vous suit : touchez une fois pour garder la carte centrée sur vous, encore une fois pour le mode boussole, où la carte tourne avec vous.</li>
+      <li>La <b>3D</b> relève les collines pour voir les crêtes et les coulées. Touchez encore pour revenir.</li>
+      <li><b>Appuyez longuement</b> n'importe où pour un menu : Déposer un repère, Aller ici, Copier les coordonnées, À qui est ce terrain?, Noter une observation ici, Google Earth.</li>
+      <li>Le <b>bouton œil rouge</b> active le mode nuit rouge. Le bouton rouge <b>SOS</b> ouvre l'écran d'urgence.</li></ul>`),
+    G('Incliner la carte au ras du sol', `<ol>
+      <li>Touchez <b>3D</b> pour relever les collines.</li>
+      <li>Posez deux doigts côte à côte sur la carte, à la même hauteur et à environ 2 cm l'un de l'autre.</li>
+      <li>Glissez les deux doigts droit vers le <b>haut</b>. La carte bascule vers l'horizon, presque au ras du sol, avec le ciel en haut. Glissez vers le bas pour la remettre à plat.</li>
+      <li>Tournez vos deux doigts comme un bouton pour regarder une pente d'un autre côté.</li></ol>
+      <p class="sm mute">Si ça zoome ou tourne à la place, vos doigts se sont écartés ou ont pivoté : gardez-les à la même hauteur et poussez droit vers le haut. Si la 3D est désactivée, incliner au-delà d'environ un tiers l'active. Touchez la boussole pour revenir à plat avec le nord en haut.</p>`),
+    G('Repères', `<ul>
+      <li>Touchez le <b>bouton épingle</b> à droite pour marquer exactement l'endroit où vous êtes.</li>
+      <li>Choisissez ce que c'est (mirador, frottage, grattage, caméra de chasse, votre camion et plus), donnez-lui un nom, ajoutez des notes si vous voulez, et touchez <b>Enregistrer</b>.</li>
+      <li>Pour marquer un autre endroit, appuyez longuement sur la carte et touchez <b>Déposer un repère</b>.</li>
+      <li>L'onglet <b>Repères</b> liste vos repères, du plus proche au plus loin, avec la distance et la direction de chacun.</li></ul>`),
+    G('Se rendre à un endroit', `<ul>
+      <li>Dans <b>Repères</b>, touchez la flèche à côté d'un repère, ou appuyez longuement sur la carte et touchez <b>Aller ici</b>.</li>
+      <li>La barre en haut montre la distance, l'azimut et de combien tourner à gauche ou à droite.</li>
+      <li>Si vous avez marqué votre camion, <b>Me guider jusqu'au camion</b> vous y amène directement.</li>
+      <li>À environ 10 m, l'application vous dit que vous êtes arrivé.</li></ul>`),
+    G('Enregistrer une trace', `<ul>
+      <li>Ouvrez <b>Trace</b> et touchez <b>Commencer l'enregistrement</b>. Choisissez une couleur pour la trace.</li>
+      <li>La pastille rouge en haut montre la distance et le temps; l'onglet Trace montre la distance, le temps, le temps en mouvement, la vitesse, l'altitude, la montée et le cap.</li>
+      <li>Touchez <b>❚❚ Pause</b> quand vous arrêtez, et <b>Arrêter et enregistrer</b> quand vous avez fini. Donnez-lui un nom.</li>
+      <li>Sous les traces enregistrées, touchez l'œil pour en afficher ou masquer une, ou touchez la trace pour changer sa couleur, voir ses statistiques ou l'exporter.</li>
+      <li>Gardez l'application ouverte et l'écran allumé pendant l'enregistrement : l'iPhone met les apps Web en pause en arrière-plan, alors l'application garde votre écran allumé.</li></ul>`),
+    G('Vent', `<ul>
+      <li>Le <b>bouton vent</b> (en bas à gauche) pointe dans la direction où souffle le vent, avec la vitesse et les rafales à côté.</li>
+      <li>Touchez-le, ou l'onglet <b>Vent</b>, pour les prévisions : direction, vitesse, rafales, température, humidité, nuages et pression.</li>
+      <li>En mode boussole, il vous dit si le vent est de face, de dos, ou de travers par la gauche ou la droite.</li>
+      <li>Faites défiler les 24 prochaines heures pour planifier quel mirador chasser et quand. Obtenez les prévisions pour votre position GPS ou pour le centre de la carte.</li></ul>`),
+    G('Thermiques et odeur', `<ul>
+      <li>Les thermiques sont les lents courants d'air qui emportent votre odeur vers le haut ou le bas des collines. L'application les calcule à partir du terrain, du soleil et des prévisions.</li>
+      <li>Traits <b>bleus</b> : descendants. L'air frais glisse vers le bas et s'accumule dans les bas-fonds (la lueur bleue). <b>Orange</b> : montants. L'air réchauffé par le soleil monte et s'élève des hauteurs (la lueur orange). <b>Violet</b> : en bascule. Les fins traits <b>blancs</b> sont le vent au sol.</li>
+      <li>Dans l'onglet <b>Thermiques</b>, glissez l'heure de la prévision pour voir comment un mirador chasse à la première lumière, à midi ou à la dernière lumière.</li>
+      <li>Le <b>cône d'odeur</b> montre où va votre odeur, à partir de vous ou du réticule. Mettez le réticule sur un mirador pour le vérifier avant d'y marcher.</li>
+      <li>Passez aux flèches si vous préférez, ou activez et désactivez chaque couche.</li>
+      <li><b>Inclinez la carte</b> pour voir l'air en 3D : les thermiques montants quittent les pentes et grimpent; les thermiques descendants tombent au sol et glissent vers le bas. Avec le cône d'odeur activé, des <b style="color:#f0ff5a">traits jaunes</b> montrent votre odeur qui s'éloigne, en montant ou en descendant avec l'air. L'onglet Therm. (Thermiques) vous dit aussi si votre odeur monte, descend et colle au sol, ou reste basse dans le vent.</li>
+      <li>Les thermiques sont des estimations : vérifiez toujours avec une poudre témoin ou de l'asclépiade.</li></ul>`),
+    G('Périodes solunaires', `<ul>
+      <li>Les <b>majeures</b> (orange, environ 2 heures) sont quand la lune est au zénith ou au nadir. Les <b>mineures</b> (bleu, environ 1 heure) sont le lever et le coucher de la lune. Une étoile marque une période qui coïncide avec le lever ou le coucher du soleil.</li>
+      <li>La barre montre toute la journée, avec le jour ombré et une ligne blanche pour maintenant. Chaque jour reçoit jusqu'à 4 étoiles.</li>
+      <li>Faites défiler pour le lever et le coucher de la lune, la prochaine pleine lune, les heures légales de chasse et les 7 prochains jours. Touchez les flèches pour voir un autre jour.</li>
+      <li>Quand une période est en cours, une pastille sur la carte vous le dit. Touchez-la pour ouvrir l'onglet Lune (solunaire).</li></ul>`),
+    G('Cartes hors ligne', `<ul>
+      <li>Ouvrez <b>Couches</b> et touchez <b>Enregistrer un secteur pour l'utiliser hors ligne</b>. Déplacez et zoomez la carte pour que le cadre bleu couvre votre secteur de chasse, puis touchez <b>Enregistrer ce secteur</b>.</li>
+      <li>Choisissez le détail : <b>Bon</b> montre les sentiers, les coupes et les clairières, <b>Net</b> montre les arbres un par un, et <b>Très net</b> va aussi près que la carte le permet. La taille s'affiche avant le téléchargement.</li>
+      <li>Les photos satellites et le relief sont toujours enregistrés, alors la 3D, les thermiques, les courbes de niveau et l'altitude fonctionnent aussi hors ligne. Vous pouvez ajouter la carte topo, les chemins, les couches des terres et les limites de propriété.</li>
+      <li>Gardez l'application ouverte jusqu'à ce qu'elle dise que le secteur est enregistré. Dans <b>Couches</b>, les secteurs enregistrés apparaissent en cadres bleus pointillés. <b>Mettre à jour</b> termine un secteur interrompu ou le rafraîchit, et <b>Supprimer</b> libère l'espace.</li>
+      <li>Si vous zoomez plus près que le détail enregistré, la carte garde la photo la plus proche qu'elle a, juste plus floue.</li></ul>`),
+    G('Courbes de niveau', `<ul>
+      <li>Dans <b>Couches</b>, activez <b>Courbes de niveau</b>. Elles apparaissent quand l'écran couvre environ 10 km de large ou moins. Les lignes plus épaisses indiquent leur altitude.</li>
+      <li>Des lignes serrées veulent dire une pente raide; espacées, un terrain plat. Cherchez les replats (une marche plate dans une pente, où les lignes s'écartent), les cols (un creux entre deux sommets) et les passages étroits où les lignes se resserrent.</li>
+      <li>Elles sont en pieds si votre unité d'altitude est le pied (<b>Plus › Unités</b>), sinon en mètres. Elles viennent de la carte du relief, alors elles fonctionnent hors ligne dans un secteur enregistré.</li></ul>`, true),
+    G('Planificateur de vent pour miradors', `<ul>
+      <li>Touchez un mirador ou une cache sur la carte (ou dans <b>Repères</b>), puis touchez <b>🧭 Bons vents</b>.</li>
+      <li>Touchez chaque vent qui lui convient : la direction <b>d'où</b> souffle le vent. Pas certain? Touchez d'où arrivent les chevreuils, et l'application choisit les vents qui éloignent votre odeur.</li>
+      <li>L'onglet <b>Vent</b> note ensuite chaque mirador pour les six prochaines chasses, matins et soirs, et nomme le meilleur mirador pour la prochaine. Vert : bon vent; rouge : mauvais vent; jaune : faible, en rafales ou limite.</li>
+      <li>Sur la carte, l'anneau du mirador montre le vent en ce moment : vert, jaune ou rouge.</li>
+      <li>Sous 5 km/h, ce sont les thermiques qui décident où va votre odeur : voyez l'onglet <b>Therm.</b> (thermiques).</li></ul>`, true),
+    G('Tendance de la pression', `<ul>
+      <li>L'onglet <b>Vent</b> montre si la pression monte, est stable ou baisse, de combien elle a changé dans les 3 et 12 dernières heures, et un graphique de la journée passée et de la suivante.</li>
+      <li>Le Journal enregistre la tendance avec chaque observation, pour voir si elle compte là où vous chassez.</li></ul>`, true),
+    G('Journal de chasse', `<ul>
+      <li>Ouvrez <b>Journal</b> et touchez <b>Noter une observation</b> chaque fois que vous voyez ou entendez des chevreuils, faites un tir ou voulez noter quelque chose. Touchez + pour les mâles, les biches et les faons, et ajoutez ce qu'ils faisaient et dans quelle direction ils allaient.</li>
+      <li>L'application garde l'endroit (votre position GPS ou le réticule) et le mirador le plus proche, et ajoute toute seule le vent, la température, la pression et la lune. Noté sans réseau? La météo se remplit plus tard.</li>
+      <li>Vous pouvez aussi appuyer longuement sur la carte et toucher <b>Noter une observation ici</b>.</li>
+      <li>Après 3 observations, <b>Tendances</b> montre par quels vents, à quels moments, avec quelle pression et quelle lune vous voyez des chevreuils, pour tous vos endroits ou un seul mirador, tous les chevreuils ou les mâles seulement.</li>
+      <li>Les entrées apparaissent en points sur la carte; touchez-en une pour la voir. <b>Exporter</b> crée un fichier qui s'ouvre dans Excel.</li></ul>`, true),
+    G('Piste de sang', `<ol>
+      <li>Après le tir, ouvrez <b>Journal</b> et touchez <b>Commencer une piste de sang</b>, ou notez un <b>Tir</b>.</li>
+      <li>Indiquez d'où vous avez tiré. Puis mettez le réticule où se tenait le chevreuil et touchez <b>Fixer l'endroit de l'impact</b>. La distance du tir s'affiche.</li>
+      <li>Choisissez combien de temps attendre. Si l'application est ouverte, elle sonne quand c'est l'heure.</li>
+      <li>Suivez la piste. Touchez <b>＋ Sang</b> à chaque trace trouvée (ou <b>＋ Beaucoup</b>), et <b>Perdue</b> là où elle s'arrête. La piste se dessine en rouge, le dernier sang a un anneau jaune, et votre trace s'enregistre en chemin.</li>
+      <li><b>Aller au dernier sang</b> vous y ramène. <b>Retrouvé</b> marque la récolte et la note dans le Journal.</li></ol>
+      <p class="sm mute">Le GPS est précis à environ 5 à 10 m en forêt, alors marquez aussi le sang avec du ruban. Pour marquer du sang devant vous plutôt que là où vous êtes, mettez <b>Marquer à</b> sur le réticule.</p>`, true),
+    G('Urgence (SOS)', `<ul>
+      <li>Touchez le bouton rouge <b>SOS</b> sur la carte. Il affiche vos coordonnées en gros caractères à lire au 911, avec un bouton pour appeler le 911.</li>
+      <li>Ajoutez les personnes à texter sous <b>Contacts d'urgence</b>. Une touche ouvre un texto avec votre position et un lien vers la carte; vous n'avez qu'à l'envoyer.</li>
+      <li>L'écran montre aussi combien de lumière il reste, vous guide jusqu'à votre camion si vous l'avez marqué, et fait trois coups de sifflet forts, le signal de détresse.</li>
+      <li>L'écran d'urgence fonctionne même après la fin de l'essai gratuit.</li></ul>`, true),
+    G('Mode nuit rouge', `<ul>
+      <li>Touchez le <b>bouton œil rouge</b> à droite pour passer tout l'écran en rouge tamisé, pour ne pas nuire à votre vision de nuit ni éclairer votre visage dans le mirador. Touchez-le encore pour revenir.</li>
+      <li>Réglez l'intensité sous <b>Plus › Mode nuit</b>, et baissez aussi la luminosité du téléphone.</li></ul>`, true),
+    G('Partager un repère', `<ul>
+      <li>Touchez un repère et touchez <b>Partager</b> pour l'envoyer par texto. Le message contient son nom, ses coordonnées, un lien Google Maps et un lien pour cette application.</li>
+      <li>Quand quelqu'un vous en envoie un, copiez tout le message, ouvrez l'application, touchez <b>Repères › Ajouter un endroit partagé</b>, puis <b>Coller</b>. Des coordonnées seules fonctionnent aussi.</li></ul>`, true),
+    G('Couches, historique et terres', `<ul>
+      <li>Dans <b>Couches</b>, choisissez Satellite, Topo ou Historique.</li>
+      <li><b>Historique :</b> glissez la barre des dates pour parcourir les photos satellites jusqu'en 2014. La carte change à chaque date en glissant. Avec <b>Seulement les dates où la photo change ici</b> activé, les dates qui montrent la même photo sont sautées. <b>‹ Plus ancienne</b> et <b>Plus récente ›</b> avancent d'une date à la fois, et le curseur de mélange combine avant et maintenant pour montrer les vieilles coupes, la repousse et les nouveaux chemins.</li>
+      <li><b>L'historique de Google Earth :</b> touchez <b>🌍 Ouvrir cet endroit dans Google Earth</b> dans Couches (ou appuyez longuement sur un endroit et touchez <b>Google Earth</b>). Les coordonnées sont aussi copiées : si Google Earth s'ouvre sur son écran d'accueil, collez-les dans sa barre de recherche. Activez ensuite <b>l'imagerie historique</b> dans Google Earth pour voir toutes ses dates à cet endroit, photos d'hiver et vieilles photos aériennes comprises. <span class="new">NOUVEAU</span></li>
+      <li><b>Les terres, partout au Canada :</b> sous <b>Terres</b>, activez les terres de la Couronne et terres publiques, les parcs et aires fauniques (avec les zones fermées à la chasse en rouge), et les réserves et terres des Premières Nations. Les cartes officielles de chaque province sont utilisées, alors ce qui s'affiche dépend de ce que la province publie; la ligne sous les interrupteurs dit ce qui est couvert là où est la carte. <span class="new">NOUVEAU</span></li>
+      <li>Activez les <b>limites de propriété</b> et rapprochez-vous : en Nouvelle-Écosse, au Nouveau-Brunswick, à l'Île-du-Prince-Édouard et en Colombie-Britannique, chaque parcelle est tracée en jaune avec son PID. Les autres provinces ne publient pas leurs limites de propriété gratuitement.</li>
+      <li>Appuyez longuement sur un endroit et touchez <b>À qui est ce terrain?</b> L'application consulte les cartes de la province et vous dit si c'est une terre de la Couronne, un parc, une aire faunique ou une terre des Premières Nations, et trace la parcelle en bleu clair avec son PID et sa superficie là où il y a des limites de propriété. Les noms des propriétaires ne sont pas gratuits, alors elle vous dit où chercher le PID. Obtenez la permission du propriétaire avant de chasser.</li></ul>`),
+    G('Outils et réglages', `<ul>
+      <li>Dans <b>Plus</b>, <b>Mesurer</b> permet de mesurer une distance, ou une superficie en acres et en hectares.</li>
+      <li>Sous Unités, choisissez mètres, kilomètres, verges, pieds ou milles, avec des réglages séparés pour l'altitude, la vitesse et la température.</li>
+      <li>La boussole utilise le nord géographique pour correspondre à la carte. Si elle ne s'aligne pas sur un chemin dans l'axe duquel vous êtes, ajustez le curseur de réglage fin.</li>
+      <li>Les réglages s'enregistrent dès que vous les changez. Vous pouvez faire démarrer le GPS tout seul à l'ouverture de l'application.</li>
+      <li><b>Tout sauvegarder</b> crée un seul fichier avec vos réglages, repères, traces, journal et contacts d'urgence, à restaurer sur un nouveau téléphone. Exportez en GPX pour d'autres apps GPS, ou en KMZ pour Google Earth.</li>
+      <li><b>Langue :</b> l'application s'affiche en français quand votre téléphone est en français. Vous pouvez la changer sous <b>Plus › Langue</b>.</li></ul>`),
+    G('Essai gratuit et codes d\'accès', `<ul>
+      <li>L'application est gratuite pendant 7 jours à partir de la première ouverture. Ensuite, c'est <b>25,00 $</b> pour la débloquer pour de bon. <b>Plus</b> montre combien de jours il reste.</li>
+      <li>Pour continuer à l'utiliser, textez Sam au <a href="sms:+19025743543" class="tel">902-574-3543</a> pour un code d'accès, ou écrivez-lui sur FB.</li>
+      <li>Entrez le code sous <b>Plus</b>, ou sur l'écran qui apparaît à la fin de l'essai. Il débloque l'application pour de bon sur ce téléphone.</li>
+      <li>Vos repères et vos traces restent sur votre téléphone, et vous pouvez en faire une sauvegarde même après la fin de l'essai.</li></ul>`),
+    G('Avant de partir', `<ul>
+      <li>Enregistrez votre secteur de chasse sous <b>Couches › Cartes hors ligne</b> pendant que vous avez du réseau, pour que toute la carte fonctionne en forêt sans service. (Les cartes que vous avez regardées sont gardées aussi, mais seulement les parties vues.)</li>
+      <li>Ajoutez vos contacts d'urgence sur l'écran <b>SOS</b>, et marquez votre camion en vous stationnant.</li>
+      <li>Apportez une batterie externe, et gardez une vraie boussole et une carte en réserve.</li>
+      <li>Les limites de propriété sont fournies à titre indicatif seulement; ce ne sont pas des limites d'arpentage légales. Vérifiez les limites et les affiches sur le terrain.</li></ul>`)
+  ].join('');
+}
+const inviteTextFr = () => `Voici Sam's Ultimate Hunting App : ${APP_URL}
+iPhone : ouvrez le lien dans Safari, touchez ••• (ou le bouton Partager) › Partager › Sur l'écran d'accueil › Ajouter.
+Android : ouvrez-le dans Chrome, touchez ⋮ › Ajouter à l'écran d'accueil › Installer.
+Ouvrez-la ensuite toujours à partir de la nouvelle icône. C'est gratuit pendant 7 jours, puis 25,00 $. Textez Sam au 902-574-3543 pour un code d'accès.
+Vidéo (en anglais) : ${VIDS[0].u}`;
+
+const invite = () => FR ? inviteTextFr() : inviteText();
+
 const panels = {
   jrnl: {
     html() {
@@ -2453,14 +2667,14 @@ const panels = {
       <div class="row"><button class="btn grow" id="hShare">Share…</button><button class="btn grow" id="hCopy">Copy link</button><button class="btn grow" id="hInv">Copy invite</button></div>
       <p class="mute sm">"Copy invite" copies the link with the install steps, ready to paste into a text or a Facebook message.</p>
       <h3>How to use the app</h3>
-      <div class="guide">${guideHtml()}</div>`;
+      <div class="guide">${FR ? guideHtmlFr() : guideHtml()}</div>`;
     },
     bind() {
       $('hCopy').onclick = () => copy(APP_URL);
-      $('hInv').onclick = () => { navigator.clipboard?.writeText(inviteText()).then(() => toast('Invite copied: paste it into a text'), () => toast("Couldn't copy")); };
+      $('hInv').onclick = () => { navigator.clipboard?.writeText(invite()).then(() => toast('Invite copied: paste it into a text'), () => toast("Couldn't copy")); };
       $('hShare').onclick = async () => {
-        if (navigator.share) { try { await navigator.share({ title: "Sam's Ultimate Hunting App", text: inviteText() }); } catch {} }
-        else navigator.clipboard?.writeText(inviteText()).then(() => toast('Invite copied: paste it into a text'));
+        if (navigator.share) { try { await navigator.share({ title: "Sam's Ultimate Hunting App", text: invite() }); } catch {} }
+        else navigator.clipboard?.writeText(invite()).then(() => toast('Invite copied: paste it into a text'));
       };
     }
   },
@@ -2721,6 +2935,8 @@ const panels = {
       <div class="lab"><span>Fine-tune compass</span><b id="offV">${(+S.declOff).toFixed(0)}°</b></div><input type="range" id="offSl" min="-20" max="20" step="1" value="${S.declOff}" aria-label="Compass offset in degrees">
       <p class="mute sm">If the arrow points off from a road or treeline you're lined up with, nudge this until it matches. Wave the phone in a figure-8 to recalibrate it.</p>
       <h3>App</h3>
+      <div class="lab"><span>Language</span></div>
+      ${seg('langSeg', [['auto', FR ? 'Auto (téléphone)' : 'Auto (phone)'], ['en', 'English'], ['fr', 'Français']], S.lang || 'auto')}
       ${tog('awakeOn', 'Keep the screen on while the app is open', S.awake)}
       ${tog('autoOn', 'Start GPS automatically when the app opens (skip the start screen)', S.autoGps)}
       ${tog('solOn2', 'Show the current solunar period on the map', S.solChip)}
@@ -2752,6 +2968,7 @@ const panels = {
       segBind('declSeg', v => { S.decl = v; saveS(); rerender(); });
       $('offSl').oninput = e => { S.declOff = +e.target.value; set('offV', S.declOff + '°'); saveS(); };
       onChk('awakeOn', v => { S.awake = v; saveS(); if (v) wake(); else { try { wl?.release(); } catch {} } });
+      segBind('langSeg', v => { if (v === (S.lang || 'auto')) return; S.lang = v; saveS(); location.reload(); });
       onChk('autoOn', v => { S.autoGps = v; saveS(); toast(v ? 'GPS will start by itself next time' : 'The start screen will show next time'); });
       onChk('solOn2', v => { S.solChip = v; saveS(); solNow(); });
       $('sSave').onclick = () => { toast(saveS() ? 'Settings saved on this phone' : 'Could not save: phone storage is full'); };
@@ -2882,7 +3099,7 @@ function presHtml() {
 /* ---------- stand wind planner ---------- */
 // Each stand keeps the 8 wind directions (blowing FROM) it hunts well in. The forecast for every hour of the next
 // few hunts is rated: green good, red wrong, yellow when the wind is light, gusty, or on the edge of a good one.
-const DIR8 = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const DIR8 = FR ? ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'] : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const hasWinds = w => Array.isArray(w.winds) && w.winds.some(Boolean);
 const isStand = w => w.type === 'stand' || w.type === 'blind' || hasWinds(w);
 const LIGHT = 1.4; // m/s, about 5 km/h: under this, thermals decide where scent goes
@@ -2930,9 +3147,9 @@ function huntWins(p, n = 6) {
   const out = [], now = Date.now();
   for (let d = 0; d < 4 && out.length < n; d++) {
     const s0 = dayAdd(dayStart(), d), st = sunTimes(s0 + 12 * 36e5, p.lat, p.lon); if (!st.rise || !st.set) continue;
-    const day = d === 0 ? 'Today' : new Date(s0).toLocaleDateString([], { weekday: 'short' }), dl = d === 0 ? 'this' : d === 1 ? 'tomorrow' : new Date(s0).toLocaleDateString([], { weekday: 'long' });
+    const day = d === 0 ? (FR ? 'Auj.' : 'Today') : new Date(s0).toLocaleDateString([], { weekday: 'short' }), dl = d === 0 ? (FR ? 'ce' : 'this') : d === 1 ? (FR ? 'demain' : 'tomorrow') : new Date(s0).toLocaleDateString([], { weekday: 'long' });
     for (const [lab, a, b] of [['AM', st.rise - 18e5, st.rise + 3 * 36e5], ['PM', st.set - 3 * 36e5, st.set + 18e5]])
-      if (b > now && out.length < n) out.push({ lab: `${day} ${lab}`, long: `${dl} ${lab === 'AM' ? 'morning' : 'evening'}`, a: Math.max(a, now), b });
+      if (b > now && out.length < n) out.push(FR ? { lab: `${day} ${lab === 'AM' ? 'mat.' : 'soir'}`, long: `${dl} ${lab === 'AM' ? 'matin' : 'soir'}`, a: Math.max(a, now), b } : { lab: `${day} ${lab}`, long: `${dl} ${lab === 'AM' ? 'morning' : 'evening'}`, a: Math.max(a, now), b });
   }
   return out;
 }
@@ -3210,9 +3427,10 @@ const beep = () => { tone(880, 180, 0, 0.6, 'sine'); tone(1320, 220, 240, 0.6, '
 let sosCts = LS.get('suha.sos', []), sosT = 0;
 const llTxt = p => `${p[1].toFixed(5)}, ${p[0].toFixed(5)}`;
 function sosBody(help) {
-  if (!me) return help ? 'I need help. My phone has no GPS fix yet.' : '';
+  if (!me) return help ? (FR ? "J'ai besoin d'aide. Mon téléphone n'a pas encore de position GPS." : 'I need help. My phone has no GPS fix yet.') : '';
   const p = [me.lon, me.lat], acc = Math.round(me.acc);
-  return `${help ? 'I need help.' : "Here's where I am."} My location: ${llTxt(p)} (±${acc} m) at ${fTime(me.t || Date.now())}. Map: https://maps.google.com/?q=${me.lat.toFixed(6)},${me.lon.toFixed(6)}`;
+  if (FR) return `${help ? "J'ai besoin d'aide." : 'Voici où je suis.'} Ma position : ${llTxt(p)} (±${acc} m) à ${fTime(me.t || Date.now()).replace(/\.$/, '')}. Carte : https://maps.google.com/?q=${me.lat.toFixed(6)},${me.lon.toFixed(6)}`;
+  return `${help ? 'I need help.' : "Here's where I am."} My location: ${llTxt(p)} (±${acc} m) at ${fTime(me.t || Date.now()).replace(/\.$/, '')}. Map: https://maps.google.com/?q=${me.lat.toFixed(6)},${me.lon.toFixed(6)}`;
 }
 const smsHref = (num, body) => `sms:${String(num || '').replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(body)}`;
 function sosOpen() {
@@ -3241,7 +3459,7 @@ function sosBuild() {
   $('sosX').onclick = sosClose;
   $('sosCp').onclick = () => { if (me) copy(`${llTxt([me.lon, me.lat])} (±${Math.round(me.acc)} m)`); else toast('No GPS fix yet'); };
   $('sosSh').onclick = async () => { if (!me) { toast('No GPS fix yet'); return; } const text = sosBody(false); if (navigator.share) { try { await navigator.share({ text }); } catch {} } else copy(text); };
-  const go = (num, help) => { if (!me) toast('No GPS fix yet: sending without a location'); location.href = smsHref(num, sosBody(help) || 'I need help.'); };
+  const go = (num, help) => { if (!me) toast('No GPS fix yet: sending without a location'); location.href = smsHref(num, sosBody(help) || (FR ? "J'ai besoin d'aide." : 'I need help.')); };
   for (const a of $('sosIn').querySelectorAll('[data-sms]')) a.onclick = e => { e.preventDefault(); go(sosCts[+a.dataset.sms].p, true); };
   for (const a of $('sosIn').querySelectorAll('[data-smw]')) a.onclick = e => { e.preventDefault(); go(sosCts[+a.dataset.smw].p, false); };
   $('sosAny').onclick = e => { e.preventDefault(); go('', true); };
@@ -3290,6 +3508,7 @@ const ub64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/
 const wpLink = w => APP_URL + '#wp=' + b64u(JSON.stringify({ n: w.name, y: w.type, a: +(+w.lat).toFixed(6), o: +(+w.lon).toFixed(6), d: (w.notes || '').slice(0, 300) }));
 function wpShareText(w) {
   const t = TY[w.type] || TY.pin;
+  if (FR) return `📍 ${w.name} (${tr(t[1])})\n${(+w.lat).toFixed(5)}, ${(+w.lon).toFixed(5)}${w.notes ? '\n' + w.notes : ''}\n\nAjoutez-le dans Sam's Hunting App : ${wpLink(w)}\nGoogle Maps : https://maps.google.com/?q=${(+w.lat).toFixed(6)},${(+w.lon).toFixed(6)}`;
   return `📍 ${w.name} (${t[1]})\n${(+w.lat).toFixed(5)}, ${(+w.lon).toFixed(5)}${w.notes ? '\n' + w.notes : ''}\n\nAdd it in Sam's Hunting App: ${wpLink(w)}\nGoogle Maps: https://maps.google.com/?q=${(+w.lat).toFixed(6)},${(+w.lon).toFixed(6)}`;
 }
 async function shareWp(w) {
@@ -3337,8 +3556,8 @@ const JK = { seen: ['Deer seen', '🦌', '#d9a441'], heard: ['Heard', '👂', '#
 const ACTS = [['', '—'], ['feed', 'Feeding'], ['walk', 'Walking'], ['run', 'Running'], ['bed', 'Bedded'], ['chase', 'Chasing']];
 let jr = LS.get('suha.jrnl', []), jBusy = false, jFilt = { st: '', bucks: false }, jAll = false;
 const saveJ = () => { const ok = LS.set('suha.jrnl', jr); drawJ(); return ok; };
-function jWho(e) { const c = e.c || {}, p = []; if (c.b) p.push(`${c.b} buck${c.b > 1 ? 's' : ''}`); if (c.d) p.push(`${c.d} doe${c.d > 1 ? 's' : ''}`); if (c.f) p.push(`${c.f} fawn${c.f > 1 ? 's' : ''}`); if (c.u) p.push(`${c.u} deer`); return p.join(', '); }
-function jTitle(e) { const w = jWho(e); return e.k === 'seen' ? (w ? w[0].toUpperCase() + w.slice(1) : 'Deer seen') : e.k === 'heard' ? (w ? 'Heard ' + w : 'Heard deer') : e.k === 'note' ? (e.notes ? e.notes.split('\n')[0].slice(0, 50) : 'Note') : JK[e.k][0] + (w ? ' · ' + w : ''); }
+function jWho(e) { const c = e.c || {}, p = []; if (FR) { if (c.b) p.push(`${c.b} mâle${c.b > 1 ? 's' : ''}`); if (c.d) p.push(`${c.d} biche${c.d > 1 ? 's' : ''}`); if (c.f) p.push(`${c.f} faon${c.f > 1 ? 's' : ''}`); if (c.u) p.push(`${c.u} chevreuil${c.u > 1 ? 's' : ''}`); } else { if (c.b) p.push(`${c.b} buck${c.b > 1 ? 's' : ''}`); if (c.d) p.push(`${c.d} doe${c.d > 1 ? 's' : ''}`); if (c.f) p.push(`${c.f} fawn${c.f > 1 ? 's' : ''}`); if (c.u) p.push(`${c.u} deer`); } return p.join(', '); }
+function jTitle(e) { const w = jWho(e); return e.k === 'seen' ? (w ? w[0].toUpperCase() + w.slice(1) : 'Deer seen') : e.k === 'heard' ? (w ? (FR ? 'Entendu : ' : 'Heard ') + w : 'Heard deer') : e.k === 'note' ? (e.notes ? e.notes.split('\n')[0].slice(0, 50) : 'Note') : JK[e.k][0] + (w ? ' · ' + w : ''); }
 function nearStand(p, max = 250) { let b = null, bd = max; for (const w of wpts) if (isStand(w)) { const d = dist(p, [w.lon, w.lat]); if (d <= bd) { bd = d; b = w; } } return b; }
 function wxSnap(t, p) { // weather already on the phone, if the forecast covers this time and place
   if (!wx?.h || !wx.p || dist(wx.p, p) > 15000) return null;
@@ -3723,7 +3942,7 @@ $('updGo').onclick = () => location.reload();
 $('updX').onclick = () => { $('updBar').hidden = true; };
 $('solChip').onclick = () => { solDay = 0; openTab('sun'); };
 
-window.SUHA = { applyLayers, provsIn, provAt, provsNear, legalOff, legalNote, landCheck, landNote, LD, VQ, offSpecs, offCount, vqLoad, nextMoon, enu, toUTM, toMGRS, declination, sunPos, sunTimes, moon, moonPos, moonEvents, solunar, thermal, fmtC, fDist, fAcc, fSpd, fAlt, wxAt, map, dist, brg, area, kmz, gpx, S, FL, flowBuild, homog, get thermInfo() { return thermInfo; }, get me() { return me; }, get hdg() { return hdg; }, computeTherm, landCheck, panels, openTab,
+window.SUHA = { tr, sosBody, wpShareText, get FR() { return FR; }, applyLayers, provsIn, provAt, provsNear, legalOff, legalNote, landCheck, landNote, LD, VQ, offSpecs, offCount, vqLoad, nextMoon, enu, toUTM, toMGRS, declination, sunPos, sunTimes, moon, moonPos, moonEvents, solunar, thermal, fmtC, fDist, fAcc, fSpd, fAlt, wxAt, map, dist, brg, area, kmz, gpx, S, FL, flowBuild, homog, get thermInfo() { return thermInfo; }, get me() { return me; }, get hdg() { return hdg; }, computeTherm, landCheck, panels, openTab,
   mlBBox, offUrls, offSpecs, offCount, tileRange, frameBB, offFrameStart, offSetup, offRun, offCheck, get offl() { return offl; }, get offDl() { return offDl; },
   windRate, winRate, huntWins, stAt, standsHtml, fetchStWx, get stWx() { return stWx; }, presTrend, prAt, presHtml, get wx() { return wx; },
   parseShared, wpLink, wpShareText, earthUrl, offerShared, logJ, openJ, jBuckets, patternsHtml, jFill, get jr() { return jr; }, set jr(v) { jr = v; saveJ(); }, wxSnap,
