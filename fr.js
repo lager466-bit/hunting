@@ -481,7 +481,7 @@ const t = {
   // ---------- offline maps ----------
   'Offline maps': 'Cartes hors ligne',
   'trails, cuts and clearings': 'sentiers, coupes et clairières', 'single trees': 'arbres individuels', 'as close as the map goes': 'aussi près que la carte le permet',
-  'Good': 'Bon', 'Sharp': 'Net', 'Sharpest': 'Très net',
+  '$25.00': '25,00 $', 'Good': 'Bon', 'Sharp': 'Net', 'Sharpest': 'Très net',
   'Save this area for offline use': 'Enregistrer ce secteur pour l\'utiliser hors ligne',
   'Detail': 'Détail', 'Also save': 'Enregistrer aussi',
   'Topo map': 'Carte topo', 'Roads & place names': 'Chemins et noms de lieux',
@@ -671,8 +671,8 @@ const p = [
   [/^🩸 (.+)$/, (m, a) => '🩸 ' + a.replace(/⏱ wait /, '⏱ attente ').replace(/last blood (.+?) (\S+)( ·|$)/, 'dernier sang $1 $2$3').replace(/(\d+) marks?\b/, (x, n) => `${n} ${nOr(n, 'marque', 'marques')}`).replace(' · trail ', ' · piste ').replace(' · shot ', ' · tir ')],
   // ---------- found in the French walk-through ----------
   [/^(Shot|Harvest|Note|Deer seen|Heard) · (.+)$/, (m, a, b) => `${T(a)} · ${b}`],
-  [/^(.+?)\.? Scent drifts toward the$/, (m, a) => `${(t[a + ','] || t[a] || t[a + '.'] || a).replace(/[,.]$/, '')}. L'odeur dérive vers le`],
   [new RegExp(`^\\((.+) from the ${DIRS}\\), so it wins out\\. Scent drifts toward the$`), '($1 du $2), alors c\'est lui qui décide. L\'odeur dérive vers le'],
+  [/^(.+?)\.? Scent drifts toward the$/, (m, a) => `${(t[a + ','] || t[a] || t[a + '.'] || a).replace(/[,.]$/, '')}. L'odeur dérive vers le`],
   [/^Today, (.+)$/, 'Aujourd\'hui, $1'],
   [/^(Feeding|Walking|Running|Bedded|Chasing)(?:, heading (\S+))?$/, (m, a, d) => `${T(a)}${d ? `, en direction ${d}` : ''}`],
   [/^heading (\S+)$/, 'en direction $1'],
@@ -750,7 +750,7 @@ const p = [
   [/^([\d.]+) days$/, '$1 jours'],
   [/^For (your GPS location|the map centre)\. (.+)$/, (m, a, b) => `Pour ${T(a)}. Périodes majeures : la lune au zénith ou au nadir, environ 2 heures. Périodes mineures : lever et coucher de la lune, environ 1 heure. ★ marque une période qui coïncide avec le lever ou le coucher du soleil. La note du jour combine la proximité d'une nouvelle ou d'une pleine lune (la moitié de la note), les périodes au lever ou au coucher du soleil, et la distance de la lune. La théorie solunaire (John Alden Knight) est populaire mais pas prouvée; la météo, la température, la pression, le rut et la pression de chasse comptent souvent plus.`],
   // offline maps
-  [/^([\d.]+) × ([\d.]+) km · about (.+) tiles, (.+) at Sharp detail( · too big: zoom in)?$/, (m, a, b, c, d, e) => `${a} × ${b} km · environ ${c} tuiles, ${d} en détail Net${e ? ' · trop grand : rapprochez-vous' : ''}`],
+  [/^([\d.]+) × ([\d.]+) km · about (.+) tiles, (.+) at Sharp detail( · too big: zoom in)?$/, (m, a, b, c, d, e) => `${a} × ${b} km · environ ${c} tuiles, ${d.replace(/ MB$/, ' Mo').replace(/ GB$/, ' Go')} (détail : Net)${e ? ' · trop grand : rapprochez-vous' : ''}`],
   [/^([\d.]+) × ([\d.]+) km\. Satellite photos and terrain \(for 3D, thermals, contour lines and elevation\) are always saved\.$/, '$1 × $2 km. Les photos satellites et le relief (pour la 3D, les thermiques, les courbes de niveau et l\'altitude) sont toujours enregistrés.'],
   [/^Hunting area (\d+)$/, 'Secteur de chasse $1'],
   [/^Too big: about (.+) tiles\.$/, 'Trop grand : environ $1 tuiles.'],
@@ -791,8 +791,8 @@ const p = [
   [/^Log at least 3 sightings and patterns show up here: which winds, times of day, pressure and moon you see deer in\. So far: (\d+)\.$/, 'Notez au moins 3 observations et les tendances apparaîtront ici : par quels vents, à quels moments, avec quelle pression et quelle lune vous voyez des chevreuils. Jusqu\'ici : $1.'],
   [/^Most of these (\d+) sightings:$/, 'La plupart de ces $1 observations :'],
   [/^(\d+) sightings\. No single pattern stands out yet\.$/, '$1 observations. Aucune tendance ne ressort encore.'],
-  [/^((?:wind from the |at |pressure |moon ).+)$/, (m, a) => { // the summary of patterns: "wind from the NW, at night, pressure falling"
-    return a.split(', ').map(x => x.replace(/^wind from the (\S+)$/, 'vent du $1').replace(/^at (dawn|morning|afternoon|dusk|night)$/, (y, d) => ({ dawn: 'à l\'aube', morning: 'le matin', afternoon: 'l\'après-midi', dusk: 'au crépuscule', night: 'la nuit' })[d]).replace(/^pressure (rising|steady|falling)$/, (y, d) => 'pression ' + ({ rising: 'en hausse', steady: 'stable', falling: 'en baisse' })[d]).replace(/^moon (dark|half|bright)$/, (y, d) => 'lune ' + ({ dark: 'sombre', half: 'à moitié', bright: 'claire' })[d])).join(', ');
+  [/^((?:wind from the |at |pressure |(?:dark|half|bright) moon).*)$/, (m, a) => { // the summary of patterns: "wind from the NW, at night, pressure falling"
+    return a.split(', ').map(x => x.replace(/^wind from the (\S+)$/, 'vent du $1').replace(/^at (dawn|morning|afternoon|dusk|night)$/, (y, d) => ({ dawn: 'à l\'aube', morning: 'le matin', afternoon: 'l\'après-midi', dusk: 'au crépuscule', night: 'la nuit' })[d]).replace(/^pressure (rising|steady|falling)$/, (y, d) => 'pression ' + ({ rising: 'en hausse', steady: 'stable', falling: 'en baisse' })[d]).replace(/^(dark|half|bright) moon$/, (y, d) => 'lune ' + ({ dark: 'sombre', half: 'à moitié pleine', bright: 'claire' })[d])).join(', ');
   }],
   // blood trail
   [/^Weak GPS \(±(.+)\), so marked at the crosshair$/, 'GPS faible (±$1) : marqué au réticule'],
