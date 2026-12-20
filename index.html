@@ -67,6 +67,17 @@ h1,h2,h3{margin:0;line-height:1.1}
 #navTxt{display:block;font-size:13px;color:var(--mute)}
 #measBar{bottom:calc(var(--tabH) + var(--sb) + 10px);flex-wrap:wrap}
 #measTxt{flex:1 1 100%;font-weight:700;font-variant-numeric:tabular-nums}
+#drwBar{position:fixed;left:10px;right:10px;bottom:calc(var(--tabH) + var(--sb) + 10px);z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:8px 10px;border-radius:16px}
+#drwTxt{flex:1 1 100%;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+#drwBar .drwRow{display:flex;gap:6px;flex:1 1 100%;align-items:center}
+#drwBar .seg{flex:1 1 0;margin:0}
+#drwBar .seg button{min-height:38px}
+#drwBar .chip{flex:1 1 auto;justify-content:center;min-height:36px;padding:6px 8px}
+#dSave{flex:0 0 auto!important;padding:6px 18px!important;min-height:44px!important;background:var(--acc);color:#1a0b02;font-weight:800;border-color:transparent}
+body.drawing #windHud,body.drawing #measBar,body.bt-on #drwBar{display:none}
+body.drawing .maplibregl-canvas-container,body.drawing .maplibregl-canvas{touch-action:none!important}
+.crBox{margin:2px 0 6px;padding:2px 0 6px 12px;border-left:3px solid var(--ln)}
+.crBox .swatches button{width:30px;height:30px}
 .glass{background:var(--pn);border:1px solid var(--ln);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 </style>
 
@@ -111,7 +122,13 @@ h1,h2,h3{margin:0;line-height:1.1}
   <button class="chip" id="mAddC">+ Crosshair</button>
   <button class="chip" id="mUndo">Undo</button>
   <button class="chip" id="mClear">Clear</button>
+  <button class="chip" id="mSave">Save as area</button>
   <button class="chip" id="mDone" style="background:var(--acc);color:#1a0b02">Done</button>
+</div>
+<div id="drwBar" class="glass" hidden>
+  <span id="drwTxt">Tap the map to add corners</span>
+  <div class="drwRow"><div class="seg" id="drwSeg"><button data-v="tap" class="on">👆 Tap points</button><button data-v="free">✏️ Draw</button></div><button class="chip" id="dSave">Save</button></div>
+  <div class="drwRow"><button class="chip" id="dAddC">+ Crosshair</button><button class="chip" id="dUndo">Undo</button><button class="chip" id="dClear">Clear</button><button class="chip" id="dCan">✕ Cancel</button></div>
 </div>
 <div id="bloodBar" class="glass" hidden></div>
 <div id="offFrame" hidden></div>
@@ -483,7 +500,9 @@ const DEF = {
   coord: 'dd', base: 'sat', wb: null, wbOp: 1, wbChg: true, labels: false, roads: false, hill: false, crown: false, wild: false, fn: false, prop: false, lang: 'auto',
   tview: 'flow', fT: true, fW: true, fP: true, tmode: 'drift', cone: true, coneFrom: 'me', cross: true, awake: true, decl: 'auto', declOff: 0, t3d: false, wxFrom: 'me',
   dUnit: 'auto-m', aUnit: 'm', sUnit: 'kmh', tUnit: 'c', trkColor: '#ff6b1a', solChip: true, autoGps: false,
-  contours: false, night: false, nightDim: 0.35, bdAt: 'me', jMap: true
+  contours: false, night: false, nightDim: 0.35, bdAt: 'me', jMap: true,
+  crCol: '', crT: null, // Crown land colour ('' = each province's own) and transparency (null = as the province draws it)
+  arLc: '#ffd60a', arLw: 3.5, arFill: true, arFc: '#ffd60a', arFo: 0.3 // the look of the last area saved, for the next one
 };
 const S0 = LS.get('suha.set', {}) || {};
 const S = Object.assign({}, DEF, S0);
@@ -924,10 +943,63 @@ const VQ = [
   { p: 'mb', k: 'wild', c: 'closed', u: MBF + 'Lands_Closed_to_Hunting/FeatureServer/0', f: 'Name,Restric', name: 'Closed to hunting', closed: 1 }
 ].map(v => Object.assign(v, { by: 'Government of Manitoba' }));
 const VQC = ['match', ['get', 'c'], 'crown', '#2ecc40', 'closed', '#e62828', '#965adc'];
+/* ---------- Crown land colour and transparency ---------- */
+// Layers › Crown land colour: the provinces' servers draw Crown land in their own colours (pale green in Nova Scotia,
+// the app's green elsewhere). Once a colour or a transparency is chosen, each Crown land picture is repainted on the phone.
+// The pictures' web addresses stay the same, so saved offline areas and the tiles kept from browsing still work.
+// For each kind of picture: its fill and outline colours [red, green, blue, alpha] and how strong its fill is next to Crown land.
+const CRP = {
+  crown: { f: [47, 204, 64, 120], o: [20, 140, 30, 255], s: 1 }, ns: { f: [196, 237, 177, 255], o: [156, 156, 156, 255], s: 1 },
+  green: { f: [46, 204, 64, 55], o: [20, 140, 30, 255], s: 0.45 },
+  // grazing leases and Crown grants mean something else, so they keep their own colours
+  lease: { f: [255, 200, 40, 100], o: [220, 160, 10, 255], s: 0.85, keep: 1 }, grant: { f: [255, 150, 40, 100], o: [235, 125, 15, 255], s: 0.85, keep: 1 }
+};
+const CRL = { crown: 'ns', cr_ab: 'green', cr_ab2: 'lease', cr_nl: 'grant' }; // every other Crown land layer is drawn in the app's green
+const CR_T0 = 0.45; // where the transparency slider starts
+const crOn = () => !!S.crCol || S.crT != null;
+const crKey = () => crOn() ? (S.crCol || '#std').slice(1) : '';
+const crOp = () => 1 - (S.crT ?? CR_T0);
+const hexRgb = h => [1, 3, 5].map(i => parseInt(String(h).slice(i, i + 2), 16) || 0);
+const rgbHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const crLine = c => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 > 0.22 ? c.map(v => Math.round(v * 0.6)) : c.map(v => Math.round(v + (255 - v) * 0.45)); // a darker outline, or a lighter one round a dark colour
+let crCv = null;
+async function crPaint(buf, k) {
+  const P = CRP[k], bmp = await createImageBitmap(new Blob([buf], { type: 'image/png' })), w = bmp.width, h = bmp.height;
+  if (!crCv) crCv = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : document.createElement('canvas');
+  if (crCv.width !== w || crCv.height !== h) { crCv.width = w; crCv.height = h; }
+  const g = crCv.getContext('2d', { willReadFrequently: true });
+  g.clearRect(0, 0, w, h); g.drawImage(bmp, 0, 0); bmp.close?.();
+  const im = g.getImageData(0, 0, w, h), a = im.data, F = P.f, O = P.o, fa = 255 * P.s;
+  const dr = O[0] - F[0], dg = O[1] - F[1], db = O[2] - F[2], L2 = dr * dr + dg * dg + db * db || 1;
+  const C = S.crCol && !P.keep ? hexRgb(S.crCol) : null, CL = C && crLine(C);
+  for (let i = 0; i < a.length; i += 4) {
+    const al = a[i + 3]; if (!al) continue;
+    // how far each pixel is from the fill colour toward the outline colour (edges blend the two)
+    let t = ((a[i] - F[0]) * dr + (a[i + 1] - F[1]) * dg + (a[i + 2] - F[2]) * db) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const er = a[i] - F[0] - t * dr, eg = a[i + 1] - F[1] - t * dg, eb = a[i + 2] - F[2] - t * db;
+    if (er * er + eg * eg + eb * eb > 2500) continue; // another colour on the same map (Nova Scotia's provincial parks): left as it is
+    a[i + 3] = Math.min(255, al * (fa + t * (255 - fa)) / (F[3] + t * (O[3] - F[3]))); // a solid fill, so the slider alone sets how see-through it is
+    if (C) { a[i] = C[0] + t * (CL[0] - C[0]); a[i + 1] = C[1] + t * (CL[1] - C[1]); a[i + 2] = C[2] + t * (CL[2] - C[2]); }
+  }
+  return createImageBitmap(im);
+}
+const landTpl = d => `land://${d.id}/{z}/{x}/{y}` + (d.k === 'crown' && crKey() ? `?c=${crKey()}` : '');
+let crK = crKey();
+function crSync() { // after the Crown land colour or transparency changes
+  if (!ready) return;
+  const k = crKey();
+  if (k !== crK) { crK = k; legendHtml = ''; for (const d of LD) if (d.k === 'crown') map.getSource(d.id)?.setTiles([landTpl(d)]); }
+  const on = crOn(), op = crOp();
+  for (const d of LD) if (d.k === 'crown' && map.getLayer(d.id)) map.setPaintProperty(d.id, 'raster-opacity', on ? op : d.op || 0.9);
+  if (map.getLayer('vq-crownf')) { // Manitoba's provincial forests, drawn by the app itself
+    map.setPaintProperty('vq-crownf', 'fill-color', S.crCol || VQC); map.setPaintProperty('vq-crownf', 'fill-opacity', on ? op : 0.3);
+    map.setPaintProperty('vq-crownl', 'line-color', S.crCol ? rgbHex(crLine(hexRgb(S.crCol))) : VQC); map.setPaintProperty('vq-crownl', 'line-opacity', on ? Math.max(op, 0.35) : 1);
+  }
+}
 const landUrl = d => d.k === 'prop'
   ? `${d.svc}/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=1024,1024&dpi=192&format=png32&transparent=true&dynamicLayers=${encodeURIComponent(d.dl)}&f=image`
   : exportUrl(d.svc, d.dl ? '&dynamicLayers=' + encodeURIComponent(d.dl) : d.q || '');
-const landSrc = () => Object.fromEntries(LD.map(d => [d.id, { type: 'raster', tiles: [`land://${d.id}/{z}/{x}/{y}`], tileSize: 512, minzoom: d.min || 5, bounds: BBX[d.p], attribution: d.by }]));
+const landSrc = () => Object.fromEntries(LD.map(d => [d.id, { type: 'raster', tiles: [landTpl(d)], tileSize: 512, minzoom: d.min || 5, bounds: BBX[d.p], attribution: d.by }]));
 const LDI = Object.fromEntries(LD.map(d => [d.id, d]));
 const landTile = (d, z, x, y) => landUrl(d).replace('{bbox-epsg-3857}', mlBBox(x, y, z));
 // The provinces' boxes overlap (Quebec's reaches Cape Breton), so each tile is checked against the province's outline first.
@@ -938,7 +1010,11 @@ maplibregl.addProtocol('land', async (params, ac) => {
   if (!d || !tileHit(d.p, z, x, y)) return { data: BLANK.slice().buffer };
   const r = await fetch(landTile(d, z, x, y), { signal: ac.signal });
   if (!r.ok) throw new Error('tile ' + r.status);
-  return { data: await r.arrayBuffer() };
+  const buf = await r.arrayBuffer();
+  if (d.k === 'crown' && crOn() && typeof createImageBitmap === 'function') {
+    try { return { data: await crPaint(buf, CRL[d.id] || 'crown') }; } catch (e) { console.warn('Crown land colour:', e?.message || e); }
+  }
+  return { data: buf };
 });
 const landLay = k => LD.filter(d => d.k === k).map(d => ({ id: d.id, type: 'raster', source: d.id, layout: { visibility: 'none' }, paint: { 'raster-opacity': d.op || 0.9 } }));
 const vqLay = k => [{ id: `vq-${k}f`, type: 'fill', source: 'vq', filter: ['==', ['get', 'k'], k], layout: { visibility: 'none' }, paint: { 'fill-color': VQC, 'fill-opacity': 0.3 } },
@@ -970,7 +1046,7 @@ const map = new maplibregl.Map({
       dem: { type: 'raster-dem', tiles: [TERR], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Terrain: AWS Terrain Tiles' },
       dem3d: { type: 'raster-dem', tiles: [TERR], tileSize: 256, maxzoom: 14, encoding: 'terrarium' },
       ...landSrc(),
-      acc: gj(), cone: gj(), trks: gj(), live: gj(), meas: gj(), nav: gj(), therm: gj(), parcel: gj(), pool: gj(), lift: gj(), offl: gj(), jrnl: gj(), bt: gj(), vq: gj()
+      acc: gj(), cone: gj(), trks: gj(), live: gj(), meas: gj(), nav: gj(), therm: gj(), parcel: gj(), pool: gj(), lift: gj(), offl: gj(), jrnl: gj(), bt: gj(), vq: gj(), areas: gj(), drw: gj()
     },
     layers: [
       { id: 'sat', type: 'raster', source: 'sat' },
@@ -985,6 +1061,10 @@ const map = new maplibregl.Map({
       { id: 'lift', type: 'heatmap', source: 'lift', layout: { visibility: 'none' }, paint: { 'heatmap-weight': ['min', 1, ['*', 2, ['get', 'w']]], 'heatmap-intensity': 1.4, 'heatmap-opacity': 0.85, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,120,20,0)', 0.2, 'rgba(255,120,20,0.12)', 0.6, 'rgba(255,145,40,0.3)', 1, 'rgba(255,190,90,0.48)'] } },
       { id: 'roads', type: 'raster', source: 'roads', layout: { visibility: 'none' } },
       { id: 'labels', type: 'raster', source: 'labels', layout: { visibility: 'none' } },
+      // My areas: each keeps its own line colour and thickness, and its own fill colour and strength (0 when not filled)
+      { id: 'ar-f', type: 'fill', source: 'areas', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['get', 'fc'], 'fill-opacity': ['get', 'fo'] } },
+      { id: 'ar-l', type: 'line', source: 'areas', filter: ['!=', ['geometry-type'], 'Point'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'lc'], 'line-width': ['get', 'lw'] } },
+      { id: 'ar-hit', type: 'line', source: 'areas', filter: ['!=', ['geometry-type'], 'Point'], paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 24 } },
       { id: 'acc', type: 'fill', source: 'acc', paint: { 'fill-color': '#3fa9ff', 'fill-opacity': 0.12 } },
       { id: 'acc-l', type: 'line', source: 'acc', paint: { 'line-color': '#3fa9ff', 'line-opacity': 0.55, 'line-width': 1 } },
       { id: 'cone', type: 'fill', source: 'cone', paint: { 'fill-color': '#ff6b1a', 'fill-opacity': 0.2 } },
@@ -995,6 +1075,12 @@ const map = new maplibregl.Map({
       { id: 'meas-f', type: 'fill', source: 'meas', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#ffd60a', 'fill-opacity': 0.18 } },
       { id: 'meas-l', type: 'line', source: 'meas', filter: ['==', '$type', 'LineString'], paint: { 'line-color': '#ffd60a', 'line-width': 3 } },
       { id: 'meas-p', type: 'circle', source: 'meas', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#ffd60a', 'circle-stroke-color': '#000', 'circle-stroke-width': 2 } },
+      { id: 'ar-t', type: 'symbol', source: 'areas', filter: ['==', ['geometry-type'], 'Point'], layout: { 'text-field': ['get', 'name'], 'text-font': ['NotoSansMedium'], 'text-size': 13, 'text-max-width': 9, 'text-padding': 2 }, paint: { 'text-color': '#fff', 'text-halo-color': 'rgba(0,0,0,.85)', 'text-halo-width': 1.6 } },
+      // the area being drawn, with handles on its corners
+      { id: 'drw-f', type: 'fill', source: 'drw', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['get', 'fc'], 'fill-opacity': ['get', 'fo'] } },
+      { id: 'drw-l', type: 'line', source: 'drw', filter: ['!=', ['geometry-type'], 'Point'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'lc'], 'line-width': ['get', 'lw'] } },
+      { id: 'drw-p', type: 'circle', source: 'drw', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['get', 'r'], 'circle-color': '#fff', 'circle-stroke-color': '#000', 'circle-stroke-width': 2.5 } },
+      { id: 'drw-hit', type: 'circle', source: 'drw', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 20, 'circle-opacity': 0 } },
       { id: 'offl', type: 'line', source: 'offl', layout: { visibility: 'none' }, paint: { 'line-color': '#64d2ff', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } },
       { id: 'bt-s', type: 'line', source: 'bt', filter: ['==', ['get', 'k'], 'shotl'], paint: { 'line-color': '#ff8a00', 'line-width': 2, 'line-dasharray': [2, 2] } },
       { id: 'bt-l', type: 'line', source: 'bt', filter: ['==', ['get', 'k'], 'trail'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ff2d2d', 'line-width': 3.5 } },
@@ -1018,7 +1104,7 @@ function applyLayers() {
   vis('pool', S.tview === 'flow' && S.fP); vis('lift', S.tview === 'flow' && S.fP);
   if (map.getLayer('live')) map.setPaintProperty('live', 'line-color', S.trkColor);
   vis('offl', offFr || panel === 'layers');
-  crossVis();
+  crSync(); crossVis();
 }
 function crossVis() { $('cross').hidden = !(S.cross || btStep === 'hit' || (bt && S.bdAt === 'cross')) || (follow > 0 && !!me); $('crossInfo').hidden = !S.cross; }
 function arrowImg(fill) {
@@ -1867,7 +1953,7 @@ function navUpdate(light) {
 
 /* ---------- measure ---------- */
 let meas = null;
-function measStart() { meas = []; closeSheet(); setFollow(0); $('measBar').hidden = false; drawMeas(); }
+function measStart() { if (drw) drwEnd(); meas = []; closeSheet(); setFollow(0); $('measBar').hidden = false; drawMeas(); }
 function drawMeas() {
   const f = [];
   if (meas && meas.length) {
@@ -1878,6 +1964,179 @@ function drawMeas() {
   map.getSource('meas')?.setData({ type: 'FeatureCollection', features: f });
   let d = 0; if (meas) for (let i = 1; i < meas.length; i++) d += dist(meas[i - 1], meas[i]);
   set('measTxt', !meas || !meas.length ? 'Tap the map to add points' : meas.length === 1 ? 'Tap the next point' : `${fDist(d)}${meas.length > 2 ? ' · area ' + fArea(area(meas)) : ''}`);
+}
+
+/* ---------- my areas: draw an area or a line on the map and save it ---------- */
+// Tap out the corners like Measure, or switch to Draw and trace it with a finger. Drag a corner to move it.
+// Each saved area keeps its own line colour and thickness, and an optional fill with its own colour and transparency.
+// They stay on this phone (and go in the backup and the KMZ export).
+let areas = LS.get('suha.areas', []);
+let drw = null, drwRaf = 0, dDrag = null; // drw: the drawing on the map, { pts, mode: 'tap' or 'free', d: its look, a: the saved area being reshaped }
+const AR_LW = [['2', 'Thin'], ['3.5', 'Medium'], ['6', 'Thick']];
+const r6 = p => [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6];
+const arClosed = a => !!a.closed && a.pts.length > 2;
+function arLen(p, closed) { let d = 0; for (let i = 1; i < p.length; i++) d += dist(p[i - 1], p[i]); if (closed && p.length > 2) d += dist(p[p.length - 1], p[0]); return d; }
+const arStat = a => arClosed(a) ? (FR ? `${fArea(area(a.pts))} · périmètre ${fDist(arLen(a.pts, true))}` : `${fArea(area(a.pts))} · ${fDist(arLen(a.pts, true))} around`)
+  : FR ? `${fDist(arLen(a.pts, false))} de long` : `${fDist(arLen(a.pts, false))} long`;
+const arName = closed => { const n = areas.filter(a => arClosed(a) === closed).length + 1; return FR ? `${closed ? 'Zone' : 'Ligne'} ${n}` : `${closed ? 'Area' : 'Line'} ${n}`; };
+const arSw = a => `background:${arClosed(a) && a.fill ? esc(a.fc) : 'transparent'};border-color:${esc(a.lc)}`;
+function arMid(p, closed) { // where the name goes: the middle of an area, or halfway along a line
+  if (closed && p.length > 2) {
+    const o = p[0]; let A = 0, x = 0, y = 0;
+    for (let i = 0; i < p.length; i++) { const x1 = p[i][0] - o[0], y1 = p[i][1] - o[1], j = (i + 1) % p.length, x2 = p[j][0] - o[0], y2 = p[j][1] - o[1], c = x1 * y2 - x2 * y1; A += c; x += (x1 + x2) * c; y += (y1 + y2) * c; }
+    if (Math.abs(A) > 1e-12) return [o[0] + x / (3 * A), o[1] + y / (3 * A)];
+  }
+  let h = arLen(p, false) / 2;
+  for (let i = 1; i < p.length; i++) { const d = dist(p[i - 1], p[i]); if (d >= h && d > 0) { const t = h / d; return [p[i - 1][0] + t * (p[i][0] - p[i - 1][0]), p[i - 1][1] + t * (p[i][1] - p[i - 1][1])]; } h -= d; }
+  return p[0];
+}
+function arFeat(a, p, props) {
+  const closed = !!a.closed && p.length > 2;
+  return { type: 'Feature', properties: Object.assign({ lc: a.lc, lw: +a.lw, fc: a.fc, fo: closed && a.fill ? +a.fo : 0 }, props), geometry: closed ? { type: 'Polygon', coordinates: [[...p, p[0]]] } : { type: 'LineString', coordinates: p } };
+}
+function drawAreas() {
+  const f = [];
+  for (const a of areas) {
+    if (!a.vis || a.pts.length < 2 || (drw && drw.a === a)) continue; // the area being reshaped is drawn as the drawing instead
+    f.push(arFeat(a, a.pts, { id: a.id }));
+    const nm = String(a.name || '').replace(/[^\u0020-\u00ff]/g, '').trim(); // the map's letters cover Latin-1 only
+    if (nm) f.push({ type: 'Feature', properties: { id: a.id, name: nm }, geometry: { type: 'Point', coordinates: arMid(a.pts, arClosed(a)) } });
+  }
+  map.getSource('areas')?.setData({ type: 'FeatureCollection', features: f });
+}
+function saveAr() { const ok = LS.set('suha.areas', areas); drawAreas(); if (panel === 'marks') rerender(); return ok; }
+function drawDrw() {
+  const f = [];
+  if (drw && drw.pts.length) {
+    const p = drw.pts, r = p.length > 40 ? 4 : p.length > 12 ? 5.5 : 7;
+    if (p.length > 1) f.push(arFeat(drw.d, p, {}));
+    if (!drw.stroke) p.forEach((q, i) => f.push({ type: 'Feature', properties: { i, r: i === 0 ? r + 2 : r }, geometry: { type: 'Point', coordinates: q } }));
+  }
+  map.getSource('drw')?.setData({ type: 'FeatureCollection', features: f });
+  if (!drw) return;
+  const n = drw.pts.length, closed = !!drw.d.closed && n > 2, L = arLen(drw.pts, closed);
+  set('drwTxt', drw.mode === 'free' && !n ? 'Trace the outline with one finger. Two fingers move the map.' : !n ? 'Tap the map to add corners' : n === 1 ? (drw.mode === 'free' ? 'Keep tracing, or tap Save' : 'Tap the next corner')
+    : closed ? (FR ? `${fArea(area(drw.pts))} · périmètre ${fDist(L)}` : `${fArea(area(drw.pts))} · ${fDist(L)} around`) : FR ? `Ligne de ${fDist(L)}` : `${fDist(L)} line`);
+}
+const drwSoon = () => { if (!drwRaf) drwRaf = requestAnimationFrame(() => { drwRaf = 0; drawDrw(); }); };
+function drwStart(a) { // a: a saved area to reshape, or nothing to draw a new one
+  if (meas) { meas = null; drawMeas(); $('measBar').hidden = true; }
+  if (offFr) offFrameEnd();
+  closeSheet(); closeModal(); setFollow(0);
+  drw = { pts: a ? a.pts.map(p => p.slice()) : [], mode: 'tap', a: a || null, hist: [], stroke: null,
+    d: a || { id: uid(), name: '', pts: [], closed: true, lc: S.arLc, lw: S.arLw, fill: S.arFill, fc: S.arFc, fo: S.arFo, vis: true, t: 0, notes: '' } };
+  document.body.classList.add('drawing'); $('drwBar').hidden = false; drwMode('tap'); drawAreas();
+  if (a) map.fitBounds(ptsBB(a.pts), { padding: { top: 90, bottom: 200, left: 40, right: 90 }, maxZoom: 17, duration: 600 });
+}
+function drwMode(m) {
+  if (!drw) return; drw.mode = m;
+  for (const b of $('drwSeg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === m);
+  document.body.classList.toggle('draw-free', m === 'free');
+  if (m === 'free') map.dragPan.disable(); else map.dragPan.enable();
+  drawDrw();
+}
+function drwEnd() {
+  if (!drw) return; drw = null; dDrag = null;
+  map.dragPan.enable(); document.body.classList.remove('drawing', 'draw-free'); $('drwBar').hidden = true; drawDrw(); drawAreas();
+}
+const drwSnap = () => { drw.hist.push(drw.pts.map(p => p.slice())); if (drw.hist.length > 200) drw.hist.shift(); };
+function drwAdd(p) { if (!drw) return; drwSnap(); drw.pts.push(p); drawDrw(); }
+function drwSave() {
+  if (!drw) return; const n = drw.pts.length;
+  if (n < 2) { toast(n ? 'Add at least one more point' : 'Add some points first'); return; }
+  const a = drw.a;
+  if (a) { a.pts = drw.pts.map(r6); if (n < 3) a.closed = false; drwEnd(); saveAr(); toast(arClosed(a) ? 'Area updated' : 'Line updated'); openArea(a); return; }
+  drw.d.pts = drw.pts.map(r6); if (n < 3) drw.d.closed = false; openArea(drw.d);
+}
+async function drwCancel() {
+  if (!drw) return; const a = drw.a;
+  if (!a && drw.pts.length > 2 && !(await ask('Throw away this drawing?', 'Throw away'))) return;
+  drwEnd(); if (a) openArea(a);
+}
+function ptsBB(p) { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const q of p) { a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]); } return [[a, b], [c, d]]; }
+function simplify(p, tol) { // Douglas-Peucker on screen points, so a traced line keeps its shape with far fewer points
+  if (p.length < 3) return p;
+  const keep = new Uint8Array(p.length), st = [[0, p.length - 1]]; keep[0] = keep[p.length - 1] = 1;
+  while (st.length) {
+    const [i0, i1] = st.pop(), ax = p[i0][0], ay = p[i0][1], dx = p[i1][0] - ax, dy = p[i1][1] - ay, L = Math.hypot(dx, dy);
+    let md = 0, mi = -1;
+    for (let i = i0 + 1; i < i1; i++) { const d = L > 1e-9 ? Math.abs((p[i][0] - ax) * dy - (p[i][1] - ay) * dx) / L : Math.hypot(p[i][0] - ax, p[i][1] - ay); if (d > md) { md = d; mi = i; } }
+    if (md > tol) { keep[mi] = 1; st.push([i0, mi], [mi, i1]); }
+  }
+  return p.filter((_, i) => keep[i]);
+}
+function openArea(a) {
+  const isNew = !areas.includes(a), canClose = a.pts.length > 2;
+  if (!canClose) a.closed = false;
+  if (!a.name) a.name = arName(!!a.closed);
+  const fT = () => Math.round((1 - a.fo) * 100), title = () => isNew ? (a.closed ? 'Save your area' : 'Save your line') : a.name;
+  showModal(`<div class="mhead"><i class="sw" id="arSw" style="${arSw(a)}"></i><div><h2 id="arTtl">${esc(title())}</h2><div class="mute sm" id="arStat">${esc(arStat(a))}</div></div></div>
+    <label>Name<input id="arName" value="${esc(a.name)}" maxlength="40"></label>
+    ${canClose ? `<label>Shape</label>${seg('arShape', [['area', 'Area (closed)'], ['line', 'Line (open)']], a.closed ? 'area' : 'line')}` : ''}
+    <label>Line colour</label>${swatches('arLc', a.lc)}
+    <label>Line thickness</label>${seg('arLw', AR_LW, String(a.lw))}
+    <div id="arFillBox" ${a.closed ? '' : 'hidden'}>
+      ${tog('arFill', 'Fill in the area with colour', a.fill)}
+      <div id="arFillOpt" ${a.fill ? '' : 'hidden'}>
+        <label>Fill colour</label>${swatches('arFc', a.fc)}
+        <div class="lab"><span>Fill transparency</span><b id="arFoV">${fT()}%</b></div><input type="range" id="arFo" min="0" max="95" step="5" value="${fT()}" aria-label="Fill transparency">
+      </div>
+    </div>
+    <label>Notes<textarea id="arNotes" rows="2" placeholder="Landowner's permission, where to park, best wind…">${esc(a.notes || '')}</textarea></label>
+    ${isNew ? `<div class="row"><button class="btn pri grow" id="arSave">Save</button><button class="btn grow" id="arBack">Back to drawing</button></div>
+    <div class="row"><button class="btn grow" id="arDisc">Discard</button></div>`
+    : `<div class="row"><button class="btn pri grow" id="arZoom">Show on map</button><button class="btn grow" id="arEdit">Edit shape</button></div>
+    <div class="row"><button class="btn grow" id="arKmz">Export KMZ</button><button class="btn red grow" id="arDel">Delete</button></div>
+    <div class="row"><button class="btn grow" id="arX">Close</button></div>`}`, () => {
+    let dflt = a.name; // the suggested name, swapped for the other one when the shape changes
+    const ch = () => { if (isNew) drawDrw(); else saveAr(); $('arSw').style.cssText = arSw(a); set('arStat', arStat(a)); };
+    const keep = () => { const n = $('arName').value.trim(); if (n && n !== a.name) { a.name = n; if (!isNew) { saveAr(); set('arTtl', n); } } };
+    const swOn = (id, c) => { for (const b of $(id).querySelectorAll('button')) b.classList.toggle('on', b.dataset.c === c); };
+    $('arName').oninput = () => { const n = $('arName').value.trim(); if (n) { a.name = n; dflt = null; } };
+    $('arName').onchange = keep;
+    segBind('arShape', v => {
+      a.closed = v === 'area'; for (const b of $('arShape').querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v);
+      if (dflt && $('arName').value.trim() === dflt) { dflt = a.name = arName(a.closed); $('arName').value = a.name; if (!isNew) saveAr(); }
+      $('arFillBox').hidden = !a.closed; set('arTtl', title()); ch();
+    });
+    swBind('arLc', c => { a.lc = c; swOn('arLc', c); ch(); });
+    segBind('arLw', v => { a.lw = +v; for (const b of $('arLw').querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v); ch(); });
+    onChk('arFill', v => { a.fill = v; $('arFillOpt').hidden = !v; ch(); });
+    swBind('arFc', c => { a.fc = c; swOn('arFc', c); ch(); });
+    $('arFo').oninput = e => { a.fo = Math.round(100 - e.target.value) / 100; set('arFoV', e.target.value + '%'); ch(); };
+    $('arNotes').onchange = () => { a.notes = $('arNotes').value.trim(); if (!isNew) saveAr(); };
+    if (isNew) {
+      $('arSave').onclick = () => {
+        keep(); a.notes = $('arNotes').value.trim(); a.t = Date.now(); a.vis = true; areas.push(a);
+        if (!saveAr()) { areas.pop(); toast('Phone storage is full. Delete some areas or tracks first.'); return; }
+        Object.assign(S, { arLc: a.lc, arLw: a.lw, arFill: a.fill, arFc: a.fc, arFo: a.fo }); saveS();
+        drwEnd(); closeModal(); toast(arClosed(a) ? 'Area saved' : 'Line saved');
+      };
+      $('arBack').onclick = () => { keep(); a.notes = $('arNotes').value.trim(); closeModal(); };
+      $('arDisc').onclick = () => { drwEnd(); closeModal(); };
+    } else {
+      $('arZoom').onclick = () => { keep(); a.vis = true; saveAr(); fitPts(a.pts); };
+      $('arEdit').onclick = () => { keep(); drwStart(a); };
+      $('arKmz').onclick = async () => { keep(); saveBlob(`${a.name.replace(/[^\w\- ]+/g, '').trim() || 'area'}.kmz`, await kmz([], [], a.name, [a])); };
+      $('arDel').onclick = async () => { if (await ask(FR ? `Supprimer « ${a.name} »?` : `Delete “${a.name}”?`, 'Delete')) { areas = areas.filter(x => x !== a); saveAr(); closeModal(); } };
+      $('arX').onclick = () => { keep(); closeModal(); };
+    }
+  });
+}
+function areasHtml() {
+  return `<h3>My areas &amp; lines</h3>
+    <div class="row"><button class="btn grow" id="aDraw">✏️ Draw an area or line</button></div>
+    <div class="list">${areas.length ? areas.slice().sort((a, b) => b.t - a.t).map(a => `<div class="item" data-ar="${esc(a.id)}"><i class="sw" style="${arSw(a)}"></i><div class="grow"><b>${esc(a.name)}</b><div class="mute">${esc(arStat(a))}</div></div><button class="ib" data-eye="1" aria-label="Show or hide on map">${a.vis ? ICON.eye : ICON.eyeOff}</button></div>`).join('')
+      : '<p class="mute">No areas yet. Draw your hunting spots, a lease boundary, a no-go zone or a drive to push.</p>'}</div>
+    ${areas.length ? '<p class="mute sm">Tap one to change its colours or shape. On the map, tap its outline or its name.</p>' : ''}`;
+}
+function areasBind() {
+  $('aDraw').onclick = () => drwStart();
+  for (const el of $('sheetBody').querySelectorAll('[data-ar]')) el.onclick = e => {
+    const a = areas.find(x => x.id === el.dataset.ar); if (!a) return;
+    if (e.target.closest('[data-eye]')) { a.vis = !a.vis; saveAr(); return; }
+    openArea(a);
+  };
 }
 
 /* ---------- legal hunting hours ---------- */
@@ -2122,7 +2381,7 @@ async function landCheck(p, out) {
   for (const el of out.querySelectorAll('[data-clr]')) el.onclick = () => { showParcel(null); el.remove(); };
 }
 const LEG = [['crown', 'Crown or public land'], ['green', 'Alberta Green Area (mostly public forest land)'], ['lease', 'Alberta grazing lease on public land'], ['grant', 'Granted or leased by the Crown (Newfoundland and Labrador)'], ['prot', 'Park, protected or wildlife area'], ['closed', 'Closed or restricted to hunting'], ['fn', 'First Nation reserve or settlement land']];
-const swatch = k => { const [c, o] = LSY[k]; return `<i class="sw" style="background:rgba(${c[0]},${c[1]},${c[2]},${(c[3] / 255).toFixed(2)});border-color:rgb(${o[0]},${o[1]},${o[2]})"></i>`; };
+const swatch = k => { let [c, o] = LSY[k]; if (S.crCol && (k === 'crown' || k === 'green')) { const C = hexRgb(S.crCol); c = [...C, Math.round(255 * crOp() * CRP[k].s)]; o = crLine(C); } return `<i class="sw" style="background:rgba(${c[0]},${c[1]},${c[2]},${(c[3] / 255).toFixed(2)});border-color:rgb(${o[0]},${o[1]},${o[2]})"></i>`; };
 let legendHtml = '', legendFor = '';
 async function loadLegend() {
   const out = $('legOut'); if (!out) return;
@@ -2191,13 +2450,14 @@ function iconPng(ty) {
   g.font = '32px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t[2], 32, 34);
   return new Promise(res => c.toBlob(b => b ? b.arrayBuffer().then(x => res(new Uint8Array(x))) : res(null), 'image/png'));
 }
-async function kmz(ws, ts, name) {
+async function kmz(ws, ts, name, ars = []) {
   const used = [...new Set(ws.map(w => (TY[w.type] ? w.type : 'pin')))], icons = [];
   for (const ty of used) { const d = await iconPng(ty); if (d) icons.push({ name: `files/${ty}.png`, data: d }); }
   const iso = t => new Date(t).toISOString();
   let k = `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xesc(name)}</name>`;
   for (const ty of used) k += `<Style id="w-${ty}"><IconStyle><scale>1.1</scale><Icon><href>${icons.some(i => i.name === `files/${ty}.png`) ? `files/${ty}.png` : 'http://maps.google.com/mapfiles/kml/paddle/wht-circle.png'}</href></Icon><hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction"/></IconStyle><LabelStyle><scale>0.9</scale></LabelStyle></Style>`;
   ts.forEach((t, i) => { k += `<Style id="t${i}"><LineStyle><color>${kcol(t.c)}</color><width>4</width></LineStyle></Style>`; });
+  ars.forEach((a, i) => { const f = arClosed(a) && a.fill; k += `<Style id="a${i}"><LineStyle><color>${kcol(a.lc)}</color><width>${+a.lw || 3}</width></LineStyle><PolyStyle><color>${kcol(a.fc, Math.round(255 * (f ? +a.fo : 0)).toString(16).padStart(2, '0'))}</color><fill>${f ? 1 : 0}</fill><outline>1</outline></PolyStyle></Style>`; });
   if (ws.length) {
     k += '<Folder><name>Waypoints</name>';
     for (const w of ws) {
@@ -2215,14 +2475,25 @@ async function kmz(ws, ts, name) {
     });
     k += '</Folder>';
   }
+  if (ars.length) {
+    k += '<Folder><name>Areas</name>';
+    ars.forEach((a, i) => {
+      if (a.pts.length < 2) return;
+      const c = q => `${(+q[0]).toFixed(7)},${(+q[1]).toFixed(7)}`, d = `${arStat(a)}${a.notes ? '\n' + a.notes : ''}`;
+      k += `<Placemark><name>${xesc(a.name)}</name><description>${xesc(d)}</description><styleUrl>#a${i}</styleUrl>${arClosed(a)
+        ? `<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>${[...a.pts, a.pts[0]].map(c).join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon>`
+        : `<LineString><tessellate>1</tessellate><coordinates>${a.pts.map(c).join(' ')}</coordinates></LineString>`}</Placemark>`;
+    });
+    k += '</Folder>';
+  }
   k += '</Document></kml>\n';
   return zipStore([{ name: 'doc.kml', data: new TextEncoder().encode(k) }, ...icons], 'application/vnd.google-earth.kmz');
 }
-async function exportKmz() { if (!wpts.length && !tracks.length) { toast('Nothing to export yet'); return; } saveBlob(`sams-hunting-${localDay()}.kmz`, await kmz(wpts, tracks, `Sam's Hunting ${localDay()}`)); }
+async function exportKmz() { if (!wpts.length && !tracks.length && !areas.length) { toast('Nothing to export yet'); return; } saveBlob(`sams-hunting-${localDay()}.kmz`, await kmz(wpts, tracks, `Sam's Hunting ${localDay()}`, areas)); }
 
 /* ---------- full backup: settings, waypoints, tracks ---------- */
 function backupAll() {
-  const b = { app: 'sams-ultimate-hunting-app', v: 3, t: Date.now(), settings: S, wpts, tracks, jrnl: jr, bts, sos: sosCts };
+  const b = { app: 'sams-ultimate-hunting-app', v: 3, t: Date.now(), settings: S, wpts, tracks, jrnl: jr, bts, sos: sosCts, areas };
   saveFile(`sams-hunting-backup-${localDay()}.json`, JSON.stringify(b), 'application/json');
 }
 function restoreBackup(file) {
@@ -2230,12 +2501,15 @@ function restoreBackup(file) {
   rd.onload = async () => {
     let b; try { b = JSON.parse(String(rd.result)); } catch { b = null; }
     if (!b || b.app !== 'sams-ultimate-hunting-app') { toast("That isn't a backup from this app"); return; }
-    if (!(await ask('Restore this backup? Its settings replace yours, and its waypoints, tracks and journal are added to the ones on this phone.', 'Restore'))) return;
+    if (!(await ask('Restore this backup? Its settings replace yours, and its waypoints, tracks, areas and journal are added to the ones on this phone.', 'Restore'))) return;
     const hw = new Set(wpts.map(w => w.id)), ht = new Set(tracks.map(t => t.id)), hj = new Set(jr.map(e => e.id)), hb = new Set(bts.map(t => t.id)), hs = new Set(sosCts.map(c => c.p));
     let nw = 0, nt = 0;
     for (const e of b.jrnl || []) if (e && e.id && !hj.has(e.id) && Array.isArray(e.p)) jr.push(e);
     for (const t of b.bts || []) if (t && t.id && !hb.has(t.id) && Array.isArray(t.drops)) bts.push(t);
     for (const c of b.sos || []) if (c && c.p && !hs.has(c.p)) sosCts.push(c);
+    const ha = new Set(areas.map(a => a.id));
+    for (const a of b.areas || []) if (a && a.id && !ha.has(a.id) && Array.isArray(a.pts) && a.pts.length > 1) areas.push(a);
+    LS.set('suha.areas', areas); drawAreas();
     saveJ(); LS.set('suha.bts', bts); LS.set('suha.sos', sosCts);
     for (const w of b.wpts || []) if (w && w.id && !hw.has(w.id) && !bad(w.lat) && !bad(w.lon)) { wpts.push(w); nw++; }
     for (const t of b.tracks || []) if (t && t.id && !ht.has(t.id) && Array.isArray(t.segs)) { tracks.push(t); nt++; }
@@ -2460,14 +2734,16 @@ function guideHtml() {
       <li><b>Historical:</b> drag the date bar to slide back and forth through satellite photos to 2014. The map changes to each date as you slide. With <b>Only dates where the photo changes here</b> on, it skips dates that show the same photo. <b>‹ Older</b> and <b>Newer ›</b> step one date at a time, and the blend slider mixes then and now to show old cuts, regrowth and new roads.</li>
       <li><b>Google Earth's history:</b> tap <b>🌍 Open this spot in Google Earth</b> in Layers (or press and hold a spot and tap <b>Google Earth</b>). It also copies the spot's coordinates: if Google Earth opens on its home screen, paste them into its search box. Then turn on <b>Historical imagery</b> in Google Earth to see every date it has there, winter photos and older aerial photos included. <span class="new">NEW</span></li>
       <li><b>Land, across Canada:</b> under <b>Land</b>, turn on Crown &amp; public land, parks and wildlife areas (with hunting closures in red), and First Nation reserves &amp; settlement lands. Each province's own government maps are used, so what's shown depends on what that province publishes; the line under the switches says what's covered where the map is. <span class="new">NEW</span></li>
+      <li><b>Crown land colour:</b> with Crown &amp; public land on, pick its colour and slide its transparency right under the switch. <b>Standard colours</b> puts it back. <span class="new">NEW</span></li>
       <li>Turn on <b>property lines</b> and zoom in close: in Nova Scotia, New Brunswick, PEI and BC every parcel is outlined in yellow with its PID. Other provinces don't publish property lines for free.</li>
       <li>Press and hold a spot and tap <b>Whose land is this?</b> It checks that province's maps and says if it's Crown land, a park, a wildlife area or First Nation land, and outlines the parcel in light blue with its PID and acreage where there are property lines. Owner names aren't free, so it tells you where to look the PID up. Get the landowner's permission before you hunt.</li></ul>`),
     G('Tools &amp; settings', `<ul>
       <li>In <b>More</b>, <b>Measure</b> lets you tap out a distance, or an area in acres and hectares.</li>
+      <li><b>My areas:</b> in <b>Marks</b>, tap <b>✏️ Draw an area or line</b>. Tap out the corners, or switch to <b>✏️ Draw</b> and trace it with one finger. Drag a corner to move it. Tap <b>Save</b>, name it, and pick the line colour and thickness. Turn on the fill to colour it in, with its own colour and transparency. Tap its outline on the map to change it later. <span class="new">NEW</span></li>
       <li>Under Units, pick metres, kilometres, yards, feet or miles, with separate settings for elevation, speed and temperature.</li>
       <li>The compass uses True North to match the map. If it's off from a road you're lined up with, nudge the fine-tune slider.</li>
       <li>Settings save as soon as you change them. You can have the GPS start by itself when the app opens.</li>
-      <li><b>Back up everything</b> makes one file of your settings, waypoints, tracks, journal and emergency contacts to restore on a new phone. Export GPX for other GPS apps, or KMZ for Google Earth.</li></ul>`),
+      <li><b>Back up everything</b> makes one file of your settings, waypoints, tracks, areas, journal and emergency contacts to restore on a new phone. Export GPX for other GPS apps, or KMZ for Google Earth.</li></ul>`),
     G('Free trial &amp; access codes', `<ul>
       <li>The app is free for 7 days from the first time you open it. After that, it's <b>$25.00</b> to unlock it for good. <b>More</b> shows how many days are left.</li>
       <li>To keep using it, text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or message him on FB.</li>
@@ -2586,14 +2862,16 @@ function guideHtmlFr() {
       <li><b>Historique :</b> glissez la barre des dates pour parcourir les photos satellites jusqu'en 2014. La carte change à chaque date en glissant. Avec <b>Seulement les dates où la photo change ici</b> activé, les dates qui montrent la même photo sont sautées. <b>‹ Plus ancienne</b> et <b>Plus récente ›</b> avancent d'une date à la fois, et le curseur de mélange combine avant et maintenant pour montrer les vieilles coupes, la repousse et les nouveaux chemins.</li>
       <li><b>L'historique de Google Earth :</b> touchez <b>🌍 Ouvrir cet endroit dans Google Earth</b> dans Couches (ou appuyez longuement sur un endroit et touchez <b>Google Earth</b>). Les coordonnées sont aussi copiées : si Google Earth s'ouvre sur son écran d'accueil, collez-les dans sa barre de recherche. Activez ensuite <b>l'imagerie historique</b> dans Google Earth pour voir toutes ses dates à cet endroit, photos d'hiver et vieilles photos aériennes comprises. <span class="new">NOUVEAU</span></li>
       <li><b>Les terres, partout au Canada :</b> sous <b>Terres</b>, activez les terres de la Couronne et terres publiques, les parcs et aires fauniques (avec les zones fermées à la chasse en rouge), et les réserves et terres des Premières Nations. Les cartes officielles de chaque province sont utilisées, alors ce qui s'affiche dépend de ce que la province publie; la ligne sous les interrupteurs dit ce qui est couvert là où est la carte. <span class="new">NOUVEAU</span></li>
+      <li><b>Couleur des terres de la Couronne :</b> avec les terres de la Couronne activées, choisissez leur couleur et glissez leur transparence juste sous l'interrupteur. <b>Couleurs standard</b> remet les couleurs d'origine. <span class="new">NEW</span></li>
       <li>Activez les <b>limites de propriété</b> et rapprochez-vous : en Nouvelle-Écosse, au Nouveau-Brunswick, à l'Île-du-Prince-Édouard et en Colombie-Britannique, chaque parcelle est tracée en jaune avec son PID. Les autres provinces ne publient pas leurs limites de propriété gratuitement.</li>
       <li>Appuyez longuement sur un endroit et touchez <b>À qui est ce terrain?</b> L'application consulte les cartes de la province et vous dit si c'est une terre de la Couronne, un parc, une aire faunique ou une terre des Premières Nations, et trace la parcelle en bleu clair avec son PID et sa superficie là où il y a des limites de propriété. Les noms des propriétaires ne sont pas gratuits, alors elle vous dit où chercher le PID. Obtenez la permission du propriétaire avant de chasser.</li></ul>`),
     G('Outils et réglages', `<ul>
       <li>Dans <b>Plus</b>, <b>Mesurer</b> permet de mesurer une distance, ou une superficie en acres et en hectares.</li>
+      <li><b>Mes zones :</b> dans <b>Repères</b>, touchez <b>✏️ Tracer une zone ou une ligne</b>. Touchez les coins un à un, ou passez à <b>✏️ Dessiner</b> et tracez-la avec un doigt. Glissez un coin pour le déplacer. Touchez <b>Enregistrer</b>, donnez-lui un nom et choisissez la couleur et l'épaisseur de la ligne. Activez le remplissage pour la colorer, avec sa propre couleur et sa propre transparence. Touchez son contour sur la carte pour la modifier plus tard. <span class="new">NEW</span></li>
       <li>Sous Unités, choisissez mètres, kilomètres, verges, pieds ou milles, avec des réglages séparés pour l'altitude, la vitesse et la température.</li>
       <li>La boussole utilise le nord géographique pour correspondre à la carte. Si elle ne s'aligne pas sur un chemin dans l'axe duquel vous êtes, ajustez le curseur de réglage fin.</li>
       <li>Les réglages s'enregistrent dès que vous les changez. Vous pouvez faire démarrer le GPS tout seul à l'ouverture de l'application.</li>
-      <li><b>Tout sauvegarder</b> crée un seul fichier avec vos réglages, repères, traces, journal et contacts d'urgence, à restaurer sur un nouveau téléphone. Exportez en GPX pour d'autres apps GPS, ou en KMZ pour Google Earth.</li>
+      <li><b>Tout sauvegarder</b> crée un seul fichier avec vos réglages, repères, traces, zones, journal et contacts d'urgence, à restaurer sur un nouveau téléphone. Exportez en GPX pour d'autres apps GPS, ou en KMZ pour Google Earth.</li>
       <li><b>Langue :</b> l'application s'affiche en français quand votre téléphone est en français. Vous pouvez la changer sous <b>Plus › Langue</b>.</li></ul>`),
     G('Essai gratuit et codes d\'accès', `<ul>
       <li>L'application est gratuite pendant 7 jours à partir de la première ouverture. Ensuite, c'est <b>25,00 $</b> pour la débloquer pour de bon. <b>Plus</b> montre combien de jours il reste.</li>
@@ -2717,7 +2995,8 @@ const panels = {
       <div class="list">${list.length ? list.map(w => { const t = TY[w.type] || TY.pin; return `<div class="item" data-wp="${w.id}"><span class="wpi" style="--c:${t[3]}">${t[2]}</span><div class="grow"><b>${esc(w.name)}</b><div class="mute">${t[1]} · <span data-wd="${w.id}"></span></div></div>${(r => r ? `<span class="wc ${r.r}">${r.r === 'g' ? 'Good' : r.r === 'y' ? 'Maybe' : 'Bad'}</span>` : '')(hasWinds(w) ? windRate(w, stAt(w, Date.now())) : null)}<button class="ib" data-go="1" aria-label="Go to">${ICON.go}</button></div>`; }).join('') : '<p class="mute">No waypoints yet. Mark your stands, blinds, rubs, scrapes, trail cams and the truck.</p>'}</div>
       <div class="row"><button class="btn grow" id="wExp">Export GPX</button><button class="btn grow" id="wKmz">Export KMZ (Google Earth)</button></div>
       <div class="row"><label class="btn grow">Import GPX<input type="file" id="wImp" class="vh"></label><button class="btn grow" id="wShared">Add a shared spot</button></div>
-      <p class="mute sm">Tap a waypoint, then <b>Share</b>, to text it to someone. Stands and blinds also get <b>🧭 Good winds</b>: the Wind tab then rates each one for your next hunts.</p>`;
+      <p class="mute sm">Tap a waypoint, then <b>Share</b>, to text it to someone. Stands and blinds also get <b>🧭 Good winds</b>: the Wind tab then rates each one for your next hunts.</p>
+      ${areasHtml()}`;
     },
     bind() {
       $('wHere').onclick = markMe;
@@ -2726,6 +3005,7 @@ const panels = {
       $('wTruck') && ($('wTruck').onclick = () => { const h = me ? [me.lon, me.lat] : null, ts = wpts.filter(w => w.type === 'truck').sort((a, b) => h ? dist(h, [a.lon, a.lat]) - dist(h, [b.lon, b.lat]) : b.t - a.t); navTo({ name: ts[0].name, lon: ts[0].lon, lat: ts[0].lat }); });
       $('wImp').onchange = e => { const f = e.target.files[0]; if (f) importGpx(f); e.target.value = ''; };
       $('wExp').onclick = exportAll; $('wKmz').onclick = exportKmz; $('wShared').onclick = pasteShared;
+      areasBind();
       for (const el of $('sheetBody').querySelectorAll('[data-wp]')) el.onclick = e => {
         const w = wpts.find(x => x.id === el.dataset.wp); if (!w) return;
         if (e.target.closest('[data-go]')) navTo({ name: w.name, lon: w.lon, lat: w.lat }); else openWp(w.id);
@@ -2856,6 +3136,11 @@ const panels = {
       <p class="mute sm">${EARTH_TIP} It opens the middle of the map.</p>
       <h3>Land <span class="mute sm" id="landWhere">${esc(landWhere())}</span></h3>
       ${tog('lyCrown', 'Crown &amp; public land', S.crown)}
+      ${S.crown ? `<div class="crBox"><div class="lab"><span>Crown land colour</span><b id="crColV" class="sm">${S.crCol ? '' : 'Standard'}</b></div>${swatches('crCol', S.crCol)}
+        <div class="lab"><span>Crown land transparency</span><b id="crTV">${Math.round((S.crT ?? CR_T0) * 100)}%</b></div>
+        <input type="range" id="crTSl" min="0" max="95" step="5" value="${Math.round((S.crT ?? CR_T0) * 100)}" aria-label="Crown land transparency">
+        <div class="row"><button class="btn sm" id="crStd" ${crOn() ? '' : 'disabled'}>Standard colours</button></div>
+        <p class="mute sm">0% is solid colour. Slide right to see more of the map through it. Alberta grazing leases and Newfoundland Crown grants keep their own colours.</p></div>` : ''}
       ${tog('lyWild', 'Parks, wildlife areas &amp; hunting closures', S.wild)}
       ${tog('lyFn', 'First Nation reserves &amp; settlement lands', S.fn)}
       ${tog('lyProp', 'Property lines &amp; PID numbers', S.prop)}
@@ -2884,7 +3169,10 @@ const panels = {
         onChk('wbChg', v => { S.wbChg = v; saveS(); if (v) { wbLocalKey = ''; wbLocalSoon(0); } else { wbLocTok++; wbBusy = false; } wbUi(); });
         $('wbOp').oninput = e => { S.wbOp = e.target.value / 100; set('wbOpV', e.target.value + '%'); applyLayers(); saveS(); };
       }
-      onChk('lyCrown', v => { S.crown = v; saveS(); applyLayers(); if (v && map.getZoom() < 9) toast('Zoom in to see Crown land clearly'); });
+      onChk('lyCrown', v => { S.crown = v; saveS(); applyLayers(); rerender(); if (v && map.getZoom() < 9) toast('Zoom in to see Crown land clearly'); });
+      swBind('crCol', c => { S.crCol = c; saveS(); crSync(); rerender(); });
+      if ($('crTSl')) $('crTSl').oninput = e => { S.crT = e.target.value / 100; saveS(); set('crTV', e.target.value + '%'); crSync(); $('crStd').disabled = false; };
+      if ($('crStd')) $('crStd').onclick = () => { S.crCol = ''; S.crT = null; saveS(); crSync(); rerender(); toast('Standard Crown land colours'); };
       onChk('lyWild', v => { S.wild = v; saveS(); applyLayers(); });
       onChk('lyFn', v => { S.fn = v; saveS(); applyLayers(); if (v && map.getZoom() < 8) toast('Zoom in to see reserve and settlement land boundaries'); });
       onChk('lyProp', v => { S.prop = v; saveS(); applyLayers(); if (v && map.getZoom() < 13) toast('Zoom in closer to see property lines'); });
@@ -2913,6 +3201,7 @@ const panels = {
       <div class="row"><input id="acCode" class="grow" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Access code" aria-label="Access code" maxlength="12"><button class="btn" id="acGo">Unlock</button></div>
       <p class="mute sm" id="acMsg">Text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or Message on FB</p>`)(trialState())}
       <div class="row"><button class="btn grow" id="mMeas">${ICON.ruler} Measure distance &amp; area</button></div>
+      <div class="row"><button class="btn grow" id="mDraw">✏️ Draw &amp; save an area</button></div>
       <div class="row"><button class="btn red grow" id="mSos">🆘 Emergency: my location, 911 &amp; contacts</button></div>
       <h3>Night mode</h3>
       ${tog('nightOn', 'Red night mode: keeps your night vision in the dark', S.night)}
@@ -2946,13 +3235,14 @@ const panels = {
       <div class="row"><button class="btn grow" id="bAll">Back up everything</button><label class="btn grow">Restore a backup<input type="file" id="bRes" class="vh"></label></div>
       <div class="row"><button class="btn grow" id="bExp">Export GPX</button><button class="btn grow" id="bKmz">Export KMZ</button><label class="btn grow">Import GPX<input type="file" id="bImp" class="vh"></label></div>
       <div class="row"><button class="btn red grow" id="bDel">Delete all my data</button></div>
-      <p class="mute sm">A backup file holds your settings, waypoints, tracks, journal, blood trails and emergency contacts; save it to Files or iCloud Drive and restore it on a new phone. GPX opens in most GPS apps; KMZ opens in Google Earth. Waypoints and tracks are kept on this phone only, and removing the app from your Home Screen erases them, so back up now and then.</p>
+      <p class="mute sm">A backup file holds your settings, waypoints, tracks, areas, journal, blood trails and emergency contacts; save it to Files or iCloud Drive and restore it on a new phone. GPX opens in most GPS apps; KMZ opens in Google Earth. Waypoints and tracks are kept on this phone only, and removing the app from your Home Screen erases them, so back up now and then.</p>
       <p class="mute sm">Data: imagery and topo © Esri and partners · historical imagery: Esri World Imagery Wayback · elevation: AWS Terrain Tiles · weather: Open-Meteo.com · land: ${esc([...new Set([...LD, ...VQ].map(d => d.by))].join(' · '))} · province outlines: Natural Earth · magnetic model: NOAA WMM2025.</p>`;
     },
     bind() {
       const unitsChanged = () => { saveS(); rerender(); refreshHud(); updateCross(); gpsChip(); recChip(); drawMeas(); navUpdate(); if (S.contours) applyContours(); };
       if ($('acGo')) { const go = async () => { if (await tryCode($('acCode').value, 'acMsg')) rerender(); }; $('acGo').onclick = go; $('acCode').onkeydown = e => { if (e.key === 'Enter') go(); }; }
       $('mMeas').onclick = measStart;
+      $('mDraw').onclick = () => drwStart();
       $('mSos').onclick = sosOpen;
       onChk('nightOn', v => { S.night = v; saveS(); applyNight(); });
       $('nDimSl').oninput = e => { S.nightDim = +e.target.value / 100; set('nDimV', e.target.value + '%'); applyNight(); saveS(); };
@@ -2981,9 +3271,9 @@ const panels = {
       $('bExp').onclick = exportAll; $('bKmz').onclick = exportKmz;
       $('bImp').onchange = e => { const f = e.target.files[0]; if (f) importGpx(f); e.target.value = ''; };
       $('bDel').onclick = async () => {
-        if (!(await ask('Delete every waypoint, track, journal entry and setting on this phone? Saved offline maps stay until you delete them in Layers. This can’t be undone.', 'Delete all'))) return;
-        for (const k of ['suha.set', 'suha.wpts', 'suha.trks', 'suha.rec', 'suha.nav', 'suha.view', 'suha.jrnl', 'suha.bt', 'suha.bts', 'suha.sos', 'suha.stwx']) LS.del(k);
-        wpts = []; tracks = []; rec = null; jr = []; bt = null; bts = []; btView = null; btStep = null; sosCts = []; stWx = null; Object.assign(S, DEF);
+        if (!(await ask('Delete every waypoint, track, area, journal entry and setting on this phone? Saved offline maps stay until you delete them in Layers. This can’t be undone.', 'Delete all'))) return;
+        for (const k of ['suha.set', 'suha.wpts', 'suha.trks', 'suha.rec', 'suha.nav', 'suha.view', 'suha.jrnl', 'suha.bt', 'suha.bts', 'suha.sos', 'suha.stwx', 'suha.areas']) LS.del(k);
+        drwEnd(); areas = []; drawAreas(); wpts = []; tracks = []; rec = null; jr = []; bt = null; bts = []; btView = null; btStep = null; sosCts = []; stWx = null; Object.assign(S, DEF);
         syncMarkers(); drawTracks(); drawLive(); navStop(); showParcel(null); applyLayers(); set3D(false); flowSoon(0); drawJ(); drawBt(); btBar(); applyNight(); applyContours(); rerender(); refreshHud(); toast('All data deleted');
       };
     },
@@ -3813,7 +4103,7 @@ map.on('load', () => {
   ready = true;
   for (const [k, c] of [['up', '#ff8c1a'], ['down', '#3fa9ff'], ['mix', '#c27cff'], ['wind', '#f1f1f1']]) map.addImage('ta-' + k, arrowImg(c), { pixelRatio: 2 });
   map.addLayer({ id: 'therm', type: 'symbol', source: 'therm', layout: { 'icon-image': ['concat', 'ta-', ['get', 'k']], 'icon-size': ['get', 's'], 'icon-rotate': ['get', 'b'], 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['get', 'o'] } }, 'nav');
-  applyLayers(); drawTracks(); drawLive(); syncMarkers(); updCompass();
+  applyLayers(); drawTracks(); drawLive(); syncMarkers(); updCompass(); drawAreas();
   if (S.t3d) set3D(true);
   if (nav) { $('navBar').hidden = false; navUpdate(); }
   flowSetup(); flowSoon(0);
@@ -3823,7 +4113,7 @@ map.on('load', () => {
   loadWayback(); thermSoon(true); thermPos(true); updateCross(); crossElevUpd(); refreshHud(); solNow();
   drawOffl(); drawJ(); drawBt(); btBar(); if (S.contours) applyContours(); fetchStWx(); setTimeout(jFill, 4000);
 });
-map.on('click', 'jrnl-c', e => { if (meas || offFr) return; const f = e.features && e.features[0]; if (f) openJ(f.properties.id); });
+map.on('click', 'jrnl-c', e => { if (meas || drw || offFr) return; const f = e.features && e.features[0]; if (f) openJ(f.properties.id); });
 map.on('mouseenter', 'jrnl-c', () => { map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', 'jrnl-c', () => { map.getCanvas().style.cursor = ''; });
 map.on('move', () => { if (btStep === 'hit') btStat(); });
 map.on('move', updateCross);
@@ -3847,17 +4137,71 @@ map.on('rotateend', () => { userRot = false; });
 let userPitch = false;
 map.on('pitchstart', e => { if (e.originalEvent) userPitch = true; });
 map.on('pitchend', () => { if (userPitch && !S.t3d && map.getPitch() > 35) { set3D(true); toast('3D terrain on'); } userPitch = false; });
-map.on('click', e => { if (meas) { meas.push([e.lngLat.lng, e.lngLat.lat]); drawMeas(); } });
+map.on('click', e => {
+  if (meas) { meas.push([e.lngLat.lng, e.lngLat.lat]); drawMeas(); return; }
+  // drawing by tapping: a tap on a corner's handle doesn't add a point
+  if (drw && drw.mode === 'tap' && !map.queryRenderedFeatures(e.point, { layers: ['drw-hit'] }).length) drwAdd([e.lngLat.lng, e.lngLat.lat]);
+});
+// a saved area: tap its outline or its name to change it
+for (const l of ['ar-hit', 'ar-t']) {
+  map.on('click', l, e => { if (meas || drw || offFr || btStep) return; const id = e.features?.[0]?.properties?.id, a = areas.find(x => x.id === id); if (a && $('modal').hidden) openArea(a); });
+  map.on('mouseenter', l, () => { if (!drw) map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', l, () => { map.getCanvas().style.cursor = ''; });
+}
+// drag a corner of the drawing to move it
+const dDown = e => {
+  if (!drw || drw.mode !== 'tap' || (e.originalEvent.touches && e.originalEvent.touches.length > 1)) return;
+  let i = -1, best = Infinity; // the nearest corner under the finger
+  for (const f of e.features || []) { const q = map.project(drw.pts[f.properties.i] || [0, 0]), d = Math.hypot(q.x - e.point.x, q.y - e.point.y); if (d < best) { best = d; i = f.properties.i; } }
+  if (i < 0) return;
+  e.preventDefault(); dDrag = { i, moved: false }; map.dragPan.disable();
+};
+map.on('mousedown', 'drw-hit', dDown); map.on('touchstart', 'drw-hit', dDown);
+const dMove = e => {
+  if (!dDrag || !drw) return;
+  if (e.originalEvent.touches && e.originalEvent.touches.length > 1) return;
+  if (!dDrag.moved) { drwSnap(); dDrag.moved = true; }
+  drw.pts[dDrag.i] = [e.lngLat.lng, e.lngLat.lat]; drwSoon();
+};
+map.on('mousemove', dMove); map.on('touchmove', dMove);
+const dUp = () => { if (!dDrag) return; dDrag = null; if (drw && drw.mode === 'tap') map.dragPan.enable(); drawDrw(); };
+map.on('mouseup', dUp); map.on('touchend', dUp); map.on('touchcancel', dUp);
+// drawing with a finger: one finger traces, a second finger cancels the stroke so the map can zoom and turn
+{
+  const cc = map.getCanvasContainer(), xy = e => { const r = cc.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const undoStroke = () => { if (!drw?.stroke) return; drw.pts = drw.stroke.before; drw.stroke = null; drawDrw(); };
+  cc.addEventListener('pointerdown', e => {
+    if (!drw || drw.mode !== 'free' || !$('modal').hidden || e.target !== map.getCanvas()) return;
+    if (!e.isPrimary || drw.stroke) { undoStroke(); return; }
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const p = xy(e), ll = map.unproject(p);
+    drw.stroke = { id: e.pointerId, before: drw.pts.map(q => q.slice()), s: [[p[0], p[1], ll.lng, ll.lat]] };
+    drw.pts = drw.stroke.before.concat([[ll.lng, ll.lat]]); drwSoon();
+  });
+  cc.addEventListener('pointermove', e => {
+    const s = drw?.stroke; if (!s || e.pointerId !== s.id) return;
+    const p = xy(e), q = s.s[s.s.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 4) return;
+    const ll = map.unproject(p); s.s.push([p[0], p[1], ll.lng, ll.lat]); drw.pts.push([ll.lng, ll.lat]); drwSoon();
+  });
+  const up = e => {
+    const s = drw?.stroke; if (!s || e.pointerId !== s.id) return;
+    if (e.type === 'pointercancel') { undoStroke(); return; }
+    drw.stroke = null; drw.hist.push(s.before); if (drw.hist.length > 200) drw.hist.shift();
+    const add = simplify(s.s, 2.5), f0 = add[0], fn = add[add.length - 1];
+    if (!s.before.length && add.length > 3 && Math.hypot(fn[0] - f0[0], fn[1] - f0[1]) < 14) add.pop(); // a loop traced back to its start: the shape closes by itself
+    drw.pts = s.before.concat(add.map(q => [q[2], q[3]])); drawDrw();
+  };
+  cc.addEventListener('pointerup', up); cc.addEventListener('pointercancel', up);
+}
 let lp = null, lpHeld = false, lpUp = 0; // lpHeld: the menu opened under a finger that is still down
 for (const ev of ['touchend', 'touchcancel']) addEventListener(ev, () => { if (lpHeld) { lpHeld = false; lpUp = Date.now(); } }, true);
 const lpClear = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
 map.on('touchstart', e => {
-  lpClear(); if (meas || e.originalEvent.touches.length !== 1) return;
+  lpClear(); if (meas || drw || e.originalEvent.touches.length !== 1) return;
   const pt = e.point, ll = e.lngLat; lp = { pt, t: setTimeout(() => { lp = null; lpHeld = true; pressMenu(ll); }, 650) };
 });
 map.on('touchmove', e => { if (lp && Math.hypot(e.point.x - lp.pt.x, e.point.y - lp.pt.y) > 10) lpClear(); });
 map.on('touchend', lpClear); map.on('touchcancel', lpClear); map.on('movestart', e => { if (e.originalEvent) lpClear(); });
-map.on('contextmenu', e => { if (!meas) pressMenu(e.lngLat); });
+map.on('contextmenu', e => { if (!meas && !drw) pressMenu(e.lngLat); });
 
 /* ---------- buttons ---------- */
 const oriPerm = () => typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
@@ -3904,6 +4248,16 @@ $('mAddC').onclick = () => { const c = map.getCenter(); meas.push([c.lng, c.lat]
 $('mUndo').onclick = () => { meas.pop(); drawMeas(); };
 $('mClear').onclick = () => { meas = []; drawMeas(); };
 $('mDone').onclick = () => { meas = null; drawMeas(); $('measBar').hidden = true; };
+$('mSave').onclick = () => {
+  if (!meas || meas.length < 2) { toast('Add at least 2 points first'); return; }
+  const p = meas.slice(); drwStart(); drw.pts = p; drwSave();
+};
+segBind('drwSeg', drwMode);
+$('dAddC').onclick = () => { const c = map.getCenter(); drwAdd([c.lng, c.lat]); };
+$('dUndo').onclick = () => { if (drw && drw.hist.length) { drw.pts = drw.hist.pop(); drawDrw(); } };
+$('dClear').onclick = () => { if (drw && drw.pts.length) { drwSnap(); drw.pts = []; drawDrw(); } };
+$('dCan').onclick = drwCancel;
+$('dSave').onclick = drwSave;
 // lifting the finger that opened the press-and-hold menu must not count as a tap outside it
 $('modal').onclick = e => { if (e.target === $('modal') && !lpHeld && Date.now() - lpUp > 500) closeModal(); };
 $('tiltBtn').classList.toggle('on', !!S.t3d);
@@ -3947,7 +4301,8 @@ window.SUHA = { tr, sosBody, wpShareText, get FR() { return FR; }, applyLayers, 
   windRate, winRate, huntWins, stAt, standsHtml, fetchStWx, get stWx() { return stWx; }, presTrend, prAt, presHtml, get wx() { return wx; },
   parseShared, wpLink, wpShareText, earthUrl, offerShared, logJ, openJ, jBuckets, patternsHtml, jFill, get jr() { return jr; }, set jr(v) { jr = v; saveJ(); }, wxSnap,
   btStart, btDrop, btFound, btBar, get bt() { return bt; }, get bts() { return bts; }, get btStep() { return btStep; },
-  sosOpen, sosBody, smsHref, applyNight, applyContours, get wpts() { return wpts; }, saveW, editWinds, openWp, syncMarkers };
+  sosOpen, sosBody, smsHref, applyNight, applyContours, get wpts() { return wpts; }, saveW, editWinds, openWp, syncMarkers,
+  get areas() { return areas; }, get drw() { return drw; }, drwStart, drwMode, drwSave, drwEnd, openArea, drawAreas, arStat, crSync, crOn, crKey, CRP, crPaint, simplify, backupAll, restoreBackup };
 })();
 </script>
 </body>

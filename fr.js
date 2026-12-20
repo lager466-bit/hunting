@@ -403,7 +403,7 @@ const t = {
   'Tracks': 'Traces',
   'Nothing to export yet': 'Rien à exporter pour l\'instant',
   'That isn\'t a backup from this app': 'Ce n\'est pas une sauvegarde de cette application',
-  'Restore this backup? Its settings replace yours, and its waypoints, tracks and journal are added to the ones on this phone.': 'Restaurer cette sauvegarde? Ses réglages remplacent les vôtres, et ses repères, traces et journal s\'ajoutent à ceux de ce téléphone.',
+  'Restore this backup? Its settings replace yours, and its waypoints, tracks, areas and journal are added to the ones on this phone.': 'Restaurer cette sauvegarde? Ses réglages remplacent les vôtres, et ses repères, traces, zones et journal s\'ajoutent à ceux de ce téléphone.',
   'Restore': 'Restaurer',
   'Imported': 'Importé',
   'Imported track': 'Trace importée',
@@ -530,7 +530,7 @@ const t = {
   'Back up everything': 'Tout sauvegarder',
   'Restore a backup': 'Restaurer une sauvegarde',
   'Delete all my data': 'Supprimer toutes mes données',
-  'A backup file holds your settings, waypoints, tracks, journal, blood trails and emergency contacts; save it to Files or iCloud Drive and restore it on a new phone. GPX opens in most GPS apps; KMZ opens in Google Earth. Waypoints and tracks are kept on this phone only, and removing the app from your Home Screen erases them, so back up now and then.': 'Un fichier de sauvegarde contient vos réglages, repères, traces, journal, pistes de sang et contacts d\'urgence; enregistrez-le dans Fichiers ou iCloud Drive et restaurez-le sur un nouveau téléphone. Le GPX s\'ouvre dans la plupart des apps GPS; le KMZ s\'ouvre dans Google Earth. Les repères et les traces sont gardés seulement sur ce téléphone, et retirer l\'application de l\'écran d\'accueil les efface : faites une sauvegarde de temps en temps.',
+  'A backup file holds your settings, waypoints, tracks, areas, journal, blood trails and emergency contacts; save it to Files or iCloud Drive and restore it on a new phone. GPX opens in most GPS apps; KMZ opens in Google Earth. Waypoints and tracks are kept on this phone only, and removing the app from your Home Screen erases them, so back up now and then.': 'Un fichier de sauvegarde contient vos réglages, repères, traces, zones, journal, pistes de sang et contacts d\'urgence; enregistrez-le dans Fichiers ou iCloud Drive et restaurez-le sur un nouveau téléphone. Le GPX s\'ouvre dans la plupart des apps GPS; le KMZ s\'ouvre dans Google Earth. Les repères et les traces sont gardés seulement sur ce téléphone, et retirer l\'application de l\'écran d\'accueil les efface : faites une sauvegarde de temps en temps.',
   'Enter': 'Entrer',
   'GPS will start by itself next time': 'Le GPS démarrera tout seul la prochaine fois',
   'The start screen will show next time': 'L\'écran de départ s\'affichera la prochaine fois',
@@ -538,7 +538,7 @@ const t = {
   'Could not save: phone storage is full': 'Enregistrement impossible : la mémoire du téléphone est pleine',
   'Put every setting back to how it was when the app was new? Waypoints and tracks are kept.': 'Remettre tous les réglages comme au départ? Les repères et les traces sont gardés.',
   'Reset': 'Réinitialiser', 'Settings reset': 'Réglages réinitialisés',
-  'Delete every waypoint, track, journal entry and setting on this phone? Saved offline maps stay until you delete them in Layers. This can’t be undone.': 'Supprimer tous les repères, traces, entrées du journal et réglages de ce téléphone? Les cartes hors ligne restent jusqu\'à ce que vous les supprimiez dans Couches. C\'est irréversible.',
+  'Delete every waypoint, track, area, journal entry and setting on this phone? Saved offline maps stay until you delete them in Layers. This can’t be undone.': 'Supprimer tous les repères, traces, zones, entrées du journal et réglages de ce téléphone? Les cartes hors ligne restent jusqu\'à ce que vous les supprimiez dans Couches. C\'est irréversible.',
   'Delete all': 'Tout supprimer',
   'All data deleted': 'Toutes les données supprimées',
   'Export the journal (CSV, opens in Excel)': 'Exporter le journal (CSV, s\'ouvre dans Excel)',
@@ -640,6 +640,44 @@ const t = {
   'Time\'s up. Follow up slowly and quietly.': 'C\'est l\'heure. Suivez la piste lentement et en silence.',
   'Trail': 'Piste', 'Blood marks': 'Marques de sang',
   'Mark at': 'Marquer à',
+
+  // ---------- Crown land colour and transparency ----------
+  'Crown land colour': 'Couleur des terres de la Couronne',
+  'Standard': 'Standard',
+  'Crown land transparency': 'Transparence des terres de la Couronne',
+  'Standard colours': 'Couleurs standard',
+  '0% is solid colour. Slide right to see more of the map through it. Alberta grazing leases and Newfoundland Crown grants keep their own colours.': '0 % est une couleur pleine. Glissez vers la droite pour mieux voir la carte au travers. Les baux de pâturage de l\'Alberta et les concessions de la Couronne de Terre-Neuve gardent leurs propres couleurs.',
+  'Standard Crown land colours': 'Couleurs standard des terres de la Couronne',
+
+  // ---------- my areas ----------
+  'Save as area': 'Enregistrer comme zone',
+  'Tap the map to add corners': 'Touchez la carte pour ajouter les coins',
+  'Tap the next corner': 'Touchez le coin suivant',
+  '👆 Tap points': '👆 Points',
+  '✏️ Draw': '✏️ Dessiner',
+  'Trace the outline with one finger. Two fingers move the map.': 'Tracez le contour avec un doigt. Deux doigts déplacent la carte.',
+  'Keep tracing, or tap Save': 'Continuez à tracer, ou touchez Enregistrer',
+  'Add at least one more point': 'Ajoutez au moins un autre point',
+  'Add some points first': 'Ajoutez d\'abord des points',
+  'Add at least 2 points first': 'Ajoutez d\'abord au moins 2 points',
+  'Throw away this drawing?': 'Jeter ce tracé?', 'Throw away': 'Jeter',
+  '✕ Cancel': '✕ Abandonner',
+  'Save your area': 'Enregistrer votre zone', 'Save your line': 'Enregistrer votre ligne',
+  'Shape': 'Forme', 'Area (closed)': 'Zone (fermée)', 'Line (open)': 'Ligne (ouverte)',
+  'Line colour': 'Couleur de la ligne', 'Line thickness': 'Épaisseur de la ligne',
+  'Thin': 'Fine', 'Medium': 'Moyenne', 'Thick': 'Épaisse',
+  'Fill in the area with colour': 'Remplir la zone de couleur',
+  'Fill colour': 'Couleur du remplissage', 'Fill transparency': 'Transparence du remplissage',
+  'Landowner\'s permission, where to park, best wind…': 'Permission du propriétaire, où se stationner, meilleur vent…',
+  'Back to drawing': 'Retour au tracé', 'Edit shape': 'Modifier la forme',
+  'Area saved': 'Zone enregistrée', 'Line saved': 'Ligne enregistrée',
+  'Area updated': 'Zone mise à jour', 'Line updated': 'Ligne mise à jour',
+  'Phone storage is full. Delete some areas or tracks first.': 'La mémoire du téléphone est pleine. Supprimez d\'abord des zones ou des traces.',
+  'My areas & lines': 'Mes zones et lignes',
+  '✏️ Draw an area or line': '✏️ Tracer une zone ou une ligne',
+  '✏️ Draw & save an area': '✏️ Tracer et enregistrer une zone',
+  'No areas yet. Draw your hunting spots, a lease boundary, a no-go zone or a drive to push.': 'Aucune zone pour l\'instant. Tracez vos coins de chasse, la limite d\'un bail, une zone à éviter ou une battue à faire.',
+  'Tap one to change its colours or shape. On the map, tap its outline or its name.': 'Touchez-en une pour changer ses couleurs ou sa forme. Sur la carte, touchez son contour ou son nom.',
 
   // ---------- help panel (the parts outside the guide) ----------
   'Help & how-to': 'Aide et mode d\'emploi',
@@ -807,7 +845,8 @@ const p = [
 const v = [
   [/^(Tree stand|Ground blind|Deer seen|Rub|Scrape|Bedding|Game trail|Trail cam|Bait \/ feeder|Food plot|Water|Blood trail|Harvest|Truck|Camp|Hazard|Pin) (\d+)$/, (m, a, n) => `${T(a)} ${n}`],
   [/^Hunt (.+)$/, 'Chasse $1'],
-  [/^Hunting area (\d+)$/, 'Secteur de chasse $1']
+  [/^Hunting area (\d+)$/, 'Secteur de chasse $1'],
+  [/^Area (\d+)$/, 'Zone $1'], [/^Line (\d+)$/, 'Ligne $1']
 ];
 window.FRD = { t, p, v };
 })();
