@@ -2009,7 +2009,8 @@ const swBind = (id, fn) => { const e = $(id); if (!e) return; e.onclick = ev => 
 const APP_URL = 'https://lager466-bit.github.io/hunting/';
 const VIDS = [
   { t: 'Full Guide', len: '8:44', u: 'https://youtu.be/u-1XxG24Y7s', s: 'Every feature, step by step' },
-  { t: "What's New", len: '3:08', u: 'https://youtu.be/yjxJKZ4_nqo', s: 'Ground-level tilt, 3D thermals and scent, the imagery slider, access codes, and adding the app to your Home Screen' }
+  { t: "What's New: 9 new tools", len: '3:31', u: 'https://youtu.be/2ZjqaDhrqGk', s: 'Offline maps, contour lines, stand wind planner, pressure trend, hunt journal, blood trail, SOS, red night mode and sharing' },
+  { t: 'Earlier update', len: '3:08', u: 'https://youtu.be/yjxJKZ4_nqo', s: 'Ground-level tilt, 3D thermals and scent, the imagery slider, access codes, and adding the app to your Home Screen' }
 ];
 const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
 const UA = navigator.userAgent || '';
@@ -2035,7 +2036,8 @@ const inviteText = () => `Here's Sam's Ultimate Hunting App: ${APP_URL}
 iPhone: open the link in Safari, tap ••• (or the Share button) › Share › Add to Home Screen › Add.
 Android: open it in Chrome, tap ⋮ › Add to Home screen › Install.
 Then always open it from the new icon. It's free for 7 days, then $25.00. Text Sam at 902-574-3543 for an access code.
-How-to video: ${VIDS[0].u}`;
+How-to video: ${VIDS[0].u}
+What's new: ${VIDS[1].u}`;
 const G = (title, body, isNew) => `<details><summary>${title}${isNew ? '<span class="new">NEW</span>' : ''}</summary>${body}</details>`;
 function guideHtml() {
   return [
@@ -2052,7 +2054,7 @@ function guideHtml() {
       <li>The <b>compass</b> (top right) shows north. Tap it to go back to north up and flat.</li>
       <li>The <b>arrow button</b> follows you: tap once to keep the map centred on you, again for compass mode, where the map turns as you turn.</li>
       <li><b>3D</b> stands the hills up so you can see ridges and draws. Tap again to go back.</li>
-      <li><b>Press and hold</b> anywhere for a menu: Drop waypoint, Go here, Copy coordinates, Whose land is this?, Log a sighting here.</li>
+      <li><b>Press and hold</b> anywhere for a menu: Drop waypoint, Go here, Copy coordinates, Whose land is this?, Log a sighting here, Google Earth.</li>
       <li>The <b>red eye button</b> turns on red night mode. The red <b>SOS</b> button opens the emergency screen.</li></ul>`),
     G('Tilt the map to ground level', `<ol>
       <li>Tap <b>3D</b> so the hills stand up.</li>
@@ -2140,6 +2142,7 @@ function guideHtml() {
     G('Map layers, history &amp; land', `<ul>
       <li>In <b>Layers</b>, choose Satellite, Topo or Historical.</li>
       <li><b>Historical:</b> drag the date bar to slide back and forth through satellite photos to 2014. The map changes to each date as you slide. With <b>Only dates where the photo changes here</b> on, it skips dates that show the same photo. <b>‹ Older</b> and <b>Newer ›</b> step one date at a time, and the blend slider mixes then and now to show old cuts, regrowth and new roads.</li>
+      <li><b>Google Earth's history:</b> tap <b>🌍 Open this spot in Google Earth</b> in Layers (or press and hold a spot and tap <b>Google Earth</b>). Then turn on <b>Historical imagery</b> in Google Earth to see every date it has there, winter photos and older aerial photos included. <span class="new">NEW</span></li>
       <li>Under Nova Scotia land, turn on Crown land, wildlife management areas, parks and sanctuaries.</li>
       <li>Turn on <b>property lines</b> and zoom in close: every parcel is outlined in yellow with its PID.</li>
       <li>Press and hold a spot and tap <b>Whose land is this?</b> It says if it's Crown land, or outlines the parcel in light blue with its PID and acreage. Owner names aren't free in Nova Scotia, so it tells you where to look the PID up. Get the landowner's permission before you hunt.</li></ul>`),
@@ -2399,6 +2402,8 @@ const panels = {
       return `<h2>Map layers</h2>
       ${seg('baseSeg', [['sat', 'Satellite'], ['topo', 'Topo'], ['hist', 'Historical']], S.base)}
       ${hist}
+      <div class="row"><button class="btn grow" id="geBtn">🌍 Open this spot in Google Earth</button></div>
+      <p class="mute sm">${EARTH_TIP} It opens the middle of the map.</p>
       <h3>Nova Scotia land</h3>
       ${tog('lyCrown', 'Crown land', S.crown)}
       ${tog('lyWild', 'Wildlife management areas, game sanctuaries, parks &amp; wilderness areas', S.wild)}
@@ -2413,6 +2418,7 @@ const panels = {
     },
     bind() {
       segBind('baseSeg', v => { S.base = v; saveS(); applyLayers(); rerender(); if (v === 'hist') { if (!wbList.length) loadWayback(); else wbLocalSoon(0); } });
+      $('geBtn').onclick = () => openEarth();
       if ($('wbSel')) {
         wbUi();
         $('wbSel').onchange = e => { setWb(+e.target.value); wbUi(); };
@@ -2584,13 +2590,14 @@ function pressMenu(ll) {
   showModal(`<h2>This spot</h2><p class="mono">${esc(fmtC(p[1], p[0]))}</p>${me ? `<p><b>${fDist(dist([me.lon, me.lat], p))}</b> from you, bearing <b>${Math.round(b)}° ${card(b)}</b></p>` : ''}
     <div class="row"><button class="btn pri grow" id="pWp">Drop waypoint</button><button class="btn grow" id="pGo">Go here</button></div>
     <div class="row"><button class="btn grow" id="pLand">Whose land is this?</button><button class="btn grow" id="pCp">Copy coordinates</button></div>
-    <div class="row"><button class="btn grow" id="pLog">Log a sighting here</button></div>
+    <div class="row"><button class="btn grow" id="pLog">Log a sighting here</button><button class="btn grow" id="pGe">🌍 Google Earth</button></div>
     <div id="pOut"></div><div class="row"><button class="btn grow" id="pX">Close</button></div>`, () => {
     $('pWp').onclick = () => newWpAt(p);
     $('pGo').onclick = () => navTo({ name: 'Dropped point', lon: p[0], lat: p[1] });
     $('pLand').onclick = () => landCheck(p, $('pOut'));
     $('pCp').onclick = () => copy(fmtC(p[1], p[0]));
     $('pLog').onclick = () => logJ(null, { p });
+    $('pGe').onclick = () => openEarth(p);
     $('pX').onclick = closeModal;
   });
 }
@@ -2715,7 +2722,7 @@ function standsHtml() {
     if (sc.length) {
       const b = sc[0];
       best = b.x.r === 'r' ? `<div class="callout" style="border-left-color:var(--bad)">None of your stands has a good wind for <b>${nx.long}</b> (from the ${card(b.x.dir)}). Hunt a stand that suits it, or play the thermals.</div>`
-        : `<div class="callout" style="border-left-color:var(--ok)">Best stand for <b>${nx.long}</b>: <b>${esc(b.w.name)}</b> · wind from ${card(b.x.dir)}, ${windU(b.x.lo)}–${windU(b.x.hi)} ${windUnit()}${b.x.r === 'y' ? ' <span class="warn">(borderline)</span>' : ''}</div>`;
+        : `<div class="callout" style="border-left-color:var(--ok)">Best stand for <b>${nx.long}</b>: <b>${esc(b.w.name)}</b> · wind from ${card(b.x.dir)}, ${windU(b.x.lo) === windU(b.x.hi) ? windU(b.x.lo) : `${windU(b.x.lo)}–${windU(b.x.hi)}`} ${windUnit()}${b.x.r === 'y' ? ' <span class="warn">(borderline)</span>' : ''}</div>`;
     } else best = `<p class="mute sm">${navigator.onLine ? 'Getting the wind forecast for your stands…' : 'The stand forecast needs a signal the first time.'}</p>`;
   }
   const rows = ss.map(w => {
@@ -3016,6 +3023,19 @@ function sosUpd() {
   if (st.set && now < st.set) el.innerHTML = `<b>Daylight left: ${fDur(st.set - now).replace(/:\d\d$/, '').replace(/^(\d+):(\d+)$/, (m, h, mm) => `${+h} h ${+mm} min`)}</b> · sunset ${fTime(st.set)}${le ? `, dark by ${fTime(le)}` : ''}`;
   else { const t2 = sunTimes(dayAdd(dayStart(), 1) + 12 * 36e5, p[1], p[0]); el.innerHTML = `<b>It's dark.</b> First light ${t2.dawn ? fTime(t2.dawn) : '—'} · sunrise ${t2.rise ? fTime(t2.rise) : '—'}`; }
 }
+
+/* ---------- open the same spot in Google Earth (for its historical photos) ---------- */
+function earthUrl(p, z) {
+  const lat = p[1], lon = p[0], d = clamp(Math.round(40075016 * Math.cos(lat * rad) / 2 ** z * 1.3), 250, 60000);
+  return `https://earth.google.com/web/@${lat.toFixed(6)},${lon.toFixed(6)},0a,${d}d,35y,0h,0t,0r`;
+}
+function openEarth(p) {
+  const c = map.getCenter(); p = p || [c.lng, c.lat];
+  const u = earthUrl(p, map.getZoom());
+  // a link that opens in a new window (Safari, or the Google Earth app), so the hunting app stays where it is
+  const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+}
+const EARTH_TIP = 'In Google Earth, turn on <b>Historical imagery</b> (in its Layers menu, or the clock button) and slide through every date it has for this spot, winter photos included.';
 
 /* ---------- sharing a waypoint ---------- */
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -3459,7 +3479,7 @@ $('solChip').onclick = () => { solDay = 0; openTab('sun'); };
 window.SUHA = { nextMoon, enu, toUTM, toMGRS, declination, sunPos, sunTimes, moon, moonPos, moonEvents, solunar, thermal, fmtC, fDist, fAcc, fSpd, fAlt, wxAt, map, dist, brg, area, kmz, gpx, S, FL, flowBuild, homog, get thermInfo() { return thermInfo; }, get me() { return me; }, get hdg() { return hdg; }, computeTherm, landCheck, panels, openTab,
   mlBBox, offUrls, offSpecs, offCount, tileRange, frameBB, offFrameStart, offSetup, offRun, offCheck, get offl() { return offl; }, get offDl() { return offDl; },
   windRate, winRate, huntWins, stAt, standsHtml, fetchStWx, get stWx() { return stWx; }, presTrend, prAt, presHtml, get wx() { return wx; },
-  parseShared, wpLink, wpShareText, offerShared, logJ, openJ, jBuckets, patternsHtml, jFill, get jr() { return jr; }, set jr(v) { jr = v; saveJ(); }, wxSnap,
+  parseShared, wpLink, wpShareText, earthUrl, offerShared, logJ, openJ, jBuckets, patternsHtml, jFill, get jr() { return jr; }, set jr(v) { jr = v; saveJ(); }, wxSnap,
   btStart, btDrop, btFound, btBar, get bt() { return bt; }, get bts() { return bts; }, get btStep() { return btStep; },
   sosOpen, sosBody, smsHref, applyNight, applyContours, get wpts() { return wpts; }, saveW, editWinds, openWp, syncMarkers };
 })();
