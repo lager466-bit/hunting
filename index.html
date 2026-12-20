@@ -2142,7 +2142,7 @@ function guideHtml() {
     G('Map layers, history &amp; land', `<ul>
       <li>In <b>Layers</b>, choose Satellite, Topo or Historical.</li>
       <li><b>Historical:</b> drag the date bar to slide back and forth through satellite photos to 2014. The map changes to each date as you slide. With <b>Only dates where the photo changes here</b> on, it skips dates that show the same photo. <b>‹ Older</b> and <b>Newer ›</b> step one date at a time, and the blend slider mixes then and now to show old cuts, regrowth and new roads.</li>
-      <li><b>Google Earth's history:</b> tap <b>🌍 Open this spot in Google Earth</b> in Layers (or press and hold a spot and tap <b>Google Earth</b>). Then turn on <b>Historical imagery</b> in Google Earth to see every date it has there, winter photos and older aerial photos included. <span class="new">NEW</span></li>
+      <li><b>Google Earth's history:</b> tap <b>🌍 Open this spot in Google Earth</b> in Layers (or press and hold a spot and tap <b>Google Earth</b>). It also copies the spot's coordinates: if Google Earth opens on its home screen, paste them into its search box. Then turn on <b>Historical imagery</b> in Google Earth to see every date it has there, winter photos and older aerial photos included. <span class="new">NEW</span></li>
       <li>Under Nova Scotia land, turn on Crown land, wildlife management areas, parks and sanctuaries.</li>
       <li>Turn on <b>property lines</b> and zoom in close: every parcel is outlined in yellow with its PID.</li>
       <li>Press and hold a spot and tap <b>Whose land is this?</b> It says if it's Crown land, or outlines the parcel in light blue with its PID and acreage. Owner names aren't free in Nova Scotia, so it tells you where to look the PID up. Get the landowner's permission before you hunt.</li></ul>`),
@@ -3031,11 +3031,14 @@ function earthUrl(p, z) {
 }
 function openEarth(p) {
   const c = map.getCenter(); p = p || [c.lng, c.lat];
-  const u = earthUrl(p, map.getZoom());
+  const u = earthUrl(p, map.getZoom()), ll = `${p[1].toFixed(5)}, ${p[0].toFixed(5)}`;
+  // Google Earth doesn't always follow a link to a spot (it can open on its home screen), so the spot is copied too
+  try { navigator.clipboard?.writeText(ll).catch(() => {}); } catch {}
+  toast(`Copied ${ll}. If Google Earth doesn't go there, paste it into its search box.`);
   // a link that opens in a new window (Safari, or the Google Earth app), so the hunting app stays where it is
   const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
 }
-const EARTH_TIP = 'In Google Earth, turn on <b>Historical imagery</b> (in its Layers menu, or the clock button) and slide through every date it has for this spot, winter photos included.';
+const EARTH_TIP = 'It also copies the coordinates: if Google Earth opens on its home screen, paste them into its search box. Then turn on <b>Historical imagery</b> (in its Layers menu, or the clock button) and slide through every date it has for this spot, winter photos included.';
 
 /* ---------- sharing a waypoint ---------- */
 const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
