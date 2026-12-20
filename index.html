@@ -498,7 +498,7 @@ const FRT = FR ? new Map(Object.entries(FRD.t)) : null;
 const deHtml = x => x.replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const enHtml = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function tr(x, pats) { // one piece of plain text, in French if there is a translation for it
-  if (!FR || typeof x !== 'string' || !/[A-Za-z]/.test(x)) return x;
+  if (!FR || typeof x !== 'string' || !/[A-Za-z$]/.test(x)) return x;
   const m = x.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2].replace(/\s+/g, ' ');
   let t = pats ? undefined : FRT.get(core);
   if (t === undefined) for (const [re, r] of pats || FRD.p) if (re.test(core)) { t = core.replace(re, r); break; }
