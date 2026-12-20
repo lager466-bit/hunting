@@ -96,6 +96,8 @@ h1,h2,h3{margin:0;line-height:1.1}
   <button id="locBtn" class="fab" aria-label="Follow my location"></button>
   <button id="tiltBtn" class="fab" aria-label="3D terrain">3D</button>
   <button id="markBtn" class="fab" aria-label="Mark a waypoint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><path d="M12 7v6M9 10h6"/></svg></button>
+  <button id="nightBtn" class="fab" aria-label="Red night mode" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#ff5a4e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="#ff5a4e"/></svg></button>
+  <button id="sosBtn" class="fab" aria-label="Emergency">SOS</button>
 </div>
 
 <button id="windHud" class="glass" aria-label="Wind and thermals">
@@ -110,6 +112,13 @@ h1,h2,h3{margin:0;line-height:1.1}
   <button class="chip" id="mUndo">Undo</button>
   <button class="chip" id="mClear">Clear</button>
   <button class="chip" id="mDone" style="background:var(--acc);color:#1a0b02">Done</button>
+</div>
+<div id="bloodBar" class="glass" hidden></div>
+<div id="offFrame" hidden></div>
+<div id="offBar" class="glass" hidden>
+  <span id="offTxt">Fit your hunting area inside the box</span>
+  <button class="chip" id="offNext" style="background:var(--acc);color:#1a0b02">Save this area</button>
+  <button class="chip" id="offCan">Cancel</button>
 </div>
 
 <style>
@@ -186,7 +195,7 @@ details summary{cursor:pointer;padding:10px 0;color:var(--mute);font-size:14px}
 .key{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--ln);border-radius:6px;background:#202b22;font-weight:700;text-align:center}
 #start .inst{margin:10px 0 0;text-align:left;background:rgba(24,34,26,.9);border:1px solid var(--ln);border-radius:14px;padding:0 12px}
 #start .inst summary{color:var(--ink);font-weight:650}
-#tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabH) + var(--sb));padding-bottom:var(--sb);display:grid;grid-template-columns:repeat(8,minmax(0,1fr));background:#090d0a;border-top:1px solid var(--ln);z-index:6}
+#tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabH) + var(--sb));padding-bottom:var(--sb);display:grid;grid-template-columns:repeat(9,minmax(0,1fr));background:#090d0a;border-top:1px solid var(--ln);z-index:6}
 #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:600;color:var(--mute);letter-spacing:-.25px;white-space:nowrap;overflow:hidden}
 #flow{position:absolute;left:0;top:0;pointer-events:none}
 #solChip{background:rgba(24,34,66,.92);color:#dfe8ff}
@@ -225,6 +234,7 @@ select{-webkit-appearance:menulist;appearance:auto}
 <nav id="tabs">
   <button data-tab="track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18c4 0 3-6 7-6s3-6 7-6"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/></svg>Track</button>
   <button data-tab="marks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Marks</button>
+  <button data-tab="jrnl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18"/><path d="M10 8h6M10 12h6M10 16h4"/></svg>Journal</button>
   <button data-tab="wind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/></svg>Wind</button>
   <button data-tab="therm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V5"/><path d="M4 9l4-4 4 4"/><path d="M16 4v15"/><path d="M12 15l4 4 4-4"/></svg>Thermals</button>
   <button data-tab="sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Solunar</button>
@@ -240,6 +250,7 @@ select{-webkit-appearance:menulist;appearance:auto}
 .card h2{font-size:20px;margin-bottom:4px}
 .card label{display:block;margin:12px 0 4px;font-size:13px;color:var(--mute)}
 .card label input,.card label textarea{margin-top:4px;color:var(--ink)}
+.card label.tog{display:flex;margin:0;font-size:15px;color:var(--ink)}
 .mhead{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .types button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:var(--pn2);border:2px solid transparent;font-size:12px;font-weight:600}
@@ -274,6 +285,65 @@ select{-webkit-appearance:menulist;appearance:auto}
 #start .ghost{background:transparent;border-color:rgba(255,255,255,.25)}
 </style>
 
+<style>
+/* new tools: night mode, emergency, blood trail, stand winds, offline maps, journal */
+/* three layers straight on the page (a wrapper would keep them from blending with what's under them) */
+.nl{position:fixed;inset:0;pointer-events:none;display:block}
+#nGray{background:#808080;mix-blend-mode:saturation;z-index:100}
+#nRed{background:#ff1500;mix-blend-mode:multiply;z-index:101}
+#nDim{background:#000;opacity:.35;z-index:102}
+a.btn{color:inherit;text-decoration:none}
+#nightBtn.on{background:#5c1410;border-color:#ff5a4e}
+#sosBtn{background:#8f1d17;color:#fff;border-color:#c0392b;font-size:13px;letter-spacing:.3px}
+#sos{position:fixed;inset:0;z-index:50;background:#0d0706;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--st) + 12px) 16px calc(var(--sb) + 24px);-webkit-user-select:text;user-select:text}
+#sos .in{max-width:520px;margin:0 auto}
+#sos h2{font-size:28px;color:#ff6b5e;margin:2px 0 8px}
+#sos h3{font-size:13px;color:var(--mute);margin:18px 0 6px}
+.sosC{font-size:27px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;margin:2px 0}
+.sosBox{background:#1c0f0e;border:1px solid #4a2320;border-radius:16px;padding:12px 14px;margin:10px 0}
+.btn.sos911{background:#d62d20;color:#fff;font-size:21px;min-height:62px;border-color:transparent;margin-top:4px}
+.btn.big{min-height:52px;font-size:16px}
+#lkSos{margin-top:18px}
+#bloodBar,#offBar{position:fixed;left:10px;right:10px;bottom:calc(var(--tabH) + var(--sb) + 10px);z-index:4;padding:9px 10px;border-radius:16px}
+#bloodBar{border-color:#8a2a22}
+#bloodBar .t{font-weight:700;font-size:14px;margin:0 2px 4px;display:flex;gap:8px;align-items:center}
+#bloodBar .s1{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#bloodBar .row{margin:5px 0 0;gap:6px}
+#bloodBar .chip{min-height:34px;padding:6px 10px}
+body.sheet-open #bloodBar,body.sheet-open #offBar{display:none}
+body.bt-on #windHud,body.framing #windHud,body.bt-on #measBar{display:none}
+#offFrame{position:fixed;left:16px;right:16px;top:calc(var(--st) + 60px);bottom:calc(var(--tabH) + var(--sb) + 92px);border:3px dashed #64d2ff;border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.38);pointer-events:none;z-index:2}
+#offBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#offTxt{flex:1 1 100%;font-weight:650;font-size:13.5px}
+.rose{position:relative;width:236px;height:236px;margin:6px auto}
+.rose button{position:absolute;width:58px;height:44px;margin:-22px 0 0 -29px;border-radius:12px;background:#243226;border:2px solid transparent;font-weight:800;font-size:15px}
+.rose button.on{background:#1f5a2a;border-color:var(--ok);color:#fff}
+.rose.deer button.on{background:#5a3d14;border-color:#d9a441}
+.rose b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;color:var(--mute);text-align:center;width:90px;line-height:1.25}
+.wc{display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:3px 6px;border-radius:7px;font-size:11.5px;font-weight:800;color:#111;white-space:nowrap;flex:none}
+.wc.g{background:#34c759}.wc.y{background:#ffcc00}.wc.r{background:#ff453a;color:#fff}.wc.n{background:#3a463b;color:#cfd6cb}
+.stw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:6px}
+.stw div{text-align:center;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden}
+.stw .wc{display:block;margin-top:2px;min-width:0}
+.prog{height:12px;border-radius:7px;background:#0b100c;border:1px solid var(--ln);overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+.bars{margin:4px 0 12px}
+.bars div{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:3px 0}
+.bars span{width:76px;flex:none;color:var(--mute)}
+.bars i{height:12px;border-radius:4px;background:var(--acc);display:block;flex:none}
+.bars em{font-style:normal;font-variant-numeric:tabular-nums}
+.spark{width:100%;height:56px;display:block;margin-top:6px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#243226;flex:none}
+.cnt{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--ln)}
+.cnt span{flex:1}
+.cnt button{width:46px;height:40px;border-radius:10px;background:#243226;border:1px solid var(--ln);font-size:21px;font-weight:800}
+.cnt b{width:30px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)}
+.btn[disabled]{pointer-events:none}
+@media (max-width:359px){#tabs button{font-size:9px;letter-spacing:-.5px}#tabs svg{width:22px;height:22px}#bloodBar .chip{font-size:12.5px;padding:5px 8px}#bloodBar .row{gap:5px}}
+@media (max-height:600px){#rightCol{gap:7px}.fab{width:44px;height:44px}#compass{width:52px;height:52px}}
+</style>
+
 <div id="modal" hidden><div class="card" id="mCard"></div></div>
 <div id="ask" hidden><div class="card" style="max-width:380px"><p id="askMsg" style="font-size:16px;margin:4px 0 14px"></p><div class="row"><button class="btn grow" id="askNo">Cancel</button><button class="btn red grow" id="askOk">OK</button></div></div></div>
 <div id="trialPop" hidden role="dialog" aria-modal="true" aria-labelledby="tpH">
@@ -301,8 +371,10 @@ select{-webkit-appearance:menulist;appearance:auto}
     <button id="lkGo" class="btn pri">Unlock</button>
     <p id="lkMsg" class="sm" role="status"></p>
     <p class="sm mute">Your waypoints and tracks are still on this phone. <button class="linkb" id="lkBk">Save a backup of them</button></p>
+    <button id="lkSos" class="btn red">🆘 Emergency: my location &amp; 911</button>
   </div>
 </div>
+<div id="sos" hidden role="dialog" aria-modal="true" aria-label="Emergency"><div class="in" id="sosIn"></div></div>
 <div id="toast" role="status"></div>
 <div id="updBar" hidden><span>The app was updated.</span><button class="btn pri" id="updGo">Reload</button><button class="btn" id="updX">Later</button></div>
 
@@ -319,6 +391,8 @@ select{-webkit-appearance:menulist;appearance:auto}
     <div id="instTip"></div>
   </div>
 </div>
+
+<i class="nl" id="nGray" hidden aria-hidden="true"></i><i class="nl" id="nRed" hidden aria-hidden="true"></i><i class="nl" id="nDim" hidden aria-hidden="true"></i>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
@@ -407,7 +481,8 @@ async function tryCode(v, msgId) {
 const DEF = {
   coord: 'dd', base: 'sat', wb: null, wbOp: 1, wbChg: true, labels: false, roads: false, hill: false, crown: false, wild: false, prop: false,
   tview: 'flow', fT: true, fW: true, fP: true, tmode: 'drift', cone: true, coneFrom: 'me', cross: true, awake: true, decl: 'auto', declOff: 0, t3d: false, wxFrom: 'me',
-  dUnit: 'auto-m', aUnit: 'm', sUnit: 'kmh', tUnit: 'c', trkColor: '#ff6b1a', solChip: true, autoGps: false
+  dUnit: 'auto-m', aUnit: 'm', sUnit: 'kmh', tUnit: 'c', trkColor: '#ff6b1a', solChip: true, autoGps: false,
+  contours: false, night: false, nightDim: 0.35, bdAt: 'me', jMap: true
 };
 const S0 = LS.get('suha.set', {}) || {};
 const S = Object.assign({}, DEF, S0);
@@ -755,6 +830,8 @@ const NSPRD = 'https://nsgiwa2.novascotia.ca/arcgis/rest/services/PLAN/PLAN_NSPR
 const PROP_DL = JSON.stringify([{ id: 0, source: { type: 'mapLayer', mapLayerId: 0 }, drawingInfo: { renderer: { type: 'simple', symbol: { type: 'esriSFS', style: 'esriSFSNull', outline: { type: 'esriSLS', style: 'esriSLSSolid', color: [255, 224, 40, 255], width: 1.2 } } }, showLabels: true, labelingInfo: [{ labelExpression: '[PID]', labelPlacement: 'esriServerPolygonPlacementAlwaysHorizontal', useCodedValues: false, symbol: { type: 'esriTS', color: [255, 244, 170, 255], haloColor: [0, 0, 0, 255], haloSize: 1.2, font: { family: 'Arial', size: 9, weight: 'bold' } } }] } }]);
 const exportUrl = (svc, extra = '') => `${svc}/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true${extra}&f=image`;
 const gj = () => ({ type: 'geojson', data: empty });
+// letters for the contour labels (Noto Sans, SIL Open Font License: glyphs-OFL.txt), kept with the app so they work offline
+const GLYPHS = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'glyphs-{fontstack}-{range}.pbf';
 const raster = (url, max, attr) => Object.assign({ type: 'raster', tiles: [url], tileSize: 256, maxzoom: max }, attr ? { attribution: attr } : {});
 
 // historical layers swap instantly once the next date has loaded (no fade, so today's imagery never shows between dates)
@@ -764,7 +841,7 @@ const map = new maplibregl.Map({
   pitch: S.t3d ? (view0.p >= 30 ? view0.p : 60) : 0,   // 3D was on when the app closed: open already tilted, at the same angle
   attributionControl: false, fadeDuration: 0,
   style: {
-    version: 8,
+    version: 8, glyphs: GLYPHS,
     // sky and a light haze at the horizon, for when the map is tilted far enough to see past it
     ...(S.t3d ? { terrain: { source: 'dem3d', exaggeration: 1.5 } } : {}),
     sky: { 'sky-color': '#6f9fd8', 'horizon-color': '#d6e2ee', 'fog-color': '#c3d0dd', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.55, 'fog-ground-blend': 0.88, 'atmosphere-blend': 0 },
@@ -780,7 +857,7 @@ const map = new maplibregl.Map({
       crown: { type: 'raster', tiles: [exportUrl(CROWN)], tileSize: 512, minzoom: 5, attribution: 'Crown land © Province of Nova Scotia' },
       wild: { type: 'raster', tiles: [exportUrl(NOVAROC, '&layers=show:' + WILD_IDS.join(','))], tileSize: 512, minzoom: 5, attribution: 'Wildlife & protected areas © Province of Nova Scotia' },
       prop: { type: 'raster', tiles: [`${NSPRD}/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=1024,1024&dpi=192&format=png32&transparent=true&dynamicLayers=${encodeURIComponent(PROP_DL)}&f=image`], tileSize: 512, minzoom: 13, attribution: 'Property boundaries © Service Nova Scotia (NSPRD)' },
-      acc: gj(), cone: gj(), trks: gj(), live: gj(), meas: gj(), nav: gj(), therm: gj(), parcel: gj(), pool: gj(), lift: gj()
+      acc: gj(), cone: gj(), trks: gj(), live: gj(), meas: gj(), nav: gj(), therm: gj(), parcel: gj(), pool: gj(), lift: gj(), offl: gj(), jrnl: gj(), bt: gj()
     },
     layers: [
       { id: 'sat', type: 'raster', source: 'sat' },
@@ -807,6 +884,12 @@ const map = new maplibregl.Map({
       { id: 'meas-f', type: 'fill', source: 'meas', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#ffd60a', 'fill-opacity': 0.18 } },
       { id: 'meas-l', type: 'line', source: 'meas', filter: ['==', '$type', 'LineString'], paint: { 'line-color': '#ffd60a', 'line-width': 3 } },
       { id: 'meas-p', type: 'circle', source: 'meas', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#ffd60a', 'circle-stroke-color': '#000', 'circle-stroke-width': 2 } },
+      { id: 'offl', type: 'line', source: 'offl', layout: { visibility: 'none' }, paint: { 'line-color': '#64d2ff', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } },
+      { id: 'bt-s', type: 'line', source: 'bt', filter: ['==', ['get', 'k'], 'shotl'], paint: { 'line-color': '#ff8a00', 'line-width': 2, 'line-dasharray': [2, 2] } },
+      { id: 'bt-l', type: 'line', source: 'bt', filter: ['==', ['get', 'k'], 'trail'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ff2d2d', 'line-width': 3.5 } },
+      { id: 'bt-last', type: 'circle', source: 'bt', filter: ['==', ['get', 'k'], 'last'], paint: { 'circle-radius': 16, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#ffd60a', 'circle-stroke-width': 3 } },
+      { id: 'bt-p', type: 'circle', source: 'bt', filter: ['all', ['==', ['geometry-type'], 'Point'], ['!=', ['get', 'k'], 'last']], paint: { 'circle-radius': ['match', ['get', 'k'], 'hit', 9, 'shot', 7, 'lost', 7, ['match', ['get', 'a'], 'h', 9, 7]], 'circle-color': ['match', ['get', 'k'], 'hit', '#ff2d2d', 'shot', '#ff8a00', 'lost', '#9aa3a0', '#c40000'], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['match', ['get', 'k'], 'hit', 3, 1.5] } },
+      { id: 'jrnl-c', type: 'circle', source: 'jrnl', paint: { 'circle-radius': 7, 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
       { id: 'nav', type: 'line', source: 'nav', paint: { 'line-color': '#ff6b1a', 'line-width': 3, 'line-dasharray': [1.5, 1.5] } }
     ]
   }
@@ -823,9 +906,10 @@ function applyLayers() {
   vis('therm', S.tview === 'arrows'); vis('cone', S.cone); vis('cone-l', S.cone);
   vis('pool', S.tview === 'flow' && S.fP); vis('lift', S.tview === 'flow' && S.fP);
   if (map.getLayer('live')) map.setPaintProperty('live', 'line-color', S.trkColor);
+  vis('offl', offFr || panel === 'layers');
   crossVis();
 }
-function crossVis() { $('cross').hidden = !S.cross || (follow > 0 && !!me); $('crossInfo').hidden = !S.cross; }
+function crossVis() { $('cross').hidden = !(S.cross || btStep === 'hit' || (bt && S.bdAt === 'cross')) || (follow > 0 && !!me); $('crossInfo').hidden = !S.cross; }
 function arrowImg(fill) {
   const c = document.createElement('canvas'); c.width = c.height = 56;
   const x = c.getContext('2d'); x.translate(28, 28);
@@ -1006,17 +1090,18 @@ function wxAt(t) {
 async function fetchWx(p) {
   if (wxBusy) return; wxBusy = true;
   try {
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${p[1].toFixed(4)}&longitude=${p[0].toFixed(4)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timeformat=unixtime&timezone=auto&forecast_days=3`;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${p[1].toFixed(4)}&longitude=${p[0].toFixed(4)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl&wind_speed_unit=ms&timeformat=unixtime&timezone=auto&past_days=1&forecast_days=3`;
     const r = await fetch(u); if (!r.ok) throw new Error(r.status);
     const j = await r.json(), c = j.current, h = j.hourly;
     wx = {
       t: Date.now(), p,
       c: { t: c.time * 1000, temp: c.temperature_2m, rh: c.relative_humidity_2m, feel: c.apparent_temperature, pr: c.precipitation, cloud: c.cloud_cover, press: c.pressure_msl, ws: c.wind_speed_10m, wd: c.wind_direction_10m, wg: c.wind_gusts_10m },
-      h: { t: h.time.map(x => x * 1000), temp: h.temperature_2m, pop: h.precipitation_probability, cloud: h.cloud_cover, ws: h.wind_speed_10m, wd: h.wind_direction_10m, wg: h.wind_gusts_10m }
+      h: { t: h.time.map(x => x * 1000), temp: h.temperature_2m, pop: h.precipitation_probability, cloud: h.cloud_cover, ws: h.wind_speed_10m, wd: h.wind_direction_10m, wg: h.wind_gusts_10m, pr: h.pressure_msl }
     };
     LS.set('suha.wx', wx);
     thermSoon(true); thermPos(true); refreshHud(); flowSoon(0);
     if (panel === 'wind' || panel === 'therm') rerender();
+    syncMarkers();
   } catch { if (panel === 'wind') toast('Weather update failed. Showing the last saved forecast.'); }
   finally { wxBusy = false; }
 }
@@ -1595,7 +1680,8 @@ function syncMarkers() {
       el.addEventListener('click', e => { e.stopPropagation(); openWp(w.id); });
       m = new maplibregl.Marker({ element: el }).setLngLat([w.lon, w.lat]).addTo(map); mk.set(w.id, m);
     }
-    const el = m.getElement(); el.style.setProperty('--c', t[3]); el.innerHTML = `<span>${t[2]}</span><i>${esc(w.name)}</i>`;
+    const el = m.getElement(), rr = hasWinds(w) ? windRate(w, stAt(w, Date.now())) : null; el.style.setProperty('--c', t[3]); el.innerHTML = `<span>${t[2]}</span><i>${esc(w.name)}</i>`;
+    el.style.borderColor = rr ? WC[rr.r] : ''; el.style.borderWidth = rr ? '3px' : '';
     m.setLngLat([w.lon, w.lat]);
   }
 }
@@ -1630,12 +1716,16 @@ function openWp(id) {
     <p class="mono">${esc(fmtC(w.lat, w.lon))}${w.alt != null ? ' · ' + fAlt(w.alt) : ''}</p>
     ${here ? `<p><b>${fDist(dist(here, [w.lon, w.lat]))}</b> away, bearing <b>${Math.round(b)}° ${card(b)}</b></p>` : ''}
     ${w.notes ? `<p class="notes">${esc(w.notes)}</p>` : ''}
+    ${isStand(w) ? standWpHtml(w) : ''}
+    <div class="row">${isStand(w) ? '<button class="btn grow" id="mWind">🧭 Good winds</button>' : ''}<button class="btn grow" id="mShare">Share</button></div>
     <div class="row"><button class="btn pri grow" id="mGo">Go to</button><button class="btn grow" id="mCtr">Show on map</button><button class="btn grow" id="mEd">Edit</button></div>
     <div class="row"><button class="btn grow" id="mMv">Move to crosshair</button><button class="btn red grow" id="mDel">Delete</button></div>
     <div class="row"><button class="btn grow" id="mX">Close</button></div>`, () => {
     $('mGo').onclick = () => navTo({ name: w.name, lon: w.lon, lat: w.lat });
     $('mCtr').onclick = () => { closeModal(); setFollow(0); map.flyTo({ center: [w.lon, w.lat], zoom: Math.max(map.getZoom(), 16) }); };
     $('mEd').onclick = () => editWp(w, false);
+    if ($('mWind')) $('mWind').onclick = () => editWinds(w);
+    $('mShare').onclick = () => shareWp(w);
     $('mMv').onclick = () => { const c = map.getCenter(); w.lon = c.lng; w.lat = c.lat; saveW(); openWp(w.id); toast('Moved to the crosshair'); };
     $('mDel').onclick = async () => { if (await ask(`Delete “${w.name}”?`, 'Delete')) { wpts = wpts.filter(x => x.id !== w.id); saveW(); closeModal(); } };
     $('mX').onclick = closeModal;
@@ -1816,7 +1906,7 @@ async function exportKmz() { if (!wpts.length && !tracks.length) { toast('Nothin
 
 /* ---------- full backup: settings, waypoints, tracks ---------- */
 function backupAll() {
-  const b = { app: 'sams-ultimate-hunting-app', v: 2, t: Date.now(), settings: S, wpts, tracks };
+  const b = { app: 'sams-ultimate-hunting-app', v: 3, t: Date.now(), settings: S, wpts, tracks, jrnl: jr, bts, sos: sosCts };
   saveFile(`sams-hunting-backup-${localDay()}.json`, JSON.stringify(b), 'application/json');
 }
 function restoreBackup(file) {
@@ -1824,13 +1914,17 @@ function restoreBackup(file) {
   rd.onload = async () => {
     let b; try { b = JSON.parse(String(rd.result)); } catch { b = null; }
     if (!b || b.app !== 'sams-ultimate-hunting-app') { toast("That isn't a backup from this app"); return; }
-    if (!(await ask('Restore this backup? Its settings replace yours, and its waypoints and tracks are added to the ones on this phone.', 'Restore'))) return;
-    const hw = new Set(wpts.map(w => w.id)), ht = new Set(tracks.map(t => t.id));
+    if (!(await ask('Restore this backup? Its settings replace yours, and its waypoints, tracks and journal are added to the ones on this phone.', 'Restore'))) return;
+    const hw = new Set(wpts.map(w => w.id)), ht = new Set(tracks.map(t => t.id)), hj = new Set(jr.map(e => e.id)), hb = new Set(bts.map(t => t.id)), hs = new Set(sosCts.map(c => c.p));
     let nw = 0, nt = 0;
+    for (const e of b.jrnl || []) if (e && e.id && !hj.has(e.id) && Array.isArray(e.p)) jr.push(e);
+    for (const t of b.bts || []) if (t && t.id && !hb.has(t.id) && Array.isArray(t.drops)) bts.push(t);
+    for (const c of b.sos || []) if (c && c.p && !hs.has(c.p)) sosCts.push(c);
+    saveJ(); LS.set('suha.bts', bts); LS.set('suha.sos', sosCts);
     for (const w of b.wpts || []) if (w && w.id && !hw.has(w.id) && !bad(w.lat) && !bad(w.lon)) { wpts.push(w); nw++; }
     for (const t of b.tracks || []) if (t && t.id && !ht.has(t.id) && Array.isArray(t.segs)) { tracks.push(t); nt++; }
     Object.assign(S, DEF, b.settings || {}); delete S.units; delete S.therm;
-    saveS(); saveW(); saveT(); applyLayers(); set3D(!!S.t3d); flowSoon(0); thermSoon(true); refreshAll(); refreshHud(); updateCross(); gpsChip();
+    saveS(); saveW(); saveT(); applyLayers(); set3D(!!S.t3d); flowSoon(0); thermSoon(true); refreshAll(); refreshHud(); updateCross(); gpsChip(); applyNight(); applyContours(); fetchStWx(true);
     toast(`Restored settings, ${nw} waypoint${nw === 1 ? '' : 's'} and ${nt} track${nt === 1 ? '' : 's'}`);
   };
   rd.readAsText(file);
@@ -1958,13 +2052,14 @@ function guideHtml() {
       <li>The <b>compass</b> (top right) shows north. Tap it to go back to north up and flat.</li>
       <li>The <b>arrow button</b> follows you: tap once to keep the map centred on you, again for compass mode, where the map turns as you turn.</li>
       <li><b>3D</b> stands the hills up so you can see ridges and draws. Tap again to go back.</li>
-      <li><b>Press and hold</b> anywhere for a menu: Drop waypoint, Go here, Copy coordinates, Whose land is this?</li></ul>`),
+      <li><b>Press and hold</b> anywhere for a menu: Drop waypoint, Go here, Copy coordinates, Whose land is this?, Log a sighting here.</li>
+      <li>The <b>red eye button</b> turns on red night mode. The red <b>SOS</b> button opens the emergency screen.</li></ul>`),
     G('Tilt the map to ground level', `<ol>
       <li>Tap <b>3D</b> so the hills stand up.</li>
       <li>Put two fingers on the map side by side, level and about an inch apart.</li>
       <li>Slide both fingers straight <b>up</b>. The map tips back toward the horizon, right down to near ground level, with sky at the top. Slide down to flatten it.</li>
       <li>Twist your two fingers like a dial to look across a slope from another side.</li></ol>
-      <p class="sm mute">If it zooms or spins instead, your fingers moved apart or twisted: keep them level and push straight up. If 3D is off, tilting past about a third of the way turns it on. Tap the compass to get back to flat and north up.</p>`, true),
+      <p class="sm mute">If it zooms or spins instead, your fingers moved apart or twisted: keep them level and push straight up. If 3D is off, tilting past about a third of the way turns it on. Tap the compass to get back to flat and north up.</p>`),
     G('Waypoints', `<ul>
       <li>Tap the <b>pin button</b> on the right to mark exactly where you're standing.</li>
       <li>Pick what it is (tree stand, rub, scrape, trail camera, your truck and more), give it a name, add notes if you like, and tap <b>Save</b>.</li>
@@ -1992,16 +2087,59 @@ function guideHtml() {
       <li>In the <b>Thermals</b> tab, slide the forecast time to see how a stand hunts at first light, midday or last light.</li>
       <li>The <b>scent cone</b> shows where your scent is going, from you or from the crosshair. Put the crosshair on a stand to check it before you walk in.</li>
       <li>Switch to arrows if you prefer, or turn each layer on and off.</li>
-      <li><b>Tilt the map</b> to see the air in 3D: rising thermals lift off the slopes and climb; falling thermals sink to the ground and slide downhill. With the scent cone on, <b style="color:#f0ff5a">yellow streaks</b> show your scent leaving you, rising or sinking with the air. The Thermals tab also tells you whether your scent rises, sinks and hugs the ground, or stays low in the wind. <span class="new">NEW</span></li>
+      <li><b>Tilt the map</b> to see the air in 3D: rising thermals lift off the slopes and climb; falling thermals sink to the ground and slide downhill. With the scent cone on, <b style="color:#f0ff5a">yellow streaks</b> show your scent leaving you, rising or sinking with the air. The Thermals tab also tells you whether your scent rises, sinks and hugs the ground, or stays low in the wind.</li>
       <li>Thermals are estimates: always confirm with a puffer bottle or milkweed.</li></ul>`),
     G('Solunar times', `<ul>
       <li><b>Majors</b> (orange, about 2 hours) are when the moon is overhead or underfoot. <b>Minors</b> (blue, about 1 hour) are moonrise and moonset. A star marks a period that lines up with sunrise or sunset.</li>
       <li>The bar shows the whole day, with daylight shaded and a white line for now. Each day gets up to 4 stars.</li>
       <li>Scroll down for moonrise and moonset, the next full moon, legal hunting hours, and a 7-day outlook. Tap the arrows to check another day.</li>
       <li>When a period is on, a chip on the map tells you. Tap it to jump to Solunar.</li></ul>`),
+    G('Offline maps', `<ul>
+      <li>Open <b>Layers</b> and tap <b>Save an area for offline use</b>. Move and zoom the map so the blue box covers your hunting area, then tap <b>Save this area</b>.</li>
+      <li>Pick the detail: <b>Good</b> shows trails, cuts and clearings, <b>Sharp</b> shows single trees, and <b>Sharpest</b> goes as close as the map does. It tells you the size before you download.</li>
+      <li>Satellite photos and terrain are always saved, so 3D, thermals, contour lines and elevation work offline too. You can add the topo map, roads and the Nova Scotia land layers.</li>
+      <li>Keep the app open until it says the area is saved. In <b>Layers</b>, saved areas show as blue dashed boxes. <b>Update</b> finishes an area that stopped or refreshes it, and <b>Delete</b> frees up the space.</li>
+      <li>Zoom in past the detail you saved and the map keeps showing the closest photo it has, just blurrier.</li></ul>`, true),
+    G('Contour lines', `<ul>
+      <li>In <b>Layers</b>, turn on <b>Contour lines</b>. They show once the screen covers about 10 km across or less. The thicker lines are labelled with their height.</li>
+      <li>Lines close together mean steep ground; far apart means flat. Look for benches (a flat step on a slope, where the lines spread out), saddles (a low dip between two high points) and pinch points where the lines squeeze together.</li>
+      <li>They're in feet if your elevation unit is feet (<b>More › Units</b>), otherwise in metres. They're made from the terrain map, so they work offline in a saved area.</li></ul>`, true),
+    G('Stand wind planner', `<ul>
+      <li>Tap a tree stand or ground blind on the map (or in <b>Marks</b>), then tap <b>🧭 Good winds</b>.</li>
+      <li>Tap every wind it hunts well in: the direction the wind blows <b>from</b>. Not sure? Tap where deer come from, and the app picks the winds that keep your scent off them.</li>
+      <li>The <b>Wind</b> tab then rates every stand for the next six hunts, mornings and evenings, and names the best stand for the next one. Green is a good wind, red is the wrong wind, and yellow is light, gusty or borderline.</li>
+      <li>On the map, the stand's ring shows the wind right now: green, yellow or red.</li>
+      <li>Under 5 km/h, thermals decide where your scent goes, so check the <b>Thermals</b> tab.</li></ul>`, true),
+    G('Pressure trend', `<ul>
+      <li>The <b>Wind</b> tab shows whether the air pressure is rising, steady or falling, how much it changed in the last 3 and 12 hours, and a graph of the past day and the next.</li>
+      <li>The Journal saves the trend with every sighting, so you can see whether it matters where you hunt.</li></ul>`, true),
+    G('Hunt journal', `<ul>
+      <li>Open <b>Journal</b> and tap <b>Log a sighting</b> each time you see or hear deer, take a shot, or want to note something. Tap + for bucks, does and fawns, and add what they were doing and which way they went.</li>
+      <li>It saves the place (your GPS spot or the crosshair) and the nearest stand, and fills in the wind, temperature, pressure and moon by itself. Logged with no signal? The weather fills in later.</li>
+      <li>You can also press and hold on the map and tap <b>Log a sighting here</b>.</li>
+      <li>After 3 sightings, <b>Patterns</b> shows which winds, times of day, pressure and moon you see deer in, for all your spots or one stand, all deer or bucks only.</li>
+      <li>Entries show as dots on the map; tap one to see it. <b>Export</b> makes a file you can open in Excel.</li></ul>`, true),
+    G('Blood trail', `<ol>
+      <li>After the shot, open <b>Journal</b> and tap <b>Start a blood trail</b>, or log a <b>Shot</b>.</li>
+      <li>Tell it where you shot from. Then put the crosshair where the deer stood and tap <b>Set the hit spot</b>. It shows the shot distance.</li>
+      <li>Pick how long to wait. If the app is open, it beeps when it's time.</li>
+      <li>Follow the trail. Tap <b>＋ Blood</b> at each spot you find (or <b>＋ Lots</b>), and <b>Lost it</b> where it runs out. The trail draws in red, the last blood gets a yellow ring, and your track records as you go.</li>
+      <li><b>Go to last blood</b> guides you back to it. <b>Found it</b> marks the harvest and logs it in the Journal.</li></ol>
+      <p class="sm mute">GPS is good to about 5 to 10 m in the woods, so flag the blood with tape too. To mark blood ahead of you instead of where you stand, switch <b>Mark at</b> to the crosshair.</p>`, true),
+    G('Emergency (SOS)', `<ul>
+      <li>Tap the red <b>SOS</b> button on the map. It shows your coordinates in big print to read to 911, with a button to call 911.</li>
+      <li>Add the people to text under <b>Emergency contacts</b>. One tap opens a text to them with your location and a map link; you press Send.</li>
+      <li>It also shows how much daylight is left, guides you back to your truck if you've marked it, and plays three loud whistle blasts, the signal for help.</li>
+      <li>The emergency screen still works after the free trial ends.</li></ul>`, true),
+    G('Red night mode', `<ul>
+      <li>Tap the <b>red eye button</b> on the right to turn the whole screen dim red, so it doesn't spoil your night vision or light up your face in the stand. Tap it again to go back.</li>
+      <li>Set how dark it gets under <b>More › Night mode</b>, and turn your phone's own brightness down too.</li></ul>`, true),
+    G('Sharing a waypoint', `<ul>
+      <li>Tap a waypoint and tap <b>Share</b> to text it. The message has its name, coordinates, a Google Maps link and a link for this app.</li>
+      <li>When someone sends you one, copy the whole message, open the app, tap <b>Marks › Add a shared spot</b>, then <b>Paste</b>. Plain coordinates work too.</li></ul>`, true),
     G('Map layers, history &amp; land', `<ul>
       <li>In <b>Layers</b>, choose Satellite, Topo or Historical.</li>
-      <li><b>Historical:</b> drag the date bar to slide back and forth through satellite photos to 2014. The map changes to each date as you slide. With <b>Only dates where the photo changes here</b> on, it skips dates that show the same photo. <b>‹ Older</b> and <b>Newer ›</b> step one date at a time, and the blend slider mixes then and now to show old cuts, regrowth and new roads. <span class="new">NEW</span></li>
+      <li><b>Historical:</b> drag the date bar to slide back and forth through satellite photos to 2014. The map changes to each date as you slide. With <b>Only dates where the photo changes here</b> on, it skips dates that show the same photo. <b>‹ Older</b> and <b>Newer ›</b> step one date at a time, and the blend slider mixes then and now to show old cuts, regrowth and new roads.</li>
       <li>Under Nova Scotia land, turn on Crown land, wildlife management areas, parks and sanctuaries.</li>
       <li>Turn on <b>property lines</b> and zoom in close: every parcel is outlined in yellow with its PID.</li>
       <li>Press and hold a spot and tap <b>Whose land is this?</b> It says if it's Crown land, or outlines the parcel in light blue with its PID and acreage. Owner names aren't free in Nova Scotia, so it tells you where to look the PID up. Get the landowner's permission before you hunt.</li></ul>`),
@@ -2010,20 +2148,55 @@ function guideHtml() {
       <li>Under Units, pick metres, kilometres, yards, feet or miles, with separate settings for elevation, speed and temperature.</li>
       <li>The compass uses True North to match the map. If it's off from a road you're lined up with, nudge the fine-tune slider.</li>
       <li>Settings save as soon as you change them. You can have the GPS start by itself when the app opens.</li>
-      <li><b>Back up everything</b> makes one file of your settings, waypoints and tracks to restore on a new phone. Export GPX for other GPS apps, or KMZ for Google Earth.</li></ul>`),
+      <li><b>Back up everything</b> makes one file of your settings, waypoints, tracks, journal and emergency contacts to restore on a new phone. Export GPX for other GPS apps, or KMZ for Google Earth.</li></ul>`),
     G('Free trial &amp; access codes', `<ul>
       <li>The app is free for 7 days from the first time you open it. After that, it's <b>$25.00</b> to unlock it for good. <b>More</b> shows how many days are left.</li>
       <li>To keep using it, text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or message him on FB.</li>
       <li>Enter the code under <b>More</b>, or on the screen that appears when the trial ends. It unlocks the app for good on that phone.</li>
-      <li>Your waypoints and tracks stay on your phone, and you can save a backup of them even after the trial ends.</li></ul>`, true),
+      <li>Your waypoints and tracks stay on your phone, and you can save a backup of them even after the trial ends.</li></ul>`),
     G('Before you head out', `<ul>
-      <li>Look over your hunting area at home while you have signal. The app saves the maps you've viewed, so they still show in the woods with no service.</li>
+      <li>Save your hunting area under <b>Layers › Offline maps</b> while you have signal, so the whole map works in the woods with no service. (Maps you've looked at are kept too, but only the parts you viewed.)</li>
+      <li>Add your emergency contacts on the <b>SOS</b> screen, and mark your truck when you park.</li>
       <li>Carry a battery pack, and keep a real compass and map as a backup.</li>
       <li>Property lines are for reference only, not legal survey boundaries. Confirm lines and postings on the ground.</li></ul>`)
   ].join('');
 }
 
 const panels = {
+  jrnl: {
+    html() {
+      const list = jr.slice().sort((a, b) => b.t - a.t), shown = jAll ? list : list.slice(0, 30), pend = jr.filter(e => !e.w && Date.now() - e.t < 90 * 864e5).length;
+      const stIds = [...new Set(jr.filter(e => e.st).map(e => e.st))].map(id => wpts.find(w => w.id === id)).filter(Boolean);
+      if (jFilt.st && !stIds.some(w => w.id === jFilt.st)) jFilt.st = '';
+      return `<h2>Hunt journal</h2>
+      <div class="row"><button class="btn pri grow" id="jNew">＋ Log a sighting</button><button class="btn red grow" id="jBt">🩸 ${bt ? 'Back to the blood trail' : 'Start a blood trail'}</button></div>
+      <p class="mute sm">Each entry keeps the time, the place and the nearest stand, and fills in the wind, temperature, pressure and moon by itself.${pend ? ` ${pend} ${pend === 1 ? 'entry is' : 'entries are'} waiting for weather: it fills in when there's a signal.` : ''}</p>
+      <h3>Entries</h3>
+      <div class="list">${shown.length ? shown.map(e => { const k = JK[e.k] || JK.note, st = wpts.find(w => w.id === e.st); return `<div class="item" data-j="${e.id}"><span class="wpi" style="--c:${k[2]}">${k[1]}</span><div class="grow"><b>${esc(jTitle(e))}</b><div class="mute">${new Date(e.t).toLocaleDateString([], { month: 'short', day: 'numeric' })} ${fTime(e.t)}${st ? ' · ' + esc(st.name) : ''}${e.w ? ` · ${card(e.w.wd)} ${windU(e.w.ws)} ${windUnit()}` : ''}</div></div></div>`; }).join('') : '<p class="mute">Nothing logged yet. Tap <b>Log a sighting</b> every time you see deer, does and fawns too: after a few hunts, the patterns below show which winds and times work.</p>'}</div>
+      ${list.length > 30 && !jAll ? `<div class="row"><button class="btn grow" id="jMoreB">Show all ${list.length}</button></div>` : ''}
+      <h3>Patterns</h3>
+      ${stIds.length ? `<select id="jFst" aria-label="Which spot"><option value="">All spots</option>${stIds.map(w => `<option value="${w.id}" ${jFilt.st === w.id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>` : ''}
+      ${seg('jFb', [['all', 'All deer'], ['bucks', 'Bucks only']], jFilt.bucks ? 'bucks' : 'all')}
+      ${patternsHtml()}
+      <h3>Blood trails</h3>
+      <div class="list">${bts.length ? bts.slice().sort((a, b) => b.t - a.t).map(t => `<div class="item" data-bt="${t.id}"><span class="wpi" style="--c:#c40000">🩸</span><div class="grow"><b>${esc(t.name)}</b><div class="mute">${fTime(t.t)} · ${t.drops.filter(d => d.a !== 'x').length} marks · ${fDist(btLen(t))}${t.found ? ' · recovered' : ''}</div></div>${btView && btView.id === t.id ? '<span class="pill">On map</span>' : ''}</div>`).join('') : '<p class="mute sm">Start one after a shot: set where you shot from and where the deer stood, then mark each spot of blood as you follow it. The trail, the last blood and your track show on the map.</p>'}</div>
+      ${btView ? '<div class="row"><button class="btn grow" id="jBtHide">Hide that blood trail from the map</button></div>' : ''}
+      ${tog('jMapOn', 'Show journal entries on the map', S.jMap)}
+      <div class="row"><button class="btn grow" id="jCsv">Export the journal (CSV, opens in Excel)</button></div>`;
+    },
+    bind() {
+      $('jNew').onclick = () => logJ();
+      $('jBt').onclick = () => btStart();
+      for (const el of $('sheetBody').querySelectorAll('[data-j]')) el.onclick = () => openJ(el.dataset.j);
+      $('jMoreB') && ($('jMoreB').onclick = () => { jAll = true; rerender(); });
+      $('jFst') && ($('jFst').onchange = e => { jFilt.st = e.target.value; rerender(); });
+      segBind('jFb', v => { jFilt.bucks = v === 'bucks'; rerender(); });
+      for (const el of $('sheetBody').querySelectorAll('[data-bt]')) el.onclick = () => { const t = bts.find(x => x.id === el.dataset.bt); if (t) showBtTrail(t); };
+      $('jBtHide') && ($('jBtHide').onclick = () => { btView = null; drawBt(); rerender(); });
+      onChk('jMapOn', v => { S.jMap = v; saveS(); drawJ(); });
+      $('jCsv').onclick = jCsv;
+    }
+  },
   help: {
     html() {
       const vids = VIDS.filter(v => v.u).map(v => v.u
@@ -2088,9 +2261,10 @@ const panels = {
       <p class="mute sm">Or press and hold anywhere on the map.</p>
       ${nav ? `<div class="callout">Heading to <b>${esc(nav.name)}</b> <button class="btn sm" id="wNavX">Stop</button></div>` : ''}
       ${!nav && wpts.some(w => w.type === 'truck') ? '<div class="row"><button class="btn grow" id="wTruck">🛻 Guide me back to the truck</button></div>' : ''}
-      <div class="list">${list.length ? list.map(w => { const t = TY[w.type] || TY.pin; return `<div class="item" data-wp="${w.id}"><span class="wpi" style="--c:${t[3]}">${t[2]}</span><div class="grow"><b>${esc(w.name)}</b><div class="mute">${t[1]} · <span data-wd="${w.id}"></span></div></div><button class="ib" data-go="1" aria-label="Go to">${ICON.go}</button></div>`; }).join('') : '<p class="mute">No waypoints yet. Mark your stands, blinds, rubs, scrapes, trail cams and the truck.</p>'}</div>
+      <div class="list">${list.length ? list.map(w => { const t = TY[w.type] || TY.pin; return `<div class="item" data-wp="${w.id}"><span class="wpi" style="--c:${t[3]}">${t[2]}</span><div class="grow"><b>${esc(w.name)}</b><div class="mute">${t[1]} · <span data-wd="${w.id}"></span></div></div>${(r => r ? `<span class="wc ${r.r}">${r.r === 'g' ? 'Good' : r.r === 'y' ? 'Maybe' : 'Bad'}</span>` : '')(hasWinds(w) ? windRate(w, stAt(w, Date.now())) : null)}<button class="ib" data-go="1" aria-label="Go to">${ICON.go}</button></div>`; }).join('') : '<p class="mute">No waypoints yet. Mark your stands, blinds, rubs, scrapes, trail cams and the truck.</p>'}</div>
       <div class="row"><button class="btn grow" id="wExp">Export GPX</button><button class="btn grow" id="wKmz">Export KMZ (Google Earth)</button></div>
-      <div class="row"><label class="btn grow">Import GPX<input type="file" id="wImp" class="vh"></label></div>`;
+      <div class="row"><label class="btn grow">Import GPX<input type="file" id="wImp" class="vh"></label><button class="btn grow" id="wShared">Add a shared spot</button></div>
+      <p class="mute sm">Tap a waypoint, then <b>Share</b>, to text it to someone. Stands and blinds also get <b>🧭 Good winds</b>: the Wind tab then rates each one for your next hunts.</p>`;
     },
     bind() {
       $('wHere').onclick = markMe;
@@ -2098,7 +2272,7 @@ const panels = {
       $('wNavX') && ($('wNavX').onclick = () => { navStop(); rerender(); });
       $('wTruck') && ($('wTruck').onclick = () => { const h = me ? [me.lon, me.lat] : null, ts = wpts.filter(w => w.type === 'truck').sort((a, b) => h ? dist(h, [a.lon, a.lat]) - dist(h, [b.lon, b.lat]) : b.t - a.t); navTo({ name: ts[0].name, lon: ts[0].lon, lat: ts[0].lat }); });
       $('wImp').onchange = e => { const f = e.target.files[0]; if (f) importGpx(f); e.target.value = ''; };
-      $('wExp').onclick = exportAll; $('wKmz').onclick = exportKmz;
+      $('wExp').onclick = exportAll; $('wKmz').onclick = exportKmz; $('wShared').onclick = pasteShared;
       for (const el of $('sheetBody').querySelectorAll('[data-wp]')) el.onclick = e => {
         const w = wpts.find(x => x.id === el.dataset.wp); if (!w) return;
         if (e.target.closest('[data-go]')) navTo({ name: w.name, lon: w.lon, lat: w.lat }); else openWp(w.id);
@@ -2114,17 +2288,22 @@ const panels = {
   wind: {
     html() {
       const w = wxAt(Date.now());
-      if (!w) return `<h2>Wind &amp; weather</h2><p class="mute">${wxBusy ? 'Loading the forecast…' : 'No forecast yet. It needs a signal the first time.'}</p><button class="btn pri" id="wxR">Load forecast</button>`;
+      if (!w) return `<h2>Wind &amp; weather</h2><p class="mute">${wxBusy ? 'Loading the forecast…' : 'No forecast yet. It needs a signal the first time.'}</p><button class="btn pri" id="wxR">Load forecast</button>${standsHtml()}`;
       const c = wx.c || {}, age = Date.now() - wx.t;
       return `<h2>Wind &amp; weather</h2>
       <div class="windTop">${windDial(w)}<div><div class="big">From ${card(w.wd)} <span class="mute">${Math.round(w.wd)}°</span></div><div class="big2">${windU(w.ws)} ${windUnit()}${w.wg != null ? ` <span class="mute">gusts ${windU(w.wg)}</span>` : ''}</div><div id="wRel" class="rel"></div></div></div>
-      <div class="stats s3">${statV('Temp', fTemp(c.temp))}${statV('Feels like', fTemp(c.feel))}${statV('Humidity', bad(c.rh) ? '—' : c.rh + '%')}${statV('Cloud', bad(c.cloud) ? '—' : c.cloud + '%')}${statV('Pressure', bad(c.press) ? '—' : Math.round(c.press) + ' hPa')}${statV('Precip', bad(c.pr) ? '—' : S.aUnit === 'ft' ? (c.pr / 25.4).toFixed(2) + ' in' : c.pr + ' mm')}</div>
+      <div class="stats s3">${statV('Temp', fTemp(c.temp))}${statV('Feels like', fTemp(c.feel))}${statV('Humidity', bad(c.rh) ? '—' : c.rh + '%')}${statV('Cloud', bad(c.cloud) ? '—' : c.cloud + '%')}${statV('Pressure', bad(c.press) ? '—' : Math.round(c.press) + ' hPa' + (presTrend() ? ' ' + presTrend().arrow : ''))}${statV('Precip', bad(c.pr) ? '—' : S.aUnit === 'ft' ? (c.pr / 25.4).toFixed(2) + ' in' : c.pr + ' mm')}</div>
+      <h3>Pressure trend</h3>${presHtml()}
       <h3>Next 24 hours</h3><div class="hours">${hoursStrip()}</div>
       <p class="mute sm">Forecast for ${S.wxFrom === 'map' || !me ? 'the map centre' : 'your location'} · updated ${age < 9e4 ? 'just now' : ago(age)}${navigator.onLine ? '' : ' · offline'} · Open-Meteo</p>
       ${seg('wxFrom', [['me', 'At my GPS'], ['map', 'At map centre']], S.wxFrom)}
-      <div class="row"><button class="btn grow" id="wxR">Refresh now</button></div>`;
+      <div class="row"><button class="btn grow" id="wxR">Refresh now</button></div>
+      ${standsHtml()}`;
     },
-    bind() { $('wxR') && ($('wxR').onclick = () => { maybeWx(true); toast('Updating forecast…'); }); segBind('wxFrom', v => { S.wxFrom = v; saveS(); maybeWx(true); rerender(); }); },
+    bind() {
+      $('wxR') && ($('wxR').onclick = () => { maybeWx(true); fetchStWx(true); toast('Updating forecast…'); }); segBind('wxFrom', v => { S.wxFrom = v; saveS(); maybeWx(true); rerender(); });
+      for (const el of $('sheetBody').querySelectorAll('[data-st]')) el.onclick = () => { const w = wpts.find(x => x.id === el.dataset.st); if (w) { if (hasWinds(w)) openWp(w.id); else editWinds(w); } };
+    },
     refresh() { const e = $('wRel'); if (!e) return; const t = windRelText(wxAt(Date.now())); e.textContent = t || 'Start the compass to see the wind relative to where you face.'; }
   },
   therm: {
@@ -2229,7 +2408,8 @@ const panels = {
       <div id="landOut"></div>
       <details id="legBox"><summary>Legend for the land layers</summary><div id="legOut" class="sm">Loading…</div></details>
       <h3>Overlays</h3>
-      ${tog('lyRoads', 'Roads', S.roads)}${tog('lyLabels', 'Place names &amp; boundaries', S.labels)}${tog('lyHill', 'Hillshade (shows ridges and draws)', S.hill)}${tog('ly3d', '3D terrain', S.t3d)}`;
+      ${tog('lyRoads', 'Roads', S.roads)}${tog('lyLabels', 'Place names &amp; boundaries', S.labels)}${tog('lyHill', 'Hillshade (shows ridges and draws)', S.hill)}${tog('lyCtr', `Contour lines <span class="mute sm">(${ctrNote()})</span>`, S.contours)}${tog('ly3d', '3D terrain', S.t3d)}
+      ${offlHtml()}`;
     },
     bind() {
       segBind('baseSeg', v => { S.base = v; saveS(); applyLayers(); rerender(); if (v === 'hist') { if (!wbList.length) loadWayback(); else wbLocalSoon(0); } });
@@ -2256,6 +2436,15 @@ const panels = {
       onChk('lyLabels', v => { S.labels = v; saveS(); applyLayers(); });
       onChk('lyHill', v => { S.hill = v; saveS(); applyLayers(); });
       onChk('ly3d', v => set3D(v));
+      onChk('lyCtr', v => { S.contours = v; saveS(); applyContours(); if (v && map.getZoom() < 11) toast('Zoom in closer to see contour lines'); });
+      $('offNew').onclick = offFrameStart;
+      for (const el of $('sheetBody').querySelectorAll('[data-off]')) el.onclick = e => {
+        const a = offl.find(x => x.id === el.dataset.off), b = e.target.closest('[data-oa]'); if (!a || !b) return;
+        if (b.dataset.oa === 'show') { closeSheet(); setFollow(0); map.fitBounds([[a.bb[0], a.bb[1]], [a.bb[2], a.bb[3]]], { padding: 40, duration: 700 }); vis('offl', true); setTimeout(() => { if (panel !== 'layers' && !offFr) vis('offl', false); }, 6000); }
+        else if (b.dataset.oa === 'upd') { a.specs = offSpecs(a.dz, a.lay || []); offRun(a); }
+        else offDelete(a);
+      };
+      offCheck(); if (offDl) offProgUi();
     }
   },
   more: {
@@ -2266,6 +2455,11 @@ const panels = {
       <div class="row"><input id="acCode" class="grow" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Access code" aria-label="Access code" maxlength="12"><button class="btn" id="acGo">Unlock</button></div>
       <p class="mute sm" id="acMsg">Text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or Message on FB</p>`)(trialState())}
       <div class="row"><button class="btn grow" id="mMeas">${ICON.ruler} Measure distance &amp; area</button></div>
+      <div class="row"><button class="btn red grow" id="mSos">🆘 Emergency: my location, 911 &amp; contacts</button></div>
+      <h3>Night mode</h3>
+      ${tog('nightOn', 'Red night mode: keeps your night vision in the dark', S.night)}
+      <div class="lab"><span>How dark</span><b id="nDimV">${Math.round(S.nightDim * 100)}%</b></div><input type="range" id="nDimSl" min="0" max="85" step="5" value="${Math.round(S.nightDim * 100)}" aria-label="Night mode darkness">
+      <p class="mute sm">The red eye button on the map turns it on and off. Turn your phone's own brightness down too.</p>
       <h3>Coordinates</h3>
       ${seg('fmtSeg', FMTS, S.coord)}
       <div class="kv"><span>Me</span><b id="cMe" class="mono">—</b><button class="btn sm" id="cpMe">Copy</button></div>
@@ -2292,13 +2486,16 @@ const panels = {
       <div class="row"><button class="btn grow" id="bAll">Back up everything</button><label class="btn grow">Restore a backup<input type="file" id="bRes" class="vh"></label></div>
       <div class="row"><button class="btn grow" id="bExp">Export GPX</button><button class="btn grow" id="bKmz">Export KMZ</button><label class="btn grow">Import GPX<input type="file" id="bImp" class="vh"></label></div>
       <div class="row"><button class="btn red grow" id="bDel">Delete all my data</button></div>
-      <p class="mute sm">A backup file holds your settings, waypoints and tracks; save it to Files or iCloud Drive and restore it on a new phone. GPX opens in most GPS apps; KMZ opens in Google Earth. Waypoints and tracks are kept on this phone only, and removing the app from your Home Screen erases them, so back up now and then.</p>
+      <p class="mute sm">A backup file holds your settings, waypoints, tracks, journal, blood trails and emergency contacts; save it to Files or iCloud Drive and restore it on a new phone. GPX opens in most GPS apps; KMZ opens in Google Earth. Waypoints and tracks are kept on this phone only, and removing the app from your Home Screen erases them, so back up now and then.</p>
       <p class="mute sm">Data: imagery and topo © Esri and partners · historical imagery: Esri World Imagery Wayback · elevation: AWS Terrain Tiles · weather: Open-Meteo.com · Crown land, wildlife and protected areas: Province of Nova Scotia · property boundaries: Service Nova Scotia (NSPRD) · magnetic model: NOAA WMM2025.</p>`;
     },
     bind() {
-      const unitsChanged = () => { saveS(); rerender(); refreshHud(); updateCross(); gpsChip(); recChip(); drawMeas(); navUpdate(); };
+      const unitsChanged = () => { saveS(); rerender(); refreshHud(); updateCross(); gpsChip(); recChip(); drawMeas(); navUpdate(); if (S.contours) applyContours(); };
       if ($('acGo')) { const go = async () => { if (await tryCode($('acCode').value, 'acMsg')) rerender(); }; $('acGo').onclick = go; $('acCode').onkeydown = e => { if (e.key === 'Enter') go(); }; }
       $('mMeas').onclick = measStart;
+      $('mSos').onclick = sosOpen;
+      onChk('nightOn', v => { S.night = v; saveS(); applyNight(); });
+      $('nDimSl').oninput = e => { S.nightDim = +e.target.value / 100; set('nDimV', e.target.value + '%'); applyNight(); saveS(); };
       segBind('fmtSeg', v => { S.coord = v; saveS(); updateCross(); rerender(); });
       $('cpMe').onclick = () => { if (me) copy(fmtC(me.lat, me.lon)); else toast('No GPS fix yet'); };
       $('cpCr').onclick = () => { const c = map.getCenter(); copy(fmtC(c.lat, c.lng)); };
@@ -2323,10 +2520,10 @@ const panels = {
       $('bExp').onclick = exportAll; $('bKmz').onclick = exportKmz;
       $('bImp').onchange = e => { const f = e.target.files[0]; if (f) importGpx(f); e.target.value = ''; };
       $('bDel').onclick = async () => {
-        if (!(await ask('Delete every waypoint, track and setting on this phone? This can’t be undone.', 'Delete all'))) return;
-        for (const k of ['suha.set', 'suha.wpts', 'suha.trks', 'suha.rec', 'suha.nav', 'suha.view']) LS.del(k);
-        wpts = []; tracks = []; rec = null; Object.assign(S, DEF);
-        syncMarkers(); drawTracks(); drawLive(); navStop(); showParcel(null); applyLayers(); set3D(false); flowSoon(0); rerender(); refreshHud(); toast('All data deleted');
+        if (!(await ask('Delete every waypoint, track, journal entry and setting on this phone? Saved offline maps stay until you delete them in Layers. This can’t be undone.', 'Delete all'))) return;
+        for (const k of ['suha.set', 'suha.wpts', 'suha.trks', 'suha.rec', 'suha.nav', 'suha.view', 'suha.jrnl', 'suha.bt', 'suha.bts', 'suha.sos', 'suha.stwx']) LS.del(k);
+        wpts = []; tracks = []; rec = null; jr = []; bt = null; bts = []; btView = null; btStep = null; sosCts = []; stWx = null; Object.assign(S, DEF);
+        syncMarkers(); drawTracks(); drawLive(); navStop(); showParcel(null); applyLayers(); set3D(false); flowSoon(0); drawJ(); drawBt(); btBar(); applyNight(); applyContours(); rerender(); refreshHud(); toast('All data deleted');
       };
     },
     refresh() {
@@ -2350,12 +2547,14 @@ function solNow() {
 function openTab(name) {
   if (panel === name) { closeSheet(); return; }
   panel = name; render();
+  if (name === 'wind' || name === 'marks') fetchStWx();
+  if (ready) vis('offl', name === 'layers' || offFr);
   $('sheet').hidden = false; $('sheet').scrollTop = 0; document.body.classList.add('sheet-open');
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === name);
 }
 function render() { const P = panels[panel]; if (!P) return; $('sheetBody').innerHTML = P.html(); P.bind?.(); P.refresh?.(); }
 function rerender() { if (!panel) return; const st = $('sheet').scrollTop; render(); $('sheet').scrollTop = st; }
-function closeSheet() { panel = null; $('sheet').hidden = true; document.body.classList.remove('sheet-open'); for (const b of document.querySelectorAll('#tabs button')) b.classList.remove('on'); }
+function closeSheet() { panel = null; if (ready) vis('offl', offFr); $('sheet').hidden = true; document.body.classList.remove('sheet-open'); for (const b of document.querySelectorAll('#tabs button')) b.classList.remove('on'); }
 function refreshPanel() { if (!panel || panelQ) return; panelQ = requestAnimationFrame(() => { panelQ = 0; panels[panel]?.refresh?.(); }); }
 function refreshAll() { rerender(); recChip(); }
 
@@ -2385,14 +2584,743 @@ function pressMenu(ll) {
   showModal(`<h2>This spot</h2><p class="mono">${esc(fmtC(p[1], p[0]))}</p>${me ? `<p><b>${fDist(dist([me.lon, me.lat], p))}</b> from you, bearing <b>${Math.round(b)}° ${card(b)}</b></p>` : ''}
     <div class="row"><button class="btn pri grow" id="pWp">Drop waypoint</button><button class="btn grow" id="pGo">Go here</button></div>
     <div class="row"><button class="btn grow" id="pLand">Whose land is this?</button><button class="btn grow" id="pCp">Copy coordinates</button></div>
+    <div class="row"><button class="btn grow" id="pLog">Log a sighting here</button></div>
     <div id="pOut"></div><div class="row"><button class="btn grow" id="pX">Close</button></div>`, () => {
     $('pWp').onclick = () => newWpAt(p);
     $('pGo').onclick = () => navTo({ name: 'Dropped point', lon: p[0], lat: p[1] });
     $('pLand').onclick = () => landCheck(p, $('pOut'));
     $('pCp').onclick = () => copy(fmtC(p[1], p[0]));
+    $('pLog').onclick = () => logJ(null, { p });
     $('pX').onclick = closeModal;
   });
 }
+
+/* ---------- pressure trend ---------- */
+// Pressure from the hourly forecast (which includes the past day), read off at any time between two hours.
+function prAt(t) {
+  const H = wx?.h; if (!H || !H.pr) return NaN;
+  const T = H.t; if (T.length < 2 || t < T[0] || t > T[T.length - 1]) return NaN;
+  let i = 0; while (i < T.length - 2 && T[i + 1] <= t) i++;
+  const a = H.pr[i], b = H.pr[i + 1];
+  if (bad(a) || bad(b)) return bad(a) ? (bad(b) ? NaN : +b) : +a;
+  return a + (b - a) * clamp((t - T[i]) / (T[i + 1] - T[i]), 0, 1);
+}
+// Steady: under 1 hPa in 3 hours. Fast: over 3.5 hPa in 3 hours.
+function presTrend(t = Date.now()) {
+  const p = prAt(t), p3 = prAt(t - 3 * 36e5), p12 = prAt(t - 12 * 36e5);
+  if (bad(p) || bad(p3)) return null;
+  const d3 = p - p3, a = Math.abs(d3);
+  return { p, d3, d12: bad(p12) ? null : p - p12, k: a < 1 ? 'Steady' : (d3 > 0 ? 'Rising' : 'Falling') + (a > 3.5 ? ' fast' : ''), arrow: a < 1 ? '→' : d3 > 0 ? '↗' : '↘' };
+}
+const sgn = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(d);
+const trendWord = d3 => bad(d3) ? null : Math.abs(d3) < 1 ? 'Steady' : d3 > 0 ? 'Rising' : 'Falling';
+function presSpark() {
+  const H = wx?.h; if (!H?.pr) return '';
+  const now = Date.now(), t0 = now - 24 * 36e5, pts = [];
+  for (let i = 0; i < H.t.length; i++) if (H.t[i] >= t0 && H.t[i] <= now + 24 * 36e5 && !bad(H.pr[i])) pts.push([H.t[i], +H.pr[i]]);
+  if (pts.length < 4) return '';
+  let lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+  if (hi - lo < 4) { const m = (hi + lo) / 2; lo = m - 2; hi = m + 2; }
+  const W = 300, Hh = 56, x = t => ((t - t0) / (48 * 36e5) * W).toFixed(1), y = v => (4 + (hi - v) / (hi - lo) * (Hh - 8)).toFixed(1);
+  const path = a => a.map((p, i) => `${i ? 'L' : 'M'}${x(p[0])} ${y(p[1])}`).join('');
+  const past = pts.filter(p => p[0] <= now + 36e5), fut = pts.filter(p => p[0] >= now - 36e5);
+  return `<svg class="spark" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" aria-hidden="true"><line x1="${x(now)}" x2="${x(now)}" y1="0" y2="${Hh}" stroke="rgba(255,255,255,.55)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><path d="${path(past)}" fill="none" stroke="#ff6b1a" stroke-width="2.5" vector-effect="non-scaling-stroke"/><path d="${path(fut)}" fill="none" stroke="#ff6b1a" stroke-width="2" stroke-dasharray="4 4" opacity=".7" vector-effect="non-scaling-stroke"/></svg>
+    <div class="tlx"><span>24 h ago</span><span>now</span><span>next 24 h</span></div>`;
+}
+function presHtml() {
+  const tr = presTrend();
+  if (!tr) return `<p class="mute sm">${wx?.h?.pr ? 'Not enough pressure history for a trend yet.' : 'The pressure trend shows after the next forecast update.'}</p>`;
+  return `<div class="callout" id="prBox"><div><b>Pressure ${tr.k.toLowerCase()} ${tr.arrow}</b> · ${Math.round(tr.p)} hPa</div><div class="sm">${sgn(tr.d3)} hPa in the last 3 hours${tr.d12 != null ? ` · ${sgn(tr.d12)} in 12 hours` : ''}</div>${presSpark()}</div>
+    <p class="mute sm">Steady means less than 1 hPa of change in 3 hours. Many hunters see more deer moving when the pressure starts to rise after a front, and fewer during a long fall before a storm. Log your sightings in the Journal to see what holds where you hunt.</p>`;
+}
+
+/* ---------- stand wind planner ---------- */
+// Each stand keeps the 8 wind directions (blowing FROM) it hunts well in. The forecast for every hour of the next
+// few hunts is rated: green good, red wrong, yellow when the wind is light, gusty, or on the edge of a good one.
+const DIR8 = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const hasWinds = w => Array.isArray(w.winds) && w.winds.some(Boolean);
+const isStand = w => w.type === 'stand' || w.type === 'blind' || hasWinds(w);
+const LIGHT = 1.4; // m/s, about 5 km/h: under this, thermals decide where scent goes
+function windRate(w, h) {
+  if (!hasWinds(w) || !h || bad(h.wd) || bad(h.ws)) return null;
+  const i = Math.round(norm(h.wd) / 45) % 8, rel = n180(h.wd - i * 45), good = !!w.winds[i];
+  const nb = rel > 0 ? (i + 1) % 8 : (i + 7) % 8, edge = Math.abs(rel) > 12.5 && !!w.winds[nb] !== good;
+  if (h.ws < LIGHT) return { r: 'y', why: 'Light wind: thermals decide' };
+  if (!bad(h.wg) && h.wg - h.ws > 6 && h.ws < 4) return { r: 'y', why: `From ${card(h.wd)}, gusty and shifting` };
+  if (edge) return { r: 'y', why: `From ${card(h.wd)}, on the edge of a good wind` };
+  return good ? { r: 'g', why: `From ${card(h.wd)}: a good wind here` } : { r: 'r', why: `From ${card(h.wd)}: the wrong wind for this stand` };
+}
+let stWx = LS.get('suha.stwx', null), stBusy = false;
+async function fetchStWx(force) {
+  const ss = wpts.filter(hasWinds); if (!ss.length || stBusy) return;
+  const groups = new Map();
+  for (const w of ss) { const k = `${Math.round(w.lat * 20)},${Math.round(w.lon * 20)}`; if (!groups.has(k)) groups.set(k, [w.lon, w.lat]); } // one forecast point per 5 km or so
+  const pts = [...groups.values()].slice(0, 25), sig = pts.map(p => p.map(v => v.toFixed(3)).join()).join('|');
+  if (!force && stWx && stWx.sig === sig && Date.now() - stWx.t < 60 * 6e4) return;
+  if (!navigator.onLine) return;
+  stBusy = true;
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p => p[1].toFixed(4)).join(',')}&longitude=${pts.map(p => p[0].toFixed(4)).join(',')}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timeformat=unixtime&timezone=auto&forecast_days=4`;
+    const r = await fetch(u); if (!r.ok) throw new Error(r.status);
+    let j = await r.json(); if (!Array.isArray(j)) j = [j];
+    stWx = { t: Date.now(), sig, pts: j.map((x, i) => ({ p: pts[i], h: { t: x.hourly.time.map(v => v * 1000), ws: x.hourly.wind_speed_10m, wd: x.hourly.wind_direction_10m, wg: x.hourly.wind_gusts_10m } })) };
+    LS.set('suha.stwx', stWx);
+    syncMarkers(); if (panel === 'wind' || panel === 'marks') rerender();
+  } catch {} finally { stBusy = false; }
+}
+function stH(w) { // the hourly wind forecast for a stand: its own forecast point, or the main forecast when that's close by
+  let best = null, bd = Infinity;
+  for (const x of stWx?.pts || []) { const d = dist(x.p, [w.lon, w.lat]); if (d < bd) { bd = d; best = x.h; } }
+  if (best && bd < 8000) return best;
+  if (wx?.h && wx.p && dist(wx.p, [w.lon, w.lat]) < 15000) return wx.h;
+  return best && bd < 20000 ? best : null;
+}
+function stAt(w, t) {
+  const H = stH(w); if (!H) return null;
+  let bi = -1, bd = Infinity; for (let i = 0; i < H.t.length; i++) { const d = Math.abs(H.t[i] - t); if (d < bd) { bd = d; bi = i; } }
+  return bi < 0 || bd > 2 * 36e5 ? null : { t: H.t[bi], ws: H.ws[bi], wd: H.wd[bi], wg: H.wg?.[bi] };
+}
+// the next hunts: mornings from half an hour before sunrise to 3 h after, evenings from 3 h before sunset to half an hour after
+function huntWins(p, n = 6) {
+  const out = [], now = Date.now();
+  for (let d = 0; d < 4 && out.length < n; d++) {
+    const s0 = dayAdd(dayStart(), d), st = sunTimes(s0 + 12 * 36e5, p.lat, p.lon); if (!st.rise || !st.set) continue;
+    const day = d === 0 ? 'Today' : new Date(s0).toLocaleDateString([], { weekday: 'short' }), dl = d === 0 ? 'this' : d === 1 ? 'tomorrow' : new Date(s0).toLocaleDateString([], { weekday: 'long' });
+    for (const [lab, a, b] of [['AM', st.rise - 18e5, st.rise + 3 * 36e5], ['PM', st.set - 3 * 36e5, st.set + 18e5]])
+      if (b > now && out.length < n) out.push({ lab: `${day} ${lab}`, long: `${dl} ${lab === 'AM' ? 'morning' : 'evening'}`, a: Math.max(a, now), b });
+  }
+  return out;
+}
+function winRate(w, win) {
+  const H = stH(w); if (!H || !hasWinds(w)) return null;
+  let g = 0, y = 0, r = 0, sx = 0, sy = 0; const ws = [];
+  for (let i = 0; i < H.t.length; i++) {
+    if (H.t[i] < win.a - 30 * 6e4 || H.t[i] > win.b) continue;
+    const h = { ws: H.ws[i], wd: H.wd[i], wg: H.wg?.[i] }, x = windRate(w, h); if (!x) continue;
+    if (x.r === 'g') g++; else if (x.r === 'y') y++; else r++;
+    ws.push(h.ws); sx += Math.sin(h.wd * rad); sy += Math.cos(h.wd * rad);
+  }
+  const n = g + y + r; if (!n) return null;
+  return { r: r / n >= 0.5 ? 'r' : g / n >= 0.6 ? 'g' : 'y', score: (g + 0.5 * y) / n, dir: norm(Math.atan2(sx, sy) * deg), lo: Math.min(...ws), hi: Math.max(...ws) };
+}
+const WC = { g: '#34c759', y: '#ffcc00', r: '#ff453a' };
+function standsHtml() {
+  const ss = wpts.filter(isStand);
+  if (!ss.length) return `<h3>Your stands</h3><p class="mute sm">Mark your tree stands and blinds in <b>Marks</b>, then tap one and set the winds it hunts well in. The app then rates every stand for the next few hunts and picks the best one.</p>`;
+  const ws_ = ss.filter(hasWinds), here = me ? [me.lon, me.lat] : null;
+  let best = '';
+  if (ws_.length) {
+    const nx = huntWins(ws_[0])[0];
+    const sc = nx ? ws_.map(w => ({ w, x: winRate(w, nx) })).filter(o => o.x).sort((a, b) => b.x.score - a.x.score || (here ? dist(here, [a.w.lon, a.w.lat]) - dist(here, [b.w.lon, b.w.lat]) : 0)) : [];
+    if (sc.length) {
+      const b = sc[0];
+      best = b.x.r === 'r' ? `<div class="callout" style="border-left-color:var(--bad)">None of your stands has a good wind for <b>${nx.long}</b> (from the ${card(b.x.dir)}). Hunt a stand that suits it, or play the thermals.</div>`
+        : `<div class="callout" style="border-left-color:var(--ok)">Best stand for <b>${nx.long}</b>: <b>${esc(b.w.name)}</b> · wind from ${card(b.x.dir)}, ${windU(b.x.lo)}–${windU(b.x.hi)} ${windUnit()}${b.x.r === 'y' ? ' <span class="warn">(borderline)</span>' : ''}</div>`;
+    } else best = `<p class="mute sm">${navigator.onLine ? 'Getting the wind forecast for your stands…' : 'The stand forecast needs a signal the first time.'}</p>`;
+  }
+  const rows = ss.map(w => {
+    const t = TY[w.type] || TY.pin, nw = hasWinds(w) ? windRate(w, stAt(w, Date.now())) : null, wins = hasWinds(w) ? huntWins(w) : [];
+    return `<div class="item" data-st="${w.id}" style="display:block"><div style="display:flex;align-items:center;gap:10px"><span class="wpi" style="--c:${t[3]}">${t[2]}</span><div class="grow"><b>${esc(w.name)}</b><div class="mute sm">${hasWinds(w) ? 'Good winds: ' + DIR8.filter((_, i) => w.winds[i]).join(', ') : 'Tap to set the winds it hunts well in'}</div></div>${nw ? `<span class="wc ${nw.r}">${nw.r === 'g' ? 'Good now' : nw.r === 'y' ? 'Maybe now' : 'Bad now'}</span>` : ''}</div>
+      ${wins.length ? `<div class="stw">${wins.map(x => { const v = winRate(w, x); return `<div>${esc(x.lab)}<span class="wc ${v ? v.r : 'n'}">${v ? card(v.dir) : '—'}</span></div>`; }).join('')}</div>` : ''}</div>`;
+  }).join('');
+  return `<h3>Your stands</h3>${best}<div class="list">${rows}</div>
+    <div class="keys"><span><i style="background:var(--ok)"></i>Good wind</span><span><i style="background:var(--mid)"></i>Light, gusty or borderline</span><span><i style="background:var(--bad)"></i>Wrong wind</span></div>
+    <p class="mute sm">The letters show where the wind comes from. Mornings run from half an hour before sunrise to 3 hours after; evenings from 3 hours before sunset to half an hour after. Under ${windU(LIGHT)} ${windUnit()}, thermals decide where your scent goes: check the Thermals tab.</p>`;
+}
+function standWpHtml(w) {
+  if (!hasWinds(w)) return `<p class="sm mute">Set the winds this stand hunts well in, and the Wind tab rates it for the next few hunts.</p>`;
+  const nw = windRate(w, stAt(w, Date.now())), wins = huntWins(w);
+  return `<div class="callout"><div><b>Good winds:</b> ${DIR8.filter((_, i) => w.winds[i]).join(', ')}</div>${nw ? `<div><span class="wc ${nw.r}">${nw.r === 'g' ? 'Good now' : nw.r === 'y' ? 'Maybe' : 'Bad now'}</span> ${esc(nw.why)}</div>` : '<div class="sm mute">No wind forecast for here yet.</div>'}
+    ${wins.length ? `<div class="stw">${wins.map(x => { const v = winRate(w, x); return `<div>${esc(x.lab)}<span class="wc ${v ? v.r : 'n'}">${v ? card(v.dir) : '—'}</span></div>`; }).join('')}</div>` : ''}</div>`;
+}
+function roseHtml(id, sel, deer) {
+  return `<div class="rose${deer ? ' deer' : ''}" id="${id}">${DIR8.map((d, i) => { const a = i * 45 * rad; return `<button type="button" data-i="${i}" class="${sel[i] ? 'on' : ''}" style="left:${Math.round(118 + 90 * Math.sin(a))}px;top:${Math.round(118 - 90 * Math.cos(a))}px" aria-pressed="${!!sel[i]}">${d}</button>`; }).join('')}<b>${deer ? 'Deer come<br>from' : 'Wind<br>from'}</b></div>`;
+}
+function editWinds(w) {
+  const sel = Array.isArray(w.winds) && w.winds.length === 8 ? w.winds.slice() : Array(8).fill(false);
+  const dr = Array.isArray(w.deer) && w.deer.length === 8 ? w.deer.slice() : Array(8).fill(false);
+  showModal(`<h2>Good winds · ${esc(w.name)}</h2>
+    <p class="sm">Tap every wind this stand hunts well in: the direction the wind blows <b>from</b>, when it carries your scent away from where deer come in.</p>
+    ${roseHtml('roseW', sel)}
+    <details ${hasWinds(w) ? '' : 'open'}><summary>Not sure? Tap where deer come from</summary>
+      ${roseHtml('roseD', dr, true)}
+      <div class="row"><button class="btn grow" id="wAuto">Pick good winds from this</button></div>
+      <p class="mute sm">It picks every wind that keeps your scent from blowing toward those directions, crosswinds included.</p></details>
+    <div class="row"><button class="btn pri grow" id="wSv">Save</button><button class="btn grow" id="wClr">Clear</button><button class="btn grow" id="wX">Cancel</button></div>`, () => {
+    const bindR = (id, arr) => { $(id).onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; const i = +b.dataset.i; arr[i] = !arr[i]; b.classList.toggle('on', arr[i]); b.setAttribute('aria-pressed', arr[i]); }; };
+    bindR('roseW', sel); bindR('roseD', dr);
+    $('wAuto').onclick = () => {
+      if (!dr.some(Boolean)) { toast('Tap where deer come from first'); return; }
+      // scent goes the way the wind blows: wind from i carries it toward i + 180°. Good if that's 90° or more off every deer direction.
+      for (let i = 0; i < 8; i++) sel[i] = dr.every((on, j) => !on || Math.abs(n180(i * 45 + 180 - j * 45)) >= 90);
+      for (const b of $('roseW').querySelectorAll('button')) { b.classList.toggle('on', sel[+b.dataset.i]); b.setAttribute('aria-pressed', sel[+b.dataset.i]); }
+      toast(sel.some(Boolean) ? 'Good winds picked. Check them, then tap Save.' : 'No wind keeps your scent off all of those. Pick fewer directions.');
+    };
+    $('wSv').onclick = () => { if (sel.some(Boolean)) { w.winds = sel; w.deer = dr; } else { delete w.winds; delete w.deer; } saveW(); fetchStWx(true); openWp(w.id); toast(sel.some(Boolean) ? 'Good winds saved' : 'Good winds cleared'); };
+    $('wClr').onclick = () => { delete w.winds; delete w.deer; saveW(); openWp(w.id); toast('Good winds cleared'); };
+    $('wX').onclick = () => openWp(w.id);
+  });
+}
+
+/* ---------- offline maps ---------- */
+// A saved area keeps every map tile the app asks for there, down to the chosen detail, in its own store on the phone.
+// The tile addresses are worked out exactly the way the map engine does, so the map finds them with no signal.
+const OFFL = 'suha-offline-v1', OFF_MAX = 8000;
+let offl = LS.get('suha.offl', []), offDl = null, offFr = false;
+const DETAIL = [[16, 'Good', 'trails, cuts and clearings'], [17, 'Sharp', 'single trees'], [18, 'Sharpest', 'as close as the map goes']];
+const OFF_KB = { sat: 20, dem: 90, topo: 22, roads: 6, labels: 4, crown: 6, wild: 6, prop: 28 };
+function mlBBox(x, y, z) { // MapLibre's own getTileBBox, step for step, so the addresses match the ones the map asks for
+  y = (Math.pow(2, z) - y - 1);
+  const res = (2 * Math.PI * 6378137 / 256) / Math.pow(2, z), h = 2 * Math.PI * 6378137 / 2.0;
+  return (x * 256 * res - h) + ',' + (y * 256 * res - h) + ',' + ((x + 1) * 256 * res - h) + ',' + ((y + 1) * 256 * res - h);
+}
+function tileRange(bb, z, m = 0) {
+  const n = 2 ** z, a = tileXY(bb[0], bb[3], z), b = tileXY(bb[2], bb[1], z);
+  return [clamp(Math.floor(a[0]) - m, 0, n - 1), clamp(Math.floor(a[1]) - m, 0, n - 1), clamp(Math.floor(b[0]) + m, 0, n - 1), clamp(Math.floor(b[1]) + m, 0, n - 1)];
+}
+// The map asks a 256-pixel layer for tiles one zoom above the map's zoom, and a 512-pixel layer at the map's zoom.
+function offSpecs(dz, lay) {
+  const src = id => map.getSource(id)?.tiles?.[0], sp = [['sat', 10, dz], ['dem', 6, 14, 1]];
+  if (lay.includes('topo')) sp.push(['topo', 10, Math.min(dz, 17)]);
+  if (lay.includes('roads')) sp.push(['roads', 10, dz], ['labels', 10, dz]);
+  if (lay.includes('land')) sp.push(['crown', 8, dz - 1], ['wild', 8, dz - 1]);
+  if (lay.includes('prop')) sp.push(['prop', 13, dz - 1]);
+  return sp.map(([k, z0, z1, m = 0]) => ({ k, u: src(k), z0, z1, m })).filter(s => s.u);
+}
+function offCount(bb, specs) {
+  let n = 0, kb = 0;
+  for (const s of specs) for (let z = s.z0; z <= s.z1; z++) { const r = tileRange(bb, z, s.m), c = (r[2] - r[0] + 1) * (r[3] - r[1] + 1); n += c; kb += c * (OFF_KB[s.k] || 20); }
+  return { n, mb: kb / 1024 };
+}
+function* offUrls(a) {
+  for (const s of a.specs) for (let z = s.z0; z <= s.z1; z++) {
+    const r = tileRange(a.bb, z, s.m);
+    for (let x = r[0]; x <= r[2]; x++) for (let y = r[1]; y <= r[3]; y++)
+      yield new URL(s.u.replace('{z}', z).replace('{x}', x).replace('{y}', y).replace('{bbox-epsg-3857}', mlBBox(x, y, z))).href;
+  }
+}
+const inNS = bb => bb[2] > -66.6 && bb[0] < -59.6 && bb[3] > 43.3 && bb[1] < 47.2;
+const bbKm = bb => [dist([bb[0], (bb[1] + bb[3]) / 2], [bb[2], (bb[1] + bb[3]) / 2]) / 1000, dist([bb[0], bb[1]], [bb[0], bb[3]]) / 1000];
+const fMB = mb => mb < 10 ? `${mb.toFixed(1)} MB` : `${Math.round(mb)} MB`;
+function frameBB() {
+  const r = $('offFrame').getBoundingClientRect(), m = $('map').getBoundingClientRect();
+  const pts = [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.left, r.bottom]].map(([x, y]) => map.unproject([x - m.left, y - m.top]));
+  return [Math.min(...pts.map(p => p.lng)), Math.min(...pts.map(p => p.lat)), Math.max(...pts.map(p => p.lng)), Math.max(...pts.map(p => p.lat))];
+}
+function drawOffl() { map.getSource('offl')?.setData({ type: 'FeatureCollection', features: offl.map(a => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[a.bb[0], a.bb[1]], [a.bb[2], a.bb[1]], [a.bb[2], a.bb[3]], [a.bb[0], a.bb[3]], [a.bb[0], a.bb[1]]]] } })) }); }
+function offFrameTxt() {
+  if (!offFr) return;
+  const bb = frameBB(), [w, h] = bbKm(bb), c = offCount(bb, offSpecs(17, []));
+  set('offTxt', `${w.toFixed(1)} × ${h.toFixed(1)} km · about ${nf(c.n)} tiles, ${fMB(c.mb)} at Sharp detail${c.n > OFF_MAX ? ' · too big: zoom in' : ''}`);
+}
+function offFrameStart() {
+  closeSheet(); setFollow(0); offFr = true; document.body.classList.add('framing');
+  if (map.getPitch() > 0) map.easeTo({ pitch: 0, duration: 400 });
+  $('offFrame').hidden = false; $('offBar').hidden = false; vis('offl', true); offFrameTxt();
+}
+function offFrameEnd() { offFr = false; document.body.classList.remove('framing'); $('offFrame').hidden = true; $('offBar').hidden = true; vis('offl', panel === 'layers'); }
+function offSetup(bb) {
+  const lay = [...(S.base === 'topo' ? ['topo'] : []), ...(S.roads || S.labels ? ['roads'] : []), ...(inNS(bb) && (S.crown || S.wild) ? ['land'] : []), ...(inNS(bb) && S.prop ? ['prop'] : [])];
+  let dz = 17;
+  const [kw, kh] = bbKm(bb);
+  showModal(`<h2>Save this area for offline use</h2>
+    <p class="sm mute">${kw.toFixed(1)} × ${kh.toFixed(1)} km. Satellite photos and terrain (for 3D, thermals, contour lines and elevation) are always saved.</p>
+    <label>Name<input id="oName" value="${esc(`Hunting area ${offl.length + 1}`)}" maxlength="40"></label>
+    <label>Detail</label>${seg('oDz', DETAIL.map(([z, l]) => [String(z), l]), String(dz))}
+    <p class="sm mute" id="oDzTxt"></p>
+    <label>Also save</label>
+    ${tog('oTopo', 'Topo map', lay.includes('topo'))}${tog('oRoads', 'Roads &amp; place names', lay.includes('roads'))}
+    ${inNS(bb) ? tog('oLand', 'Crown land, wildlife &amp; protected areas', lay.includes('land')) + tog('oProp', 'Property lines', lay.includes('prop')) : ''}
+    <div class="callout" id="oEst"></div>
+    <div class="row"><button class="btn pri grow" id="oGo">Download</button><button class="btn grow" id="oX">Cancel</button></div>`, () => {
+    const cur = () => [...($('oTopo').checked ? ['topo'] : []), ...($('oRoads').checked ? ['roads'] : []), ...($('oLand')?.checked ? ['land'] : []), ...($('oProp')?.checked ? ['prop'] : [])];
+    const est = () => {
+      const c = offCount(bb, offSpecs(dz, cur())), big = c.n > OFF_MAX;
+      set('oDzTxt', DETAIL.find(d => d[0] === dz)[2].replace(/^./, s => s.toUpperCase()) + '.');
+      $('oEst').innerHTML = big ? `<b class="warn">Too big: about ${nf(c.n)} tiles.</b> Pick less detail, or go back and zoom in on a smaller area (up to ${nf(OFF_MAX)} tiles).` : `About <b>${nf(c.n)} tiles, ${fMB(c.mb)}</b>.${c.mb > 60 ? ' Use Wi-Fi if you can.' : ''}`;
+      $('oGo').disabled = big; $('oGo').style.opacity = big ? 0.45 : '';
+    };
+    segBind('oDz', v => { dz = +v; for (const b of $('oDz').children) b.classList.toggle('on', b.dataset.v === v); est(); });
+    for (const id of ['oTopo', 'oRoads', 'oLand', 'oProp']) onChk(id, est);
+    est();
+    $('oX').onclick = closeModal;
+    $('oGo').onclick = () => {
+      const a = { id: uid(), name: $('oName').value.trim() || `Hunting area ${offl.length + 1}`, bb: bb.map(v => +v.toFixed(6)), dz, lay: cur(), t: Date.now(), bytes: 0 };
+      a.specs = offSpecs(dz, a.lay); offl.push(a); LS.set('suha.offl', offl); drawOffl(); offRun(a);
+    };
+  });
+}
+function offProgHtml(a) { return `<h2>Saving ${esc(a.name)}</h2><div class="prog"><i id="oBar"></i></div><p id="oTxt" class="sm">Starting…</p><p class="mute sm">Keep the app open until it's done. You can close this box and keep using the map.</p><div class="row"><button class="btn grow" id="oHide">Close this box</button><button class="btn red grow" id="oStop">Stop</button></div>`; }
+function offProgUi() {
+  const d = offDl; if (!d) return;
+  const pct = d.n ? Math.round(d.done / d.n * 100) : 0, txt = `${nf(d.done)} of ${nf(d.n)} tiles · ${fMB(d.bytes / 1048576)}${d.fail ? ` · ${nf(d.fail)} failed` : ''}`;
+  const b = $('oBar'); if (b) b.style.width = pct + '%'; set('oTxt', txt);
+  for (const el of document.querySelectorAll(`[data-offst="${d.id}"]`)) el.textContent = `Saving… ${pct}%`;
+}
+async function offRun(a) {
+  if (offDl) { toast('Another area is still saving'); return; }
+  if (!('caches' in window)) { toast("This browser can't save maps"); return; }
+  showModal(offProgHtml(a), () => { $('oHide').onclick = closeModal; $('oStop').onclick = () => { if (offDl) offDl.stop = true; }; });
+  const c = await caches.open(OFFL), have = new Set((await c.keys()).map(r => r.url)), urls = [...offUrls(a)];
+  const d = offDl = { id: a.id, n: urls.length, done: 0, fail: 0, bytes: 0, stop: false };
+  let i = 0, last = 0; wake();
+  const one = async u => {
+    for (let k = 0; k < 3; k++) {
+      try {
+        // "no-store" tells the app's offline helper to leave this download alone, so the tile is kept once, here
+        const r = await fetch(u, { cache: 'no-store', mode: 'cors' });
+        if (r.status === 404 || r.status === 400) return true; // no tile there (past the edge of the data)
+        if (r.ok) { const b = await r.blob(); await c.put(u, new Response(b, { status: 200, headers: { 'Content-Type': r.headers.get('content-type') || b.type || 'image/png' } })); d.bytes += b.size; return true; }
+      } catch (e) { if (e && e.name === 'QuotaExceededError') { d.stop = true; d.full = true; return false; } }
+      await new Promise(res => setTimeout(res, 500 * (k + 1)));
+    }
+    return false;
+  };
+  const worker = async () => { while (!d.stop && i < urls.length) { const u = urls[i++]; if (!have.has(u) && !(await one(u))) d.fail++; d.done++; if (Date.now() - last > 250) { last = Date.now(); offProgUi(); } } };
+  await Promise.all(Array.from({ length: 4 }, worker));
+  offDl = null; a.bytes = (a.bytes || 0) + d.bytes; a.t = Date.now(); LS.set('suha.offl', offl);
+  const msg = d.full ? 'Phone storage is full. Free up space, then tap Update on the area.' : d.stop ? `Stopped. ${nf(d.done)} of ${nf(d.n)} tiles saved; tap Update to finish.` : d.fail ? `Saved, but ${nf(d.fail)} tiles failed (weak signal?). Tap Update to try those again.` : `${a.name} is saved for offline use.`;
+  toast(msg);
+  if (!$('modal').hidden && $('oTxt')) { set('oTxt', msg); $('oBar').style.width = '100%'; $('oStop').hidden = true; $('oHide').textContent = 'Done'; }
+  if (panel === 'layers') rerender();
+}
+async function offCheck() { // how much of each saved area is still on the phone
+  if (!offl.length || !('caches' in window)) return;
+  try {
+    const c = await caches.open(OFFL), have = new Set((await c.keys()).map(r => r.url));
+    for (const a of offl) {
+      let n = 0, k = 0; for (const u of offUrls(a)) { n++; if (have.has(u)) k++; }
+      if (offDl && offDl.id === a.id) continue;
+      for (const el of document.querySelectorAll(`[data-offst="${a.id}"]`)) { el.textContent = k >= n ? '✓ Ready' : `${Math.floor(k / n * 100)}% saved: tap Update`; el.className = k >= n ? 'ok' : 'warn'; }
+    }
+    const e = await navigator.storage?.estimate?.(); if (e && e.usage != null) set('offUse', `The app is using ${fMB(e.usage / 1048576)} on this phone${e.quota ? ` (room for about ${fMB(e.quota / 1048576)})` : ''}.`);
+  } catch {}
+}
+async function offDelete(a) {
+  if (!(await ask(`Delete the offline map “${a.name}”? The map there will need a signal again.`, 'Delete'))) return;
+  const keep = new Set(); for (const b of offl) if (b.id !== a.id) for (const u of offUrls(b)) keep.add(u);
+  try { const c = await caches.open(OFFL), del = [...offUrls(a)].filter(u => !keep.has(u)); for (let i = 0; i < del.length; i += 200) await Promise.all(del.slice(i, i + 200).map(u => c.delete(u))); } catch {}
+  offl = offl.filter(b => b.id !== a.id); LS.set('suha.offl', offl); drawOffl(); rerender(); toast('Offline map deleted');
+}
+function offlHtml() {
+  return `<h3>Offline maps</h3>
+    <p class="mute sm">Save your hunting area before you go, so the whole map works in the woods with no signal, not just the parts you've looked at.</p>
+    <div class="row"><button class="btn pri grow" id="offNew">Save an area for offline use</button></div>
+    ${offl.length ? `<div class="list">${offl.map(a => `<div class="item" data-off="${a.id}" style="display:block"><div style="display:flex;gap:10px;align-items:center"><div class="grow"><b>${esc(a.name)}</b><div class="mute sm">${DETAIL.find(d => d[0] === a.dz)?.[1] || ''} detail · ${fMB((a.bytes || 0) / 1048576)} · ${fDate(a.t)} · <span data-offst="${a.id}">checking…</span></div></div></div>
+      <div class="row"><button class="btn sm grow" data-oa="show">Show</button><button class="btn sm grow" data-oa="upd">Update</button><button class="btn sm red grow" data-oa="del">Delete</button></div></div>`).join('')}</div>` : ''}
+    <p class="mute sm" id="offUse"></p>`;
+}
+
+/* ---------- contour lines (made on the phone from the terrain tiles) ---------- */
+const CTR_JS = 'https://cdn.jsdelivr.net/npm/maplibre-contour@0.1.0/dist/index.min.js';
+let demSrc = null, ctrLoad = null;
+const loadJs = u => new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.crossOrigin = 'anonymous'; s.onload = res; s.onerror = () => { s.remove(); rej(new Error('load')); }; document.head.appendChild(s); });
+async function applyContours() {
+  if (!ready) return;
+  for (const id of ['ctr-t', 'ctr-l']) if (map.getLayer(id)) map.removeLayer(id);
+  if (map.getSource('ctr')) map.removeSource('ctr');
+  if (!S.contours) return;
+  try { if (!window.mlcontour) await (ctrLoad = ctrLoad || loadJs(CTR_JS)); } catch { ctrLoad = null; toast('Contour lines need a signal the first time'); return; }
+  if (!S.contours || map.getSource('ctr')) return;
+  // worker: false keeps the terrain downloads on the page, where the offline store can answer them
+  if (!demSrc) { demSrc = new mlcontour.DemSource({ url: TERR, encoding: 'terrarium', maxzoom: 14, worker: false, cacheSize: 120, timeoutMs: 20000 }); demSrc.setupMaplibre(maplibregl); }
+  const ft = S.aUnit === 'ft';
+  map.addSource('ctr', { type: 'vector', minzoom: 11, maxzoom: 15, tiles: [demSrc.contourProtocolUrl({ multiplier: ft ? M2FT : 1, overzoom: 1, elevationKey: 'ele', levelKey: 'level', contourLayer: 'contours',
+    thresholds: ft ? { 11: [200, 1000], 12: [100, 500], 13: [40, 200], 14: [20, 100] } : { 11: [50, 250], 12: [25, 100], 13: [10, 50], 14: [5, 25] } })] });
+  const before = map.getLayer('parcel-f') ? 'parcel-f' : undefined;
+  map.addLayer({ id: 'ctr-l', type: 'line', source: 'ctr', 'source-layer': 'contours', layout: { 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'level'], 1, 'rgba(255,226,140,.95)', 'rgba(255,238,175,.62)'], 'line-width': ['match', ['get', 'level'], 1, 1.6, 0.75] } }, before);
+  map.addLayer({ id: 'ctr-t', type: 'symbol', source: 'ctr', 'source-layer': 'contours', filter: ['>', ['get', 'level'], 0], layout: { 'symbol-placement': 'line', 'text-field': ['concat', ['to-string', ['get', 'ele']], ft ? ' ft' : ' m'], 'text-font': ['NotoSansMedium'], 'text-size': 11.5, 'symbol-spacing': 280, 'text-max-angle': 30, 'text-padding': 4 }, paint: { 'text-color': '#fff2c4', 'text-halo-color': 'rgba(0,0,0,.85)', 'text-halo-width': 1.6 } }, before);
+}
+const ctrNote = () => S.aUnit === 'ft' ? 'every 20 ft up close, labelled every 100 ft' : 'every 5 m up close, labelled every 25 m';
+
+/* ---------- red night mode ---------- */
+// Takes the colour out of the whole screen, turns it red and dims it, to keep your night vision in the stand.
+function applyNight() {
+  for (const id of ['nGray', 'nRed', 'nDim']) $(id).hidden = !S.night;
+  $('nDim').style.opacity = clamp(+S.nightDim || 0, 0, 0.85);
+  $('nightBtn').classList.toggle('on', !!S.night); $('nightBtn').setAttribute('aria-pressed', !!S.night);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = S.night ? '#000000' : '#0c110d';
+}
+
+/* ---------- sounds ---------- */
+let actx = null;
+function tone(f, ms, at = 0, vol = 0.9, type = 'square') {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + at / 1000;
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.02); g.gain.setValueAtTime(vol, t0 + ms / 1000 - 0.03); g.gain.linearRampToValueAtTime(0, t0 + ms / 1000);
+    o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + ms / 1000 + 0.02);
+  } catch {}
+}
+const whistle = () => { for (let k = 0; k < 3; k++) tone(3150, 900, k * 1500, 1, 'square'); };
+const beep = () => { tone(880, 180, 0, 0.6, 'sine'); tone(1320, 220, 240, 0.6, 'sine'); };
+
+/* ---------- emergency ---------- */
+let sosCts = LS.get('suha.sos', []), sosT = 0;
+const llTxt = p => `${p[1].toFixed(5)}, ${p[0].toFixed(5)}`;
+function sosBody(help) {
+  if (!me) return help ? 'I need help. My phone has no GPS fix yet.' : '';
+  const p = [me.lon, me.lat], acc = Math.round(me.acc);
+  return `${help ? 'I need help.' : "Here's where I am."} My location: ${llTxt(p)} (±${acc} m) at ${fTime(me.t || Date.now())}. Map: https://maps.google.com/?q=${me.lat.toFixed(6)},${me.lon.toFixed(6)}`;
+}
+const smsHref = (num, body) => `sms:${String(num || '').replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(body)}`;
+function sosOpen() {
+  if (watchId == null) startAll();
+  $('sos').hidden = false; $('sos').scrollTop = 0; sosBuild(); sosUpd(); clearInterval(sosT); sosT = setInterval(sosUpd, 1500); wake();
+}
+function sosClose() { $('sos').hidden = true; clearInterval(sosT); }
+function sosBuild() {
+  const truck = wpts.some(w => w.type === 'truck');
+  $('sosIn').innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h2 class="grow">Emergency</h2><button class="btn" id="sosX">Close</button></div>
+    <a class="btn sos911" href="tel:911" style="display:flex;text-decoration:none">📞 Call 911</a>
+    <p class="sm mute">Read them the coordinates below. A 911 call can go through another carrier's network when yours has no signal.</p>
+    <div class="sosBox"><div class="sm mute">Your location</div><div class="sosC" id="sosLL">Getting your location…</div><div class="mono sm" id="sosAlt"></div><div class="mono sm" id="sosUTM"></div><div class="sm" id="sosAcc"></div>
+      <div class="row"><button class="btn grow" id="sosCp">Copy</button><button class="btn grow" id="sosSh">Share…</button></div></div>
+    <h3>Text your location</h3>
+    <div id="sosList">${sosCts.length ? sosCts.map((c, i) => `<div class="row"><a class="btn red grow" data-sms="${i}" href="#">🆘 Text ${esc(c.n)}: I need help</a><a class="btn grow" data-smw="${i}" href="#">Where I am</a></div>`).join('') : '<p class="sm mute">Add the people to text in an emergency below.</p>'}</div>
+    <div class="row"><a class="btn grow" id="sosAny" href="#">Text someone else…</a></div>
+    <details id="sosCtBox" ${sosCts.length ? '' : 'open'}><summary>Emergency contacts</summary>
+      ${sosCts.map((c, i) => `<div class="kv"><span>${esc(c.n)}</span><b class="mono">${esc(c.p)}</b><button class="btn sm" data-del="${i}">Remove</button></div>`).join('')}
+      <div class="row"><input id="sosN" class="grow" placeholder="Name" maxlength="30" style="flex:1 1 40%"><input id="sosP" class="grow" placeholder="Phone number" inputmode="tel" maxlength="20" style="flex:1 1 50%"></div>
+      <div class="row"><button class="btn grow" id="sosAdd">Add contact</button></div></details>
+    ${truck ? '<div class="row"><button class="btn big grow" id="sosTruck">🛻 Guide me back to the truck</button></div>' : ''}
+    <div class="row"><button class="btn big grow" id="sosWh">📣 Whistle: 3 loud blasts</button></div>
+    <div class="sosBox sm" id="sosLight"></div>
+    <div class="sosBox sm"><b>If you're lost:</b> stop and stay where you are. Call 911 first, then save your battery: turn the screen brightness down and keep the phone warm in an inside pocket. Three blasts of a whistle, or three of anything, is the signal for help.</div>`;
+  $('sosX').onclick = sosClose;
+  $('sosCp').onclick = () => { if (me) copy(`${llTxt([me.lon, me.lat])} (±${Math.round(me.acc)} m)`); else toast('No GPS fix yet'); };
+  $('sosSh').onclick = async () => { if (!me) { toast('No GPS fix yet'); return; } const text = sosBody(false); if (navigator.share) { try { await navigator.share({ text }); } catch {} } else copy(text); };
+  const go = (num, help) => { if (!me) toast('No GPS fix yet: sending without a location'); location.href = smsHref(num, sosBody(help) || 'I need help.'); };
+  for (const a of $('sosIn').querySelectorAll('[data-sms]')) a.onclick = e => { e.preventDefault(); go(sosCts[+a.dataset.sms].p, true); };
+  for (const a of $('sosIn').querySelectorAll('[data-smw]')) a.onclick = e => { e.preventDefault(); go(sosCts[+a.dataset.smw].p, false); };
+  $('sosAny').onclick = e => { e.preventDefault(); go('', true); };
+  for (const b of $('sosIn').querySelectorAll('[data-del]')) b.onclick = () => { sosCts.splice(+b.dataset.del, 1); LS.set('suha.sos', sosCts); sosBuild(); sosUpd(); $('sosCtBox').open = true; };
+  $('sosAdd').onclick = () => {
+    const n = $('sosN').value.trim(), p = $('sosP').value.trim();
+    if (!n || p.replace(/\D/g, '').length < 7) { toast('Enter a name and a phone number'); return; }
+    sosCts.push({ n, p }); LS.set('suha.sos', sosCts); sosBuild(); sosUpd(); toast('Contact saved');
+  };
+  if ($('sosTruck')) $('sosTruck').onclick = () => { sosClose(); const h = me ? [me.lon, me.lat] : null, ts = wpts.filter(w => w.type === 'truck').sort((a, b) => h ? dist(h, [a.lon, a.lat]) - dist(h, [b.lon, b.lat]) : b.t - a.t); navTo({ name: ts[0].name, lon: ts[0].lon, lat: ts[0].lat }); };
+  $('sosWh').onclick = whistle;
+}
+function sosUpd() {
+  if ($('sos').hidden) return;
+  if (me) {
+    const age = Date.now() - (me.rx || me.t);
+    set('sosLL', llTxt([me.lon, me.lat])); set('sosUTM', `${fmtC(me.lat, me.lon, 'dms')} · UTM ${fmtC(me.lat, me.lon, 'utm')}`);
+    set('sosAlt', bad(me.alt) ? '' : `Elevation ${fAlt(me.alt)}`);
+    set('sosAcc', `Accurate to about ${fAcc(me.acc)} · ${age < 15000 ? 'live' : `last fix ${ago(age)}`}`);
+  } else { set('sosLL', watchId == null ? 'GPS is off' : 'Getting your location…'); set('sosAcc', 'Stay still with a clear view of the sky if you can.'); set('sosUTM', ''); set('sosAlt', ''); }
+  const p = locNow(), now = Date.now(), st = sunTimes(now, p[1], p[0]), le = st.dusk || (st.set && st.set + 18e5);
+  const el = $('sosLight'); if (!el) return;
+  if (st.set && now < st.set) el.innerHTML = `<b>Daylight left: ${fDur(st.set - now).replace(/:\d\d$/, '').replace(/^(\d+):(\d+)$/, (m, h, mm) => `${+h} h ${+mm} min`)}</b> · sunset ${fTime(st.set)}${le ? `, dark by ${fTime(le)}` : ''}`;
+  else { const t2 = sunTimes(dayAdd(dayStart(), 1) + 12 * 36e5, p[1], p[0]); el.innerHTML = `<b>It's dark.</b> First light ${t2.dawn ? fTime(t2.dawn) : '—'} · sunrise ${t2.rise ? fTime(t2.rise) : '—'}`; }
+}
+
+/* ---------- sharing a waypoint ---------- */
+const b64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const ub64u = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+const wpLink = w => APP_URL + '#wp=' + b64u(JSON.stringify({ n: w.name, y: w.type, a: +(+w.lat).toFixed(6), o: +(+w.lon).toFixed(6), d: (w.notes || '').slice(0, 300) }));
+function wpShareText(w) {
+  const t = TY[w.type] || TY.pin;
+  return `📍 ${w.name} (${t[1]})\n${(+w.lat).toFixed(5)}, ${(+w.lon).toFixed(5)}${w.notes ? '\n' + w.notes : ''}\n\nAdd it in Sam's Hunting App: ${wpLink(w)}\nGoogle Maps: https://maps.google.com/?q=${(+w.lat).toFixed(6)},${(+w.lon).toFixed(6)}`;
+}
+async function shareWp(w) {
+  const text = wpShareText(w);
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  navigator.clipboard?.writeText(text).then(() => toast('Copied: paste it into a text'), () => toast("Couldn't copy"));
+}
+function parseShared(s) { // a link from Share, or plain coordinates like 45.96123, -60.47123
+  s = String(s || '');
+  const m = /#wp=([A-Za-z0-9_-]+)/.exec(s);
+  if (m) { try { const j = JSON.parse(ub64u(m[1])), lat = +j.a, lon = +j.o; if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !bad(lat) && !bad(lon)) return { name: String(j.n || 'Shared spot').slice(0, 60), type: TY[j.y] ? j.y : 'pin', lat, lon, notes: String(j.d || '').slice(0, 300) }; } catch {} }
+  const c = /(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})/.exec(s);
+  if (c && Math.abs(+c[1]) <= 90 && Math.abs(+c[2]) <= 180) return { name: 'Shared spot', type: 'pin', lat: +c[1], lon: +c[2], notes: '' };
+  return null;
+}
+function offerShared(sp, link) {
+  const t = TY[sp.type] || TY.pin, here = me ? [me.lon, me.lat] : null, d = here ? dist(here, [sp.lon, sp.lat]) : null;
+  showModal(`<div class="mhead"><span class="wpi" style="--c:${t[3]}">${t[2]}</span><div><h2>${esc(sp.name)}</h2><div class="mute sm">Shared ${t[1].toLowerCase()}</div></div></div>
+    <p class="mono">${esc(fmtC(sp.lat, sp.lon))}</p>${d != null ? `<p><b>${fDist(d)}</b> from you, bearing <b>${Math.round(brg(here, [sp.lon, sp.lat]))}°</b></p>` : ''}
+    ${sp.notes ? `<p class="notes">${esc(sp.notes)}</p>` : ''}
+    <div class="row"><button class="btn pri grow" id="shAdd">Add to my waypoints</button><button class="btn grow" id="shShow">Show on map</button></div>
+    ${link && !isStandalone() ? `<p class="sm mute">Use the app from your Home Screen? Links open here in the browser, which keeps its own waypoints. Copy the link, open the app, and tap <b>Marks › Add a shared spot</b>.</p><div class="row"><button class="btn grow" id="shCp">Copy link</button></div>` : ''}
+    <div class="row"><button class="btn grow" id="shX">Close</button></div>`, () => {
+    $('shAdd').onclick = () => { const w = { id: uid(), name: sp.name, type: sp.type, lon: sp.lon, lat: sp.lat, alt: null, t: Date.now(), notes: sp.notes }; wpts.push(w); saveW(); closeModal(); setFollow(0); map.flyTo({ center: [w.lon, w.lat], zoom: Math.max(map.getZoom(), 15) }); toast('Waypoint added'); };
+    $('shShow').onclick = () => { closeModal(); setFollow(0); map.flyTo({ center: [sp.lon, sp.lat], zoom: Math.max(map.getZoom(), 15) }); };
+    if ($('shCp')) $('shCp').onclick = () => copy(link);
+    $('shX').onclick = closeModal;
+  });
+}
+function pasteShared() {
+  showModal(`<h2>Add a shared spot</h2><p class="sm">Paste a link someone sent from this app, or coordinates like <span class="mono">45.96123, -60.47123</span>.</p>
+    <label>Link or coordinates<textarea id="psT" rows="3"></textarea></label>
+    <div class="row"><button class="btn grow" id="psPaste">Paste</button><button class="btn pri grow" id="psGo">Add</button><button class="btn grow" id="psX">Cancel</button></div><p id="psMsg" class="sm warn"></p>`, () => {
+    $('psPaste').onclick = async () => { try { $('psT').value = await navigator.clipboard.readText(); } catch { toast('Press and hold in the box, then tap Paste'); } };
+    $('psGo').onclick = () => { const sp = parseShared($('psT').value); if (!sp) { set('psMsg', "That isn't a shared link or a pair of coordinates."); return; } offerShared(sp, ''); };
+    $('psX').onclick = closeModal;
+  });
+}
+let sharedPending = null;
+try { if (/^#wp=/.test(location.hash)) { sharedPending = { sp: parseShared(location.hash), link: location.href }; history.replaceState(null, '', location.pathname + location.search); } } catch {}
+function afterStart() { if (sharedPending && sharedPending.sp) { const s = sharedPending; sharedPending = null; setTimeout(() => offerShared(s.sp, s.link), 300); } }
+
+/* ---------- hunt journal ---------- */
+const JK = { seen: ['Deer seen', '🦌', '#d9a441'], heard: ['Heard', '👂', '#8c7bd1'], shot: ['Shot', '🎯', '#ff6b1a'], kill: ['Harvest', '🏆', '#e8463c'], note: ['Note', '📝', '#9aa3a0'] };
+const ACTS = [['', '—'], ['feed', 'Feeding'], ['walk', 'Walking'], ['run', 'Running'], ['bed', 'Bedded'], ['chase', 'Chasing']];
+let jr = LS.get('suha.jrnl', []), jBusy = false, jFilt = { st: '', bucks: false }, jAll = false;
+const saveJ = () => { const ok = LS.set('suha.jrnl', jr); drawJ(); return ok; };
+function jWho(e) { const c = e.c || {}, p = []; if (c.b) p.push(`${c.b} buck${c.b > 1 ? 's' : ''}`); if (c.d) p.push(`${c.d} doe${c.d > 1 ? 's' : ''}`); if (c.f) p.push(`${c.f} fawn${c.f > 1 ? 's' : ''}`); if (c.u) p.push(`${c.u} deer`); return p.join(', '); }
+function jTitle(e) { const w = jWho(e); return e.k === 'seen' ? (w ? w[0].toUpperCase() + w.slice(1) : 'Deer seen') : e.k === 'heard' ? (w ? 'Heard ' + w : 'Heard deer') : e.k === 'note' ? (e.notes ? e.notes.split('\n')[0].slice(0, 50) : 'Note') : JK[e.k][0] + (w ? ' · ' + w : ''); }
+function nearStand(p, max = 250) { let b = null, bd = max; for (const w of wpts) if (isStand(w)) { const d = dist(p, [w.lon, w.lat]); if (d <= bd) { bd = d; b = w; } } return b; }
+function wxSnap(t, p) { // weather already on the phone, if the forecast covers this time and place
+  if (!wx?.h || !wx.p || dist(wx.p, p) > 15000) return null;
+  const w = wxAt(t); if (!w || bad(w.wd) || Math.abs((w.t || t) - t) > 90 * 6e4) return null;
+  const tr = presTrend(t), pr = !bad(w.press) ? w.press : tr ? tr.p : null;
+  return { wd: w.wd, ws: w.ws, wg: w.wg ?? null, temp: w.temp ?? null, cloud: w.cloud ?? null, pr: pr == null ? null : Math.round(pr * 10) / 10, d3: tr ? Math.round(tr.d3 * 10) / 10 : null };
+}
+function jWxLine(w) {
+  if (!w) return '';
+  const a = [`Wind from ${card(w.wd)} ${windU(w.ws)}${!bad(w.wg) ? '–' + windU(w.wg) : ''} ${windUnit()}`];
+  if (!bad(w.temp)) a.push(fTemp(w.temp));
+  if (!bad(w.pr)) a.push(`${Math.round(w.pr)} hPa${!bad(w.d3) ? `, ${trendWord(w.d3).toLowerCase()} (${sgn(w.d3)} in 3 h)` : ''}`);
+  if (!bad(w.cloud)) a.push(`cloud ${Math.round(w.cloud)}%`);
+  return a.join(' · ');
+}
+function jBuckets(e) {
+  const p = e.p, t = e.t, st = sunTimes(t, p[1], p[0]);
+  let tod = 'Night';
+  if (st.rise && Math.abs(t - st.rise) <= 36e5) tod = 'Dawn';
+  else if (st.set && Math.abs(t - st.set) <= 36e5) tod = 'Dusk';
+  else if (st.rise && st.noon && t > st.rise && t < st.noon) tod = 'Morning';
+  else if (st.noon && st.set && t >= st.noon && t < st.set) tod = 'Afternoon';
+  const ill = moon(t).ill;
+  return { tod, mo: ill < 0.25 ? 'Dark' : ill < 0.75 ? 'Half' : 'Bright', pr: e.w ? trendWord(e.w.d3) : null, wd: e.w && !bad(e.w.wd) ? DIR8[Math.round(norm(e.w.wd) / 45) % 8] : null };
+}
+function jMoonLine(e) {
+  const m = moon(e.t), b = jBuckets(e), d = solunar(dayStart(e.t), e.p[1], e.p[0]), per = d.per.find(x => x.a <= e.t && e.t < x.b);
+  return `${m.name}, ${Math.round(m.ill * 100)}% lit · ${b.tod.toLowerCase()}${per ? ` · ${per.k === 'maj' ? 'major' : 'minor'} solunar period` : ''}`;
+}
+function dtLocal(t) { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+function logJ(e0, opts = {}) {
+  const isNew = !e0, here = me && me.acc <= 50 ? [me.lon, me.lat] : null, cc = map.getCenter();
+  const e = e0 ? JSON.parse(JSON.stringify(e0)) : { id: uid(), t: Date.now(), k: opts.k || 'seen', c: { b: 0, d: 0, f: 0, u: 0 }, act: '', dir: null, p: null, notes: '', st: null, w: null };
+  let where = e0 ? 'keep' : opts.p ? 'pt' : here ? 'me' : 'cross';
+  const ptFor = () => where === 'keep' ? e0.p : where === 'pt' ? opts.p : where === 'me' ? (here || [cc.lng, cc.lat]) : [cc.lng, cc.lat];
+  const p0 = ptFor(), stands = wpts.filter(isStand).map(w => ({ w, d: dist(p0, [w.lon, w.lat]) })).sort((a, b) => a.d - b.d).slice(0, 12), ns = e0 ? (wpts.find(w => w.id === e0.st) || null) : nearStand(p0);
+  const whereOpts = [...(e0 ? [['keep', 'Where it was']] : []), ...(opts.p ? [['pt', 'The spot I held']] : []), ['me', 'My GPS spot'], ['cross', 'Crosshair']];
+  const cnt = (k, l) => `<div class="cnt"><span>${l}</span><button type="button" data-c="${k}" data-d="-1" aria-label="One fewer ${l}">−</button><b id="jc-${k}">${e.c[k] || 0}</b><button type="button" data-c="${k}" data-d="1" aria-label="One more ${l}">+</button></div>`;
+  showModal(`<h2>${isNew ? 'Log it' : 'Edit entry'}</h2>
+    ${seg('jK', Object.entries(JK).map(([k, v]) => [k, v[0].replace('Deer seen', 'Seen')]), e.k)}
+    <div id="jCnt">${cnt('b', 'Bucks')}${cnt('d', 'Does')}${cnt('f', 'Fawns')}${cnt('u', 'Not sure')}</div>
+    <div id="jMore"><label>What they were doing</label><select id="jAct">${ACTS.map(([v, l]) => `<option value="${v}" ${e.act === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <label>Heading toward</label><select id="jDir"><option value="">Not sure</option>${DIR8.map((d, i) => `<option value="${i}" ${e.dir === i ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
+    <label>Where</label>${seg('jWh', whereOpts, where)}
+    <label>Stand</label><select id="jSt"><option value="">None</option>${stands.map(o => `<option value="${o.w.id}" ${ns && ns.id === o.w.id ? 'selected' : ''}>${esc(o.w.name)} (${fDist(o.d)})</option>`).join('')}</select>
+    <label>When<input type="datetime-local" id="jT" value="${dtLocal(e.t)}"></label>
+    <label>Notes<textarea id="jN" rows="2" placeholder="Big 8-point, came down the ridge trail…">${esc(e.notes || '')}</textarea></label>
+    <p class="sm mute" id="jWxP"></p>
+    <div class="row"><button class="btn pri grow" id="jSv">Save</button><button class="btn grow" id="jX">Cancel</button></div>`, () => {
+    const kindUi = () => { const deer = e.k !== 'note'; $('jCnt').hidden = !deer; $('jMore').hidden = !(e.k === 'seen' || e.k === 'heard'); };
+    const prev = () => { const t = Date.parse($('jT').value) || e.t, w = (e0 && e0.w && Math.abs(t - e0.t) < 6e4 && where === 'keep') ? e0.w : wxSnap(t, ptFor()); set('jWxP', w ? `${jWxLine(w)} · ${jMoonLine({ t, p: ptFor() })}` : `${jMoonLine({ t, p: ptFor() })} · the weather fills in by itself${navigator.onLine ? '' : ' when you have a signal'}.`); };
+    segBind('jK', v => { e.k = v; for (const b of $('jK').children) b.classList.toggle('on', b.dataset.v === v); kindUi(); });
+    segBind('jWh', v => { where = v; for (const b of $('jWh').children) b.classList.toggle('on', b.dataset.v === v); if (where === 'me' && !here) toast('No GPS fix yet, so this uses the crosshair'); const s = nearStand(ptFor()); if (s) $('jSt').value = s.id; prev(); });
+    $('jCnt').onclick = ev => { const b = ev.target.closest('button[data-c]'); if (!b) return; const k = b.dataset.c; e.c[k] = clamp((e.c[k] || 0) + +b.dataset.d, 0, 99); set('jc-' + k, e.c[k]); };
+    $('jT').onchange = prev;
+    kindUi(); prev();
+    $('jX').onclick = closeModal;
+    $('jSv').onclick = () => {
+      const p = ptFor(), t = Date.parse($('jT').value) || e.t;
+      const moved = !e0 || Math.abs(t - e0.t) > 6e4 || dist(p, e0.p) > 30;
+      Object.assign(e, { t, p: [+p[0].toFixed(6), +p[1].toFixed(6)], act: $('jAct').value, dir: $('jDir').value === '' ? null : +$('jDir').value, st: $('jSt').value || null, notes: $('jN').value.trim() });
+      if (e.k === 'note' || e.k === 'heard') { /* counts optional */ } else if (!(e.c.b || e.c.d || e.c.f || e.c.u)) e.c.u = 1;
+      if (moved) e.w = wxSnap(t, e.p);
+      const i = jr.findIndex(x => x.id === e.id); if (i >= 0) jr[i] = e; else jr.push(e);
+      if (!saveJ()) { toast('Phone storage is full'); return; }
+      closeModal(); toast(isNew ? 'Logged' : 'Saved'); if (panel === 'jrnl') rerender(); jFill();
+      if (isNew && e.k === 'shot' && !bt) setTimeout(async () => { if (await ask('Start a blood trail for this shot?', 'Start')) btStart({ shot: e.p }); }, 350);
+    };
+  });
+}
+function openJ(id) {
+  const e = jr.find(x => x.id === id); if (!e) return;
+  const k = JK[e.k] || JK.note, st = wpts.find(w => w.id === e.st), here = me ? [me.lon, me.lat] : null;
+  showModal(`<div class="mhead"><span class="wpi" style="--c:${k[2]}">${k[1]}</span><div><h2>${esc(jTitle(e))}</h2><div class="mute sm">${k[0]} · ${new Date(e.t).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} ${fTime(e.t)}</div></div></div>
+    <p>${st ? `At <b>${esc(st.name)}</b> (${fDist(dist(e.p, [st.lon, st.lat]))} from it)` : `<span class="mono">${esc(fmtC(e.p[1], e.p[0]))}</span>`}${here ? ` · ${fDist(dist(here, e.p))} from you` : ''}</p>
+    ${e.act || e.dir != null ? `<p>${e.act ? esc(ACTS.find(a => a[0] === e.act)?.[1] || '') : ''}${e.act && e.dir != null ? ', ' : ''}${e.dir != null ? `heading ${DIR8[e.dir]}` : ''}</p>` : ''}
+    <p class="sm">${e.w ? esc(jWxLine(e.w)) : '<span class="mute">Weather not filled in yet: it fills in by itself with a signal (within 3 months).</span>'}</p>
+    <p class="sm mute">${esc(jMoonLine(e))}</p>
+    ${e.notes ? `<p class="notes">${esc(e.notes)}</p>` : ''}
+    <div class="row"><button class="btn pri grow" id="joMap">Show on map</button><button class="btn grow" id="joEd">Edit</button><button class="btn red grow" id="joDel">Delete</button></div>
+    <div class="row"><button class="btn grow" id="joX">Close</button></div>`, () => {
+    $('joMap').onclick = () => { closeModal(); closeSheet(); setFollow(0); if (!S.jMap) { S.jMap = true; saveS(); drawJ(); } map.flyTo({ center: e.p, zoom: Math.max(map.getZoom(), 16) }); };
+    $('joEd').onclick = () => logJ(e);
+    $('joDel').onclick = async () => { if (await ask('Delete this journal entry?', 'Delete')) { jr = jr.filter(x => x.id !== e.id); saveJ(); closeModal(); if (panel === 'jrnl') rerender(); } };
+    $('joX').onclick = closeModal;
+  });
+}
+async function jFill() { // fill in the weather for entries logged with no forecast on the phone (up to 3 months back)
+  if (jBusy || !navigator.onLine) return;
+  const now = Date.now(), todo = jr.filter(e => !e.w && e.p && e.t <= now + 36e5 && now - e.t < 90 * 864e5);
+  if (!todo.length) return;
+  jBusy = true;
+  try {
+    const groups = new Map();
+    for (const e of todo) { const k = `${Math.round(e.p[1] * 10)},${Math.round(e.p[0] * 10)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
+    for (const es of groups.values()) {
+      const p = es[0].p, days = clamp(Math.ceil((now - Math.min(...es.map(e => e.t))) / 864e5) + 1, 1, 92);
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p[1].toFixed(3)}&longitude=${p[0].toFixed(3)}&hourly=temperature_2m,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timeformat=unixtime&past_days=${days}&forecast_days=1`);
+      if (!r.ok) continue;
+      const H = (await r.json()).hourly, T = H.time.map(x => x * 1000);
+      const at = (a, t) => { let bi = -1, bd = Infinity; for (let i = 0; i < T.length; i++) { const d = Math.abs(T[i] - t); if (d < bd) { bd = d; bi = i; } } return bi >= 0 && bd <= 90 * 6e4 && a[bi] != null ? a[bi] : null; };
+      for (const e of es) {
+        const wd = at(H.wind_direction_10m, e.t); if (wd == null) continue;
+        const pr = at(H.pressure_msl, e.t), p3 = at(H.pressure_msl, e.t - 3 * 36e5);
+        e.w = { wd, ws: at(H.wind_speed_10m, e.t), wg: at(H.wind_gusts_10m, e.t), temp: at(H.temperature_2m, e.t), cloud: at(H.cloud_cover, e.t), pr, d3: pr != null && p3 != null ? Math.round((pr - p3) * 10) / 10 : null };
+      }
+    }
+    saveJ(); if (panel === 'jrnl') rerender();
+  } catch {} finally { jBusy = false; }
+}
+function drawJ() {
+  map.getSource('jrnl')?.setData(S.jMap ? { type: 'FeatureCollection', features: jr.filter(e => e.p).map(e => ({ type: 'Feature', properties: { id: e.id, c: (JK[e.k] || JK.note)[2] }, geometry: { type: 'Point', coordinates: e.p } })) } : empty);
+}
+function patternsHtml() {
+  const es = jr.filter(e => (e.k === 'seen' || e.k === 'shot' || e.k === 'kill') && (!jFilt.st || e.st === jFilt.st) && (!jFilt.bucks || e.c?.b > 0));
+  if (es.length < 3) return `<p class="mute sm">Log at least 3 sightings and patterns show up here: which winds, times of day, pressure and moon you see deer in. So far: ${es.length}.</p>`;
+  const B = es.map(jBuckets);
+  const cnt = (keys, f) => keys.map(k => B.filter(b => f(b) === k).length);
+  const bars = (title, keys, f) => { const n = cnt(keys, f), mx = Math.max(1, ...n); return `<b class="sm">${title}</b><div class="bars">${keys.map((k, i) => `<div><span>${k}</span><i style="width:${Math.max(1, Math.round(n[i] / mx * 62))}%;${n[i] ? '' : 'opacity:.25'}"></i><em>${n[i]}</em></div>`).join('')}</div>`; };
+  const top = (keys, f) => { const n = cnt(keys, f), mx = Math.max(...n); return mx >= 2 && n.filter(x => x === mx).length === 1 ? keys[n.indexOf(mx)] : null; };
+  const sum = [top(DIR8, b => b.wd) && `wind from the ${top(DIR8, b => b.wd)}`, top(['Dawn', 'Morning', 'Afternoon', 'Dusk', 'Night'], b => b.tod) && `at ${top(['Dawn', 'Morning', 'Afternoon', 'Dusk', 'Night'], b => b.tod).toLowerCase()}`, top(['Rising', 'Steady', 'Falling'], b => b.pr) && `pressure ${top(['Rising', 'Steady', 'Falling'], b => b.pr).toLowerCase()}`, top(['Dark', 'Half', 'Bright'], b => b.mo) && `${top(['Dark', 'Half', 'Bright'], b => b.mo).toLowerCase()} moon`].filter(Boolean);
+  return `${sum.length ? `<div class="callout">Most of these ${es.length} sightings: <b>${sum.join(', ')}</b>.</div>` : `<p class="sm">${es.length} sightings. No single pattern stands out yet.</p>`}
+    ${bars('Wind from', DIR8, b => b.wd)}${bars('Time of day', ['Dawn', 'Morning', 'Afternoon', 'Dusk', 'Night'], b => b.tod)}${bars('Pressure (last 3 h)', ['Rising', 'Steady', 'Falling'], b => b.pr)}${bars('Moon', ['Dark', 'Half', 'Bright'], b => b.mo)}
+    <p class="mute sm">This counts sightings, not hours hunted: if you mostly hunt in one wind, it leads the list. Dawn and dusk are within an hour of sunrise and sunset. The more you log, the more it means.</p>`;
+}
+function jCsv() {
+  if (!jr.length) { toast('Nothing logged yet'); return; }
+  const q = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const rows = [['date', 'time', 'type', 'bucks', 'does', 'fawns', 'not_sure', 'doing', 'heading', 'lat', 'lon', 'stand', 'wind_from_deg', 'wind_ms', 'gust_ms', 'temp_c', 'pressure_hpa', 'pressure_3h_change', 'cloud_pct', 'moon_lit_pct', 'notes']];
+  for (const e of jr.slice().sort((a, b) => a.t - b.t)) {
+    const d = new Date(e.t), w = e.w || {};
+    rows.push([localDay(e.t), `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, (JK[e.k] || JK.note)[0], e.c?.b || 0, e.c?.d || 0, e.c?.f || 0, e.c?.u || 0, ACTS.find(a => a[0] === e.act)?.[1].replace('—', '') || '', e.dir != null ? DIR8[e.dir] : '', e.p[1], e.p[0], wpts.find(x => x.id === e.st)?.name || '', w.wd ?? '', w.ws ?? '', w.wg ?? '', w.temp ?? '', w.pr ?? '', w.d3 ?? '', w.cloud ?? '', Math.round(moon(e.t).ill * 100), e.notes || '']);
+  }
+  saveFile(`sams-hunting-journal-${localDay()}.csv`, rows.map(r => r.map(q).join(',')).join('\n') + '\n', 'text/csv');
+}
+
+/* ---------- blood trail ---------- */
+let bt = LS.get('suha.bt', null), bts = LS.get('suha.bts', []), btView = null, btStep = null;
+const saveBt = () => { LS.set('suha.bt', bt); drawBt(); btBar(); };
+const btLast = t => [...(t?.drops || [])].reverse().find(d => d.a !== 'x');
+function btLen(t = bt) { const pts = [t.hit, ...t.drops.map(d => d.p)].filter(Boolean); let s = 0; for (let i = 1; i < pts.length; i++) s += dist(pts[i - 1], pts[i]); return s; }
+function drawBt() {
+  const src = map.getSource('bt'); if (!src) return;
+  const t = bt || btView; if (!t) { src.setData(empty); return; }
+  const F = [], P = (p, props) => F.push({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: p } });
+  if (t.shot && t.hit) F.push({ type: 'Feature', properties: { k: 'shotl' }, geometry: { type: 'LineString', coordinates: [t.shot, t.hit] } });
+  const tr = [t.hit, ...t.drops.map(d => d.p)].filter(Boolean);
+  if (tr.length > 1) F.push({ type: 'Feature', properties: { k: 'trail' }, geometry: { type: 'LineString', coordinates: tr } });
+  if (t.shot) P(t.shot, { k: 'shot' }); if (t.hit) P(t.hit, { k: 'hit' });
+  for (const d of t.drops) P(d.p, { k: d.a === 'x' ? 'lost' : 'drop', a: d.a });
+  const last = btLast(t); if (last && !t.end) P(last.p, { k: 'last' });
+  src.setData({ type: 'FeatureCollection', features: F });
+}
+function btStart(o = {}) {
+  closeModal(); closeSheet();
+  if (bt) { btBar(); return; }
+  bt = { id: uid(), t: Date.now(), name: `Blood trail ${fDate(Date.now())}`, shot: o.shot || null, hit: null, wait: null, drops: [] };
+  btStep = bt.shot ? 'hit' : 'shot'; btView = null;
+  if (btStep === 'hit') btHitStep();
+  saveBt();
+}
+function btHitStep() { btStep = 'hit'; setFollow(0); crossVis(); if (bt.shot) map.easeTo({ center: bt.shot, zoom: Math.max(map.getZoom(), 18), duration: 500 }); }
+const hereOrCross = () => { if (me && me.acc <= 30 && Date.now() - (me.rx || me.t) < 20000) return { p: [me.lon, me.lat], gps: true }; const c = map.getCenter(); return { p: [c.lng, c.lat], gps: false }; };
+function btDrop(a) {
+  if (!bt) return;
+  let p;
+  if (S.bdAt === 'cross') { const c = map.getCenter(); p = [c.lng, c.lat]; }
+  else { const h = hereOrCross(); p = h.p; if (!h.gps) toast(me ? `Weak GPS (±${fAcc(me.acc)}), so marked at the crosshair` : 'No GPS fix, so marked at the crosshair'); }
+  bt.drops.push({ p: [+p[0].toFixed(7), +p[1].toFixed(7)], t: Date.now(), a }); saveBt();
+  if (S.bdAt !== 'cross' && me && me.acc <= 30) toast(a === 'x' ? 'Marked where the trail ran out' : a === 'h' ? 'Heavy blood marked' : 'Blood marked');
+}
+function btSave(found) {
+  if (!bt) return;
+  const keep = bt.drops.length || bt.hit;
+  bt.end = Date.now(); bt.found = !!found;
+  if (keep) { bts.push(bt); LS.set('suha.bts', bts); }
+  bt = null; btStep = null; saveBt(); crossVis();
+}
+function btFound() {
+  const { p } = hereOrCross(), n = bt.drops.filter(d => d.a !== 'x').length;
+  const w = { id: uid(), name: defName('kill'), type: 'kill', lon: +p[0].toFixed(7), lat: +p[1].toFixed(7), alt: me && !bad(me.alt) ? me.alt : null, t: Date.now(), notes: `Recovered ${fTime(Date.now())}. Blood trail ${fDist(btLen())}, ${n} blood mark${n === 1 ? '' : 's'}.` };
+  wpts.push(w); saveW();
+  jr.push({ id: uid(), t: Date.now(), k: 'kill', c: { b: 0, d: 0, f: 0, u: 1 }, act: '', dir: null, p: [w.lon, w.lat], notes: w.notes, st: (bt.shot && nearStand(bt.shot)?.id) || null, w: wxSnap(Date.now(), [w.lon, w.lat]), bt: bt.id });
+  saveJ(); jFill(); btSave(true); toast('Recovered. Marked as a harvest and logged in the Journal.');
+  editWp(w, false);
+}
+function btBar() {
+  const b = $('bloodBar'), on = !!bt; b.hidden = !on; document.body.classList.toggle('bt-on', on);
+  if (!on) return;
+  const chip = (id, l, st = '') => `<button class="chip" id="${id}" ${st ? `style="${st}"` : ''}>${l}</button>`;
+  if (btStep === 'shot') {
+    const s = me ? nearStand([me.lon, me.lat], 150) : null;
+    b.innerHTML = `<div class="t">🩸 Blood trail · Where did you shoot from?</div><div class="row">${chip('btMe', 'My spot', 'background:var(--acc);color:#1a0b02')}${chip('btCr', 'Crosshair')}${s ? chip('btSt', esc(s.name)) : ''}${chip('btSkip', 'Skip')}${chip('btCan', 'Cancel')}</div>`;
+    const next = p => { bt.shot = p; btHitStep(); saveBt(); };
+    $('btMe').onclick = () => { const h = hereOrCross(); if (!h.gps) toast('No good GPS fix, so this uses the crosshair'); next(h.p); };
+    $('btCr').onclick = () => { const c = map.getCenter(); next([c.lng, c.lat]); };
+    if (s) $('btSt').onclick = () => next([s.lon, s.lat]);
+    $('btSkip').onclick = () => { btHitStep(); saveBt(); };
+    $('btCan').onclick = () => { bt = null; btStep = null; saveBt(); crossVis(); };
+  } else if (btStep === 'hit') {
+    b.innerHTML = `<div class="t">🩸 Put the crosshair where the deer stood when you shot</div><div class="sm mute" id="btS" style="margin:0 2px 4px"></div><div class="row">${chip('btSet', 'Set the hit spot', 'background:var(--acc);color:#1a0b02')}${chip('btSkip', 'Skip')}${chip('btCan', 'Cancel')}</div>`;
+    $('btSet').onclick = () => { const c = map.getCenter(); bt.hit = [+c.lng.toFixed(7), +c.lat.toFixed(7)]; btStep = 'wait'; crossVis(); saveBt(); };
+    $('btSkip').onclick = () => { btStep = 'wait'; crossVis(); saveBt(); };
+    $('btCan').onclick = () => { bt = null; btStep = null; saveBt(); crossVis(); };
+  } else if (btStep === 'wait') {
+    b.innerHTML = `<div class="t">🩸 How long before you follow up?</div><div class="sm mute" style="margin:0 2px 4px">Common advice: 30 min or more for a heart or lung hit, 4 h or more for liver, 8 to 12 h for a gut hit. Not sure? Wait longer.</div>
+      <div class="row">${chip('bw0', 'Go now')}${chip('bw30', '30 min')}${chip('bw60', '1 h')}${chip('bw240', '4 h')}${chip('bw480', '8 h')}</div>`;
+    for (const m of [0, 30, 60, 240, 480]) $('bw' + m).onclick = () => { bt.wait = m ? Date.now() + m * 6e4 : null; bt.waitDone = !m; btStep = null; saveBt(); if (!rec) recStart(); if (m) toast(`Timer set for ${m < 60 ? m + ' min' : m / 60 + ' h'}. The app beeps when it's time (keep it open).`); };
+  } else {
+    b.innerHTML = `<div class="t s1" id="btS"></div>
+      <div class="row">${chip('btD', '＋ Blood', 'background:#b3261e;color:#fff')}${chip('btH', '＋ Lots')}${chip('btX', 'Lost it')}${chip('btU', 'Undo')}</div>
+      <div class="row">${chip('btGo', 'Last blood ➜')}${chip('btF', 'Found it', 'background:var(--ok);color:#06210d')}${chip('btAt', S.bdAt === 'cross' ? 'At: cross' : 'At: GPS')}${chip('btE', 'End')}</div>`;
+    $('btAt').onclick = () => { S.bdAt = S.bdAt === 'cross' ? 'me' : 'cross'; saveS(); crossVis(); btBar(); toast(S.bdAt === 'cross' ? 'Blood marks go at the crosshair' : 'Blood marks go where you stand'); };
+    $('btD').onclick = () => btDrop('m'); $('btH').onclick = () => btDrop('h'); $('btX').onclick = () => btDrop('x');
+    $('btU').onclick = () => { if (bt.drops.length) { bt.drops.pop(); saveBt(); toast('Last mark removed'); } };
+    $('btGo').onclick = () => { const l = btLast(bt) || (bt.hit ? { p: bt.hit } : null); if (!l) { toast('No blood marked yet'); return; } navTo({ name: 'Last blood', lon: l.p[0], lat: l.p[1] }); };
+    $('btF').onclick = btFound;
+    $('btE').onclick = async () => { if (await ask('End this blood trail? It stays in the Journal so you can look at it later.', 'End')) { btSave(false); toast('Blood trail saved in the Journal'); } };
+  }
+  btStat();
+}
+function btStat() {
+  if (!bt) return;
+  if (btStep === 'hit') { const c = map.getCenter(); set('btS', bt.shot ? `Shot distance: ${fDist(dist(bt.shot, [c.lng, c.lat]))}` : 'No shot spot set'); return; }
+  if (btStep) return;
+  const n = bt.drops.filter(d => d.a !== 'x').length, last = btLast(bt), a = [];
+  if (bt.wait && bt.wait > Date.now()) a.push(`⏱ wait ${fDur(bt.wait - Date.now())}`);
+  if (last && me) a.push(`last blood ${fDist(dist([me.lon, me.lat], last.p))} ${card(brg([me.lon, me.lat], last.p))}`);
+  a.push(`${n} mark${n === 1 ? '' : 's'}`);
+  const L = btLen(); if (L > 0) a.push(`trail ${fDist(L)}`);
+  if (bt.shot && bt.hit) a.push(`shot ${fDist(dist(bt.shot, bt.hit))}`);
+  set('btS', '🩸 ' + a.join(' · '));
+}
+function btTick() {
+  if (!bt) return;
+  btStat();
+  if (bt.wait && !bt.waitDone && Date.now() >= bt.wait) { bt.waitDone = true; saveBt(); beep(); setTimeout(beep, 700); toast("Time's up. Follow up slowly and quietly."); }
+}
+function showBtTrail(t) {
+  const n = t.drops.filter(d => d.a !== 'x').length;
+  showModal(`<div class="mhead"><span class="wpi" style="--c:#c40000">🩸</span><div><h2>${esc(t.name)}</h2><div class="mute sm">${fDate(t.t)} ${fTime(t.t)}${t.found ? ' · recovered' : ''}</div></div></div>
+    <div class="stats s3">${statV('Shot', t.shot && t.hit ? fDist(dist(t.shot, t.hit)) : '—')}${statV('Trail', fDist(btLen(t)))}${statV('Blood marks', String(n))}</div>
+    <div class="row"><button class="btn pri grow" id="btvMap">Show on map</button><button class="btn red grow" id="btvDel">Delete</button><button class="btn grow" id="btvX">Close</button></div>`, () => {
+    $('btvMap').onclick = () => { btView = t; drawBt(); closeModal(); closeSheet(); const pts = [t.shot, t.hit, ...t.drops.map(d => d.p)].filter(Boolean); if (pts.length) fitPts(pts); };
+    $('btvDel').onclick = async () => { if (await ask(`Delete “${t.name}”?`, 'Delete')) { bts = bts.filter(x => x.id !== t.id); LS.set('suha.bts', bts); if (btView?.id === t.id) btView = null; drawBt(); closeModal(); rerender(); } };
+    $('btvX').onclick = closeModal;
+  });
+}
+
 
 /* ---------- map events ---------- */
 map.on('load', () => {
@@ -2407,7 +3335,11 @@ map.on('load', () => {
   const fold = () => { for (const el of document.querySelectorAll('.maplibregl-ctrl-attrib')) { el.classList.remove('maplibregl-compact-show'); el.removeAttribute('open'); } };
   fold(); map.once('idle', fold);
   loadWayback(); thermSoon(true); thermPos(true); updateCross(); crossElevUpd(); refreshHud(); solNow();
+  drawOffl(); drawJ(); drawBt(); btBar(); if (S.contours) applyContours(); fetchStWx(); setTimeout(jFill, 4000);
 });
+map.on('click', 'jrnl-c', e => { if (meas || offFr) return; const f = e.features && e.features[0]; if (f) openJ(f.properties.id); });
+map.on('mouseenter', 'jrnl-c', () => { map.getCanvas().style.cursor = 'pointer'; }); map.on('mouseleave', 'jrnl-c', () => { map.getCanvas().style.cursor = ''; });
+map.on('move', () => { if (btStep === 'hit') btStat(); });
 map.on('move', updateCross);
 map.on('rotate', updCompass); map.on('pitch', updCompass);
 let viewT = 0;
@@ -2420,6 +3352,7 @@ map.on('moveend', () => {
   if (!me || S.wxFrom === 'map') maybeWx();
   if (S.base === 'hist') wbLocalSoon();
   if (panel === 'more') panels.more.refresh();
+  offFrameTxt();
   clearTimeout(viewT); viewT = setTimeout(() => { const c = map.getCenter(); LS.set('suha.view', { c: [c.lng, c.lat], z: map.getZoom(), b: map.getBearing(), p: Math.round(map.getPitch()) }); }, 1500);
 });
 map.on('dragstart', () => { if (follow) setFollow(0); });
@@ -2455,9 +3388,9 @@ function startAll() { askOri(); addOri(); startGPS(); wake(); }
 $('lkGo').onclick = () => tryCode($('lkCode').value, 'lkMsg');
 $('lkCode').onkeydown = e => { if (e.key === 'Enter') tryCode($('lkCode').value, 'lkMsg'); };
 $('lkBk').onclick = () => backupAll();
-$('goBtn').onclick = () => { if (gate().over) return; startAll(); $('start').hidden = true; };
+$('goBtn').onclick = () => { if (gate().over) return; startAll(); $('start').hidden = true; afterStart(); };
 $('cmpChip').onclick = () => { askOri(); addOri(); };
-$('mapOnly').onclick = () => { $('start').hidden = true; maybeWx(); };
+$('mapOnly').onclick = () => { $('start').hidden = true; maybeWx(); afterStart(); };
 if (!window.isSecureContext) $('insecure').hidden = false;
 $('tabs').onclick = e => { const b = e.target.closest('button[data-tab]'); if (b) openTab(b.dataset.tab); };
 $('grab').onclick = closeSheet;
@@ -2471,6 +3404,11 @@ $('locBtn').onclick = () => {
 };
 $('tiltBtn').onclick = () => set3D(!S.t3d);
 $('markBtn').onclick = markMe;
+$('nightBtn').onclick = () => { S.night = !S.night; saveS(); applyNight(); toast(S.night ? 'Red night mode on' : 'Red night mode off'); if (panel === 'more') rerender(); };
+$('sosBtn').onclick = sosOpen;
+$('lkSos').onclick = sosOpen;
+$('offNext').onclick = () => { const bb = frameBB(), c = offCount(bb, offSpecs(16, [])); if (c.n > OFF_MAX) { toast('That area is too big. Zoom in a bit.'); return; } offFrameEnd(); offSetup(bb); };
+$('offCan').onclick = offFrameEnd;
 $('windHud').onclick = () => openTab('wind');
 $('gpsChip').onclick = () => { if (watchId == null) startAll(); else openTab('track'); };
 $('recChip').onclick = () => openTab('track');
@@ -2488,7 +3426,10 @@ setInterval(() => { if (!document.hidden) { maybeWx(); solNow(); if (tOff === 0)
 setInterval(() => { if (watchId != null && me) gpsChip(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { gate(); maybeWx(); wake(); solNow(); gpsChip(); } });
 setInterval(gate, 10 * 60000);
-setFollow(0); gpsChip(); recChip(); refreshHud();
+setInterval(btTick, 1000);
+setInterval(() => { if (!document.hidden) { fetchStWx(); syncMarkers(); jFill(); } }, 10 * 60000);
+addEventListener('online', () => { jFill(); fetchStWx(); });
+setFollow(0); gpsChip(); recChip(); refreshHud(); applyNight(); btBar();
 const g0 = gate();
 // every start-up during the free trial: say what it is, what it costs after, and who to contact
 if (!g0.unlocked && !g0.over) {
@@ -2502,11 +3443,11 @@ $('tpCode').onkeydown = e => { if (e.key === 'Enter') $('tpGo').onclick(); };
 if (!isStandalone()) $('instTip').innerHTML = `<details class="inst" ${inAppBrowser ? 'open' : ''}><summary>📲 Add this app to your Home Screen</summary>${inAppBrowser ? FB_TIP : ''}${installSteps(isAndroid ? 'android' : 'ios')}</details>`;
 if (rec && !rec.paused) toast('Your track is still recording');
 if (S.autoGps && !g0.over) { // saved setting: skip the start screen and start GPS straight away
-  $('start').hidden = true; addOri(); startGPS(); wake();
+  $('start').hidden = true; addOri(); startGPS(); wake(); afterStart();
   if (oriPerm()) setTimeout(() => { if (!lastOri) $('cmpChip').hidden = false; }, 2500);
 }
 try { navigator.storage?.persist?.(); } catch {}
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) $('updBar').hidden = false; });
@@ -2515,7 +3456,12 @@ $('updGo').onclick = () => location.reload();
 $('updX').onclick = () => { $('updBar').hidden = true; };
 $('solChip').onclick = () => { solDay = 0; openTab('sun'); };
 
-window.SUHA = { nextMoon, enu, toUTM, toMGRS, declination, sunPos, sunTimes, moon, moonPos, moonEvents, solunar, thermal, fmtC, fDist, fAcc, fSpd, fAlt, wxAt, map, dist, brg, area, kmz, gpx, S, FL, flowBuild, homog, get thermInfo() { return thermInfo; }, get me() { return me; }, get hdg() { return hdg; }, computeTherm, landCheck, panels, openTab };
+window.SUHA = { nextMoon, enu, toUTM, toMGRS, declination, sunPos, sunTimes, moon, moonPos, moonEvents, solunar, thermal, fmtC, fDist, fAcc, fSpd, fAlt, wxAt, map, dist, brg, area, kmz, gpx, S, FL, flowBuild, homog, get thermInfo() { return thermInfo; }, get me() { return me; }, get hdg() { return hdg; }, computeTherm, landCheck, panels, openTab,
+  mlBBox, offUrls, offSpecs, offCount, tileRange, frameBB, offFrameStart, offSetup, offRun, offCheck, get offl() { return offl; }, get offDl() { return offDl; },
+  windRate, winRate, huntWins, stAt, standsHtml, fetchStWx, get stWx() { return stWx; }, presTrend, prAt, presHtml, get wx() { return wx; },
+  parseShared, wpLink, wpShareText, offerShared, logJ, openJ, jBuckets, patternsHtml, jFill, get jr() { return jr; }, set jr(v) { jr = v; saveJ(); }, wxSnap,
+  btStart, btDrop, btFound, btBar, get bt() { return bt; }, get bts() { return bts; }, get btStep() { return btStep; },
+  sosOpen, sosBody, smsHref, applyNight, applyContours, get wpts() { return wpts; }, saveW, editWinds, openWp, syncMarkers };
 })();
 </script>
 </body>
