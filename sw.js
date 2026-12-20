@@ -2,7 +2,7 @@
 // The app itself is cached on install. Map tiles, terrain and land-layer images are kept
 // as you view them, so areas you've looked at while you had signal still show without it.
 // Areas saved under Layers › Offline maps have their own store, which is never trimmed.
-const SHELL = 'suha-shell-v10';
+const SHELL = 'suha-shell-v11';
 const TILES = 'suha-tiles-v1';
 const DATA = 'suha-data-v1';
 const OFFL = 'suha-offline-v1';
@@ -19,7 +19,8 @@ const MAX_TILES = 12000;
 
 self.addEventListener('install', e => {
   e.waitUntil(Promise.all([
-    caches.open(SHELL).then(c => c.addAll(SHELL_URLS)),
+    // 'reload' skips the browser's own short-term copy, so an update always stores the new version of the app
+    caches.open(SHELL).then(c => c.addAll(SHELL_URLS.map(u => new Request(u, { cache: 'reload' })))),
     // copy it over from the app's earlier store if it's there, so even this update doesn't download it again
     caches.open(LIBC).then(c => Promise.all(LIB_URLS.map(u => c.match(u).then(h => h || caches.match(u).then(o => o ? c.put(u, o) : c.add(u)))))).catch(() => {})
   ]).then(() => self.skipWaiting()));
@@ -79,7 +80,7 @@ async function libFirst(req) {
 async function shellFirst(req) {
   const c = await caches.open(SHELL);
   const hit = await c.match(req, { ignoreSearch: true });
-  const net = fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => hit);
+  const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => hit);
   return hit || net;
 }
 
