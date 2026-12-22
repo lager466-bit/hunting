@@ -47,6 +47,8 @@ h1,h2,h3{margin:0;line-height:1.1}
 @keyframes pulse{to{opacity:.3}}
 #top{position:fixed;top:calc(var(--st) + 8px);left:10px;right:78px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:3;pointer-events:none}
 #top>*{pointer-events:auto}
+#photoChip{font-size:12.5px;background:rgba(74,44,14,.93);color:#ffe9cf}
+.bareD{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.bareD button{min-height:40px;padding:7px 12px;border-radius:12px;background:#243226;border:1px solid var(--ln);font-weight:650;font-size:13.5px}.bareD button.on{background:var(--acc);color:#1a0b02;border-color:transparent}
 #recChip{color:#fff;background:rgba(160,30,20,.9)}
 #crossInfo{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #crossTxt{overflow:hidden;text-overflow:ellipsis}
@@ -93,6 +95,7 @@ body.drawing .maplibregl-canvas-container,body.drawing .maplibregl-canvas{touch-
   </div>
   <button id="solChip" class="chip" hidden></button>
   <button id="crossInfo" class="chip" title="Tap to change coordinate format"><span id="crossTxt">—</span></button>
+  <button id="photoChip" class="chip" hidden></button>
   <div id="navBar" hidden>
     <svg id="navArrow" viewBox="-20 -20 40 40"><path d="M0-17L11 14L0 7L-11 14Z" fill="currentColor" stroke="#000" stroke-width="1"/></svg>
     <span style="flex:1;min-width:0"><span id="navName">—</span><span id="navTxt">—</span></span>
@@ -209,7 +212,7 @@ details summary{cursor:pointer;padding:10px 0;color:var(--mute);font-size:14px}
 .vid b{display:block;font-size:15px}.vid span{font-size:13px;color:var(--mute)}
 .vid.soon{opacity:.6}
 .guide details{border-bottom:1px solid var(--ln)}.guide details summary{color:var(--ink);font-weight:650;font-size:15px;padding:12px 0}
-.guide ol,.guide ul,.inst ol{margin:0 0 12px;padding-left:20px}.guide li,.inst li{margin:5px 0;line-height:1.4;font-size:14px}
+.upd{margin-top:10px;border:1px solid var(--ln);border-radius:14px;padding:0 12px}.upd summary{color:var(--ink)!important;font-weight:650;font-size:15px!important}.upd summary span{font-weight:500}.upd h3{margin:12px 0 4px!important}.guide ol,.guide ul,.inst ul,.inst ol{margin:0 0 12px;padding-left:20px}.guide li,.inst li{margin:5px 0;line-height:1.4;font-size:14px}
 .new{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.4px;color:#111;background:var(--mid);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
 .key{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--ln);border-radius:6px;background:#202b22;font-weight:700;text-align:center}
 #start .inst{margin:10px 0 0;text-align:left;background:rgba(24,34,26,.9);border:1px solid var(--ln);border-radius:14px;padding:0 12px}
@@ -538,6 +541,7 @@ const DEF = {
   tview: 'flow', fT: true, fW: true, fP: true, tmode: 'drift', cone: true, coneFrom: 'me', cross: true, awake: true, decl: 'auto', declOff: 0, t3d: false, wxFrom: 'me',
   dUnit: 'auto-m', aUnit: 'm', sUnit: 'kmh', tUnit: 'c', trkColor: '#ff6b1a', solChip: true, autoGps: false,
   contours: false, night: false, nightDim: 0.35, bdAt: 'me', jMap: true, fd: null, fdNo: [], laser: false, laserOp: 0.8,
+  bare: null, // the leaves-off photo on the map: which version, when it was taken, and the others there
   crCol: '', crT: null, // Crown land colour ('' = each province's own) and transparency (null = as the province draws it)
   arLc: '#ffd60a', arLw: 3.5, arFill: true, arFc: '#ffd60a', arFo: 0.3 // the look of the last area saved, for the next one
 };
@@ -549,6 +553,7 @@ const S = Object.assign({}, DEF, S0);
 // Every piece of text the app writes on screen passes through tr(), which swaps in the French when there is one.
 const LANG = S.lang === 'en' || S.lang === 'fr' ? S.lang : /^fr\b/i.test(navigator.language || '') ? 'fr' : 'en';
 const FR = LANG === 'fr' && !!window.FRD;
+const L2 = (en, fr) => FR ? fr : en;
 document.documentElement.lang = FR ? 'fr' : 'en';
 const FRT = FR ? new Map(Object.entries(FRD.t)) : null;
 const deHtml = x => x.replace(/&nbsp;/g, '\u00a0').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -1143,14 +1148,14 @@ let ready = false;
 const vis = (id, on) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); };
 function applyLayers() {
   if (!ready) return;
-  vis('sat', S.base !== 'topo'); vis('topo', S.base === 'topo'); const hist = S.base === 'hist' && !!wbCur();
-  for (const id of ['wb', 'wb2']) { vis(id, hist && (id === wbAct || id === wbPend)); if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', id === wbAct ? S.wbOp : 0); }
+  vis('sat', S.base !== 'topo'); vis('topo', S.base === 'topo'); const hist = (S.base === 'hist' && !!wbCur()) || bareOn();
+  for (const id of ['wb', 'wb2']) { vis(id, hist && (id === wbAct || id === wbPend)); if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', id === wbAct ? (S.base === 'bare' ? 1 : S.wbOp) : 0); }
   vis('hill', S.hill); vis('laser', S.laser); if (map.getLayer('laser')) map.setPaintProperty('laser', 'raster-opacity', S.laserOp); for (const d of LD) vis(d.id, !!S[d.k]); for (const k of ['crown', 'wild']) { vis(`vq-${k}f`, S[k]); vis(`vq-${k}l`, S[k]); } vqSoon(); vis('roads', S.roads); vis('labels', S.labels);
   vis('therm', S.tview === 'arrows'); vis('cone', S.cone); vis('cone-l', S.cone);
   vis('pool', S.tview === 'flow' && S.fP); vis('lift', S.tview === 'flow' && S.fP);
   if (map.getLayer('live')) map.setPaintProperty('live', 'line-color', S.trkColor);
   vis('offl', offFr || panel === 'layers');
-  crSync(); crossVis();
+  crSync(); crossVis(); bareUi();
 }
 function crossVis() { $('cross').hidden = !(S.cross || btStep === 'hit' || (bt && S.bdAt === 'cross')) || (follow > 0 && !!me); $('crossInfo').hidden = !S.cross; }
 function arrowImg(fill) {
@@ -1186,13 +1191,14 @@ async function loadWayback() {
   if (!cfg || !cfg.d) return;
   wbList = Object.entries(cfg.d).map(([k, v]) => {
     const m = /(\d{4}-\d{2}-\d{2})/.exec(v.itemTitle || '');
-    return m && v.itemURL ? { n: +k, date: m[1], url: v.itemURL.replace('{level}', '{z}').replace('{row}', '{y}').replace('{col}', '{x}') } : null;
+    return m && v.itemURL ? { n: +k, date: m[1], m: v.metadataLayerUrl, url: v.itemURL.replace('{level}', '{z}').replace('{row}', '{y}').replace('{col}', '{x}') } : null;
   }).filter(Boolean).sort((a, b) => (a.date < b.date ? 1 : -1));
   if (!wbCur() && wbList.length) S.wb = wbList[wbList.length - 1].n;
-  setWb(S.wb);
+  if (S.base === 'bare') { if (bareOn()) wbShow(bareW().url); bareSoon(0); } else setWb(S.wb);
   if (panel === 'layers') rerender();
   wbLocalSoon(0);
 }
+const wbOn = () => S.base === 'hist' || S.base === 'bare';
 function setWb(n) {
   const w = wbList.find(x => x.n === n); if (!w) return;
   S.wb = n; saveS(); wbShow(w.url);
@@ -1206,13 +1212,13 @@ function wbShow(url) {
   let seen = wbUrl[id] === url;                         // the hidden layer may already hold this date
   if (!seen) { map.getSource(id).setTiles([url]); wbUrl[id] = url; }
   wbPend = id; applyLayers();                           // shown at 0% so its tiles load
-  if (S.base !== 'hist') { wbFlip(id); return; }
+  if (!wbOn()) { wbFlip(id); return; }
   const t0 = Date.now(), on = e => { if (e.sourceId === id && e.tile) seen = true; };
   map.on('sourcedata', on);
   const chk = () => {
     let ok = false; try { ok = seen && map.isSourceLoaded(id); } catch {}
     const age = Date.now() - t0;
-    if (ok || S.base !== 'hist' || age > 6000 || (!navigator.onLine && age > 700)) { map.off('sourcedata', on); wbFlip(id); }
+    if (ok || !wbOn() || age > 6000 || (!navigator.onLine && age > 700)) { map.off('sourcedata', on); wbFlip(id); }
     else setTimeout(chk, 70);
   };
   setTimeout(chk, 90);
@@ -1224,6 +1230,25 @@ function wbFlip(id) {
 }
 // Find the dates where the photo at the middle of the map really changes. Esri's tile map tells us, for any date,
 // which earlier release the photo there comes from, so each lookup jumps straight to the next older photo.
+async function wbDistinct(z, x, y, go) {
+  const key = `${z}/${y}/${x}`; if (wbLocCache.has(key)) return wbLocCache.get(key);
+  const idx = new Map(wbList.map((w, i) => [w.n, i])), out = []; let i = 0;
+  try {
+    while (i < wbList.length) {
+      const r = await fetch(`${WB_TM}/${wbList[i].n}/${z}/${y}/${x}`);
+      if (!go() || !r.ok) return null;
+      const j = await r.json();
+      if (!go()) return null;
+      if (!j || !j.data || !j.data[0]) break;          // no older photo of this spot
+      const k = idx.get(j.select && j.select[0] != null ? j.select[0] : wbList[i].n);
+      if (k == null || k < i) { out.push(wbList[i]); i++; continue; }
+      out.push(wbList[k]); i = k + 1;
+    }
+  } catch { return null; }
+  if (!out.length) return null;
+  wbLocCache.set(key, out); if (wbLocCache.size > 60) wbLocCache.delete(wbLocCache.keys().next().value);
+  return out;
+}
 const wbLocalSoon = (ms = 700) => { clearTimeout(wbLocT); wbLocT = setTimeout(wbFindLocal, ms); };
 async function wbFindLocal() {
   if (!ready || S.base !== 'hist' || !S.wbChg || !wbList.length) return;
@@ -1233,25 +1258,11 @@ async function wbFindLocal() {
   if (key === wbLocalKey && (wbLocal || wbBusy)) return;
   wbLocalKey = key;
   if (wbLocCache.has(key)) { wbLocal = wbLocCache.get(key); wbBusy = false; wbUi(); return; }
-  const tok = ++wbLocTok, idx = new Map(wbList.map((w, i) => [w.n, i])), out = [];
-  wbBusy = true; wbUi();
-  let i = 0, ok = true;
-  try {
-    while (i < wbList.length) {
-      const r = await fetch(`${WB_TM}/${wbList[i].n}/${z}/${y}/${x}`);
-      if (tok !== wbLocTok) return;
-      if (!r.ok) { ok = false; break; }
-      const j = await r.json();
-      if (tok !== wbLocTok) return;
-      if (!j || !j.data || !j.data[0]) break;          // no older photo of this spot
-      const k = idx.get(j.select && j.select[0] != null ? j.select[0] : wbList[i].n);
-      if (k == null || k < i) { out.push(wbList[i]); i++; continue; }
-      out.push(wbList[k]); i = k + 1;
-    }
-  } catch { ok = false; }
+  const tok = ++wbLocTok; wbBusy = true; wbUi();
+  const out = await wbDistinct(z, x, y, () => tok === wbLocTok);
   if (tok !== wbLocTok) return;
   wbBusy = false;
-  if (ok && out.length) { wbLocal = out; wbLocCache.set(key, out); if (wbLocCache.size > 60) wbLocCache.delete(wbLocCache.keys().next().value); }
+  if (out) wbLocal = out;
   else { wbLocal = null; wbLocalKey = ''; }
   wbUi();
 }
@@ -1269,6 +1280,107 @@ function wbUi() {
     : wbBusy ? 'Finding the dates where the photo changes here…'
     : wbLocal ? `${wbLocal.length} different photo${wbLocal.length === 1 ? '' : 's'} here, out of ${wbList.length} dates.`
     : navigator.onLine ? `All ${wbList.length} dates.` : `All ${wbList.length} dates (finding the changes here needs a signal).`);
+  takenSoon();
+}
+
+/* ---------- the day a photo was taken, and the photos with the leaves off ----------
+   The dates in the slider are when Esri put a photo on the map, which can be years after it was taken. Esri also keeps the real day,
+   with the outline of the ground each photo covers. Photos from late fall, winter and spring, before the leaves come out, show trails,
+   old roads and the lay of the land. This finds the best one of those wherever the map is. */
+const PH_KEY = 'suha.phc', phC = LS.get(PH_KEY, []); // photos looked up so far: { n: version, t: day taken, res: metres per dot, R: outline }
+const inRings = (p, R) => { let c = false; for (const r of R) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+let phT = 0; const phGet = new Map();
+function phSave() { clearTimeout(phT); phT = setTimeout(() => { let a = phC.slice(-60); while (a.length && JSON.stringify(a).length > 3e5) a = a.slice(5); LS.set(PH_KEY, a); }, 2000); }
+function photoInfo(w, p) { // Esri's answer can take a second or most of a minute, so nothing waits on it and every answer is kept
+  const hit = phC.find(x => x.n === w.n && inRings(p, x.R)); if (hit) return Promise.resolve(hit);
+  if (!w.m || !navigator.onLine) return Promise.resolve(null);
+  const at = `${p[0].toFixed(4)},${p[1].toFixed(4)}`, key = w.n + '@' + at; if (phGet.has(key)) return phGet.get(key);
+  const q = (async () => {
+    try {
+      const j = await (await fetch(`${w.m}/6/query?f=json&where=1%3D1&outFields=SRC_DATE2,SAMP_RES&geometry=${at}&geometryType=esriGeometryPoint&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=true&maxAllowableOffset=0.0003&geometryPrecision=5`, { signal: abortIn(45000) })).json();
+      const f = (j.features || []).find(f => f.attributes && f.attributes.SRC_DATE2); if (!f) return null;
+      const x = { n: w.n, t: f.attributes.SRC_DATE2, res: +f.attributes.SAMP_RES || 1, R: (f.geometry?.rings || []).filter(r => r.length > 3) };
+      phC.push(x); if (phC.length > 150) phC.shift(); phSave(); return x;
+    } catch { return null; } finally { phGet.delete(key); }
+  })();
+  phGet.set(key, q); return q;
+}
+const fDay = t => new Date(t).toLocaleDateString([], { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
+function seasonOf(t, p) { // 'win' (Dec–Mar), 'bare' (leaves off), 'fall' (colours) or 'sum'. The leaves come out later the farther north, and later on the Atlantic
+  const d = new Date(t), y = Math.floor((t - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5) + 1, la = p[1], k = provAt(p), atl = ['ns', 'nb', 'pe'].includes(k);
+  if (y >= 335 || y <= 90) return 'win';
+  if (y < (k === 'bc' && la < 55 ? 115 : k === 'nl' ? 152 : la >= 52 ? 148 : la >= 46 || atl ? 142 : la >= 44.5 ? 133 : 126) || y >= (la >= 50 ? 285 : la >= 45 ? 300 : 307)) return 'bare';
+  return y >= (la >= 50 ? 262 : 274) ? 'fall' : 'sum';
+}
+const SEAS = { win: ['❄️', L2('winter', 'hiver')], bare: ['🍂', L2('leaves off', 'sans feuilles')], fall: ['🍁', L2('fall colours', "couleurs d'automne")], sum: ['', L2('leaves on', 'avec feuilles')] };
+const bareW = () => S.bare && S.bare.n ? wbList.find(w => w.n === S.bare.n) : null;
+const bareOn = () => S.base === 'bare' && !!bareW();
+let bareTok = 0, bareT = 0, bareSt = '', bareHere = false, bareLeft = 0, bareHand = 0; // bareHere: the label is right for the middle of the map
+const bareSoon = (ms = 800) => { clearTimeout(bareT); if (S.base === 'bare') bareT = setTimeout(bareFind, ms); };
+const BARE_Z = 12.5, mid = () => { const c = map.getCenter(); return [c.lng, c.lat]; };
+// newer, sharper and snow-free is better
+const bareScore = o => ({ bare: 5, win: 3.2, fall: 2.2 })[o.s] - (Date.now() - o.t) / 3.156e10 * 0.33 - (o.res > 0.9 ? 2.5 : o.res > 0.45 ? 0.3 : 0);
+const onPhoto = (b, p) => !!b && !!b.n && phC.some(x => x.n === b.n && x.t === b.t && inRings(p, x.R));
+async function bareFind() {
+  if (!ready || S.base !== 'bare' || !wbList.length || map.getZoom() < BARE_Z) { bareUi(); return; }
+  const p = mid(), cur = S.bare; bareHere = onPhoto(cur, p);
+  if (bareHere && (bareLeft || (cur.p && dist(p, cur.p) < 1500))) { bareUi(); return; } // still on the same photo
+  if (!navigator.onLine) { // with no signal, use the photo saved with an offline area
+    const a = offl.find(a => a.bn && p[0] >= a.bb[0] && p[0] <= a.bb[2] && p[1] >= a.bb[1] && p[1] <= a.bb[3]);
+    if (a && wbList.some(w => w.n === a.bn.n)) { bareHere = true; if (!cur || cur.n !== a.bn.n) { S.bare = Object.assign({ opts: [a.bn] }, a.bn); saveS(); wbShow(bareW().url); applyLayers(); } }
+    bareUi(); return;
+  }
+  const tok = ++bareTok, go = () => tok === bareTok && S.base === 'bare', n = 2 ** 16, by = new Map(); let pick = null; bareSt = 'busy'; bareLeft = 1; bareUi();
+  const end = st => { bareSt = st; bareLeft = 0; bareUi(); };
+  const L = await wbDistinct(16, Math.floor((p[0] + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(Math.PI / 4 + p[1] * rad / 2)) / Math.PI) / 2 * n), go);
+  if (!go()) return;
+  if (!L) { end('fail'); return; }
+  bareLeft = L.length;
+  const add = i => { // show the first leaves-off photo right away, then change to a clearly better one if it turns up
+    if (i) { const o = by.get(i.t); if (!o || i.res < o.res - 0.05) by.set(i.t, { n: i.n, t: i.t, res: i.res, s: seasonOf(i.t, p) }); }
+    const opts = [...by.values()].filter(o => o.s !== 'sum').sort((a, b) => b.t - a.t), same = cur && opts.find(o => o.t === cur.t), best = opts.slice().sort((a, b) => bareScore(b) - bareScore(a))[0];
+    if (bareHand !== tok) { const c = same || best; if (c && (!pick || pick.t === c.t || c === same || bareScore(c) > bareScore(pick) + 0.6)) { if (!pick || pick.n !== c.n) { pick = c; S.bare = Object.assign({}, c); bareHere = true; wbShow(bareW().url); applyLayers(); } } }
+    if (S.bare && opts.length) Object.assign(S.bare, { opts, all: by.size, p });
+    bareUi();
+  };
+  await Promise.all(L.map(w => photoInfo(w, p).then(i => { if (go()) { bareLeft--; add(i); } })));
+  if (!go()) return;
+  if (!pick) { if (by.size) { S.bare = { opts: [], all: by.size, p }; applyLayers(); } end(by.size ? 'none' : 'fail'); } else end('');
+  saveS();
+}
+function barePick(t) {
+  const o = (S.bare?.opts || []).find(o => o.t === t), p = mid(); if (!o) return;
+  bareHand = bareTok; Object.assign(S.bare, o); saveS(); wbShow(bareW().url); applyLayers();
+  photoInfo(bareW(), p).then(i => { if (i && S.bare.n === i.n && S.bare.t !== i.t) { Object.assign(S.bare, { t: i.t, s: seasonOf(i.t, p) }); saveS(); bareUi(); } }); // moved a little since the list was made? say the right day
+}
+function bareText() {
+  const b = S.bare; if (map.getZoom() < BARE_Z) return L2('🍂 Zoom in for leaves-off photos', '🍂 Rapprochez pour les photos sans feuilles');
+  if (bareHere && b && b.n) return `${SEAS[b.s][0]} ${fDay(b.t)} · ${SEAS[b.s][1]}`;
+  if (bareLeft) return L2('🍂 Looking for leaves-off photos…', '🍂 Recherche de photos sans feuilles…');
+  if (bareSt === 'none') return L2('🍂 No leaves-off photo here', '🍂 Pas de photo sans feuilles ici');
+  return navigator.onLine ? (bareSt === 'fail' ? L2("🍂 Couldn't check the photos here", '🍂 Impossible de vérifier les photos ici') : '🍂 …') : L2('🍂 Needs a signal to check here', '🍂 Besoin de réseau pour vérifier ici');
+}
+function bareHtml() {
+  const b = S.bare, o = bareHere && b?.opts || [];
+  return `<div class="lab"><span>${L2('Photo taken', 'Photo prise le')}</span><b>${esc(bareText())}</b></div>
+    ${o.length > 1 ? `<div class="bareD">${o.map(x => `<button data-bt="${x.t}" class="${x.t === b.t ? 'on' : ''}">${SEAS[x.s][0]} ${esc(fDay(x.t))}</button>`).join('')}</div>` : ''}
+    ${bareLeft && map.getZoom() >= BARE_Z ? `<p class="sm">${bareHere ? L2(`Checking ${bareLeft} more photo${bareLeft === 1 ? '' : 's'} of this spot…`, `Vérification de ${bareLeft} autre${bareLeft === 1 ? '' : 's'} photo${bareLeft === 1 ? '' : 's'} de cet endroit…`) : L2('Checking when each photo of this spot was taken. The first time in an area can take up to a minute.', "Vérification de la date de chaque photo de cet endroit. La première fois dans un secteur, ça peut prendre jusqu'à une minute.")}</p>` : ''}
+    <p class="mute sm">${bareSt === 'none' && !bareHere && !bareLeft && map.getZoom() >= BARE_Z ? L2(`All ${b.all} photos of this spot were taken with the leaves on. Turn on <b>Laser ground</b> below: it takes the trees right off.`, `Les ${b.all} photos de cet endroit ont été prises avec les feuilles. Activez <b>Sol au laser</b> plus bas : il enlève les arbres.`)
+      : L2("Real photos from late fall, winter or early spring, when the leaves are off. Trails, old roads, cuts and the lay of the land show up better. The app picks the best one where you're looking, and looks again as you move the map. They can be a few years old. 🍁 means fall colours: most leaves are still on, but hardwood stands out from softwood.", "De vraies photos de la fin de l'automne, de l'hiver ou du début du printemps, sans les feuilles. Les sentiers, vieux chemins, coupes et le relief se voient mieux. L'application choisit la meilleure là où vous regardez, et cherche encore quand vous déplacez la carte. Elles peuvent avoir quelques années. 🍁 veut dire couleurs d'automne : la plupart des feuilles sont encore là, mais le feuillu se distingue du résineux.")}</p>`;
+}
+function bareUi() {
+  const c = $('photoChip'); if (!c) return; const on = S.base === 'bare'; c.hidden = !on; if (on) c.textContent = bareText();
+  const x = $('bareBox'); if (x && on) { x.innerHTML = bareHtml(); x.onclick = e => { const b = e.target.closest('[data-bt]'); if (b) barePick(+b.dataset.bt); }; }
+}
+let tkT = 0;
+const takenSoon = () => { clearTimeout(tkT); tkT = setTimeout(takenUi, 350); };
+async function takenUi() { // Layers: the day the photo at the middle of the map was taken
+  const id = S.base === 'hist' ? 'wbTaken' : S.base === 'sat' ? 'satTaken' : '', el = id && $(id); if (!el || !wbList.length) return;
+  if (map.getZoom() < BARE_Z) { el.textContent = ''; return; }
+  const w = S.base === 'hist' ? wbCur() : wbList[0], c = map.getCenter(), p = [c.lng, c.lat]; if (!w) return;
+  const wait = setTimeout(() => { if ($(id) === el) el.textContent = L2('Checking when this photo was taken…', 'Vérification de la date de cette photo…'); }, 400);
+  const i = await photoInfo(w, p); clearTimeout(wait); if ($(id) !== el || (S.base === 'hist' && wbCur() !== w)) return;
+  el.innerHTML = i ? `${L2('This photo was taken', 'Cette photo a été prise le')} <b>${esc(fDay(i.t))}</b> ${SEAS[seasonOf(i.t, p)][0]} (${SEAS[seasonOf(i.t, p)][1]})` : '';
 }
 
 /* ---------- elevation (terrain tiles) ---------- */
@@ -2796,7 +2908,8 @@ function guideHtml() {
       <li>Tap a waypoint and tap <b>Share</b> to text it. The message has its name, coordinates, a Google Maps link and a link for this app.</li>
       <li>When someone sends you one, copy the whole message, open the app, tap <b>Marks › Add a shared spot</b>, then <b>Paste</b>. Plain coordinates work too.</li></ul>`, true),
     G('Map layers, history &amp; land', `<ul>
-      <li>In <b>Layers</b>, choose Satellite, Topo or Historical.</li>
+      <li>In <b>Layers</b>, choose Satellite, Leaves off, Topo or Historical.</li>
+      <li><b>Leaves off:</b> real photos from late fall, winter or early spring, when trails, old roads and the lay of the land show up best. Zoom in and the app finds the best one there. The label at the top left says the day it was taken; tap it to pick another date. To have it with no signal, turn on <b>Leaves-off photo</b> when you save an offline area. <span class="new">NEW</span></li>
       <li><b>Laser ground:</b> turn it on under Overlays to see the bare ground with the trees taken off, from government laser scans: ravines, benches, saddles, old roads and trails. Slide its strength to blend it with the photo. It covers much of southern Canada. <span class="new">NEW</span></li>
       <li><b>Historical:</b> drag the date bar to slide back and forth through satellite photos to 2014. The map changes to each date as you slide. With <b>Only dates where the photo changes here</b> on, it skips dates that show the same photo. <b>‹ Older</b> and <b>Newer ›</b> step one date at a time, and the blend slider mixes then and now to show old cuts, regrowth and new roads.</li>
       <li><b>Google Earth's history:</b> tap <b>🌍 Open this spot in Google Earth</b> in Layers (or press and hold a spot and tap <b>Google Earth</b>). It also copies the spot's coordinates: if Google Earth opens on its home screen, paste them into its search box. Then turn on <b>Historical imagery</b> in Google Earth to see every date it has there, winter photos and older aerial photos included. <span class="new">NEW</span></li>
@@ -2941,7 +3054,8 @@ function guideHtmlFr() {
       <li>Touchez un repère et touchez <b>Partager</b> pour l'envoyer par texto. Le message contient son nom, ses coordonnées, un lien Google Maps et un lien pour cette application.</li>
       <li>Quand quelqu'un vous en envoie un, copiez tout le message, ouvrez l'application, touchez <b>Repères › Ajouter un endroit partagé</b>, puis <b>Coller</b>. Des coordonnées seules fonctionnent aussi.</li></ul>`, true),
     G('Couches, historique et terres', `<ul>
-      <li>Dans <b>Couches</b>, choisissez Satellite, Topo ou Historique.</li>
+      <li>Dans <b>Couches</b>, choisissez Satellite, Sans feuilles, Topo ou Historique.</li>
+      <li><b>Sans feuilles :</b> de vraies photos de la fin de l'automne, de l'hiver ou du début du printemps, quand les sentiers, les vieux chemins et le relief se voient le mieux. Rapprochez la carte et l'application trouve la meilleure. L'étiquette en haut à gauche dit le jour où elle a été prise; touchez-la pour choisir une autre date. Pour l'avoir sans réseau, activez <b>Photo sans feuilles</b> en enregistrant un secteur hors ligne. <span class="new">NOUVEAU</span></li>
       <li><b>Sol au laser :</b> activez-le sous Superpositions pour voir le sol nu, sans les arbres, à partir de relevés laser du gouvernement : ravins, replats, cols, vieux chemins et sentiers. Réglez son intensité pour le mélanger à la photo. Couvre une grande partie du sud du Canada. <span class="new">NEW</span></li>
       <li><b>Historique :</b> glissez la barre des dates pour parcourir les photos satellites jusqu'en 2014. La carte change à chaque date en glissant. Avec <b>Seulement les dates où la photo change ici</b> activé, les dates qui montrent la même photo sont sautées. <b>‹ Plus ancienne</b> et <b>Plus récente ›</b> avancent d'une date à la fois, et le curseur de mélange combine avant et maintenant pour montrer les vieilles coupes, la repousse et les nouveaux chemins.</li>
       <li><b>L'historique de Google Earth :</b> touchez <b>🌍 Ouvrir cet endroit dans Google Earth</b> dans Couches (ou appuyez longuement sur un endroit et touchez <b>Google Earth</b>). Les coordonnées sont aussi copiées : si Google Earth s'ouvre sur son écran d'accueil, collez-les dans sa barre de recherche. Activez ensuite <b>l'imagerie historique</b> dans Google Earth pour voir toutes ses dates à cet endroit, photos d'hiver et vieilles photos aériennes comprises. <span class="new">NOUVEAU</span></li>
@@ -2976,6 +3090,42 @@ Ouvrez-la ensuite toujours à partir de la nouvelle icône. C'est gratuit pendan
 Vidéo (en anglais) : ${VIDS[0].u}`;
 
 const invite = () => FR ? inviteTextFr() : inviteText();
+
+/* ---------- the list of app updates (newest first): add a line here with every update ---------- */
+const UPDATES = [
+  ['2026-12-22', [
+    ["<b>Leaves off</b> map in Layers: real photos from late fall, winter and early spring, so trails, old roads and the lay of the land show up. It finds the best one wherever you're looking.", "Carte <b>Sans feuilles</b> dans Couches : de vraies photos de la fin de l'automne, de l'hiver et du début du printemps, pour voir les sentiers, les vieux chemins et le relief. Elle trouve la meilleure là où vous regardez."],
+    ["Layers now tells you the day the photo you're looking at was taken.", "Couches indique maintenant le jour où la photo affichée a été prise."],
+    ["This list of app updates.", "Cette liste des mises à jour."],
+    ["<b>Open in Google Earth</b> button on every waypoint.", "Bouton <b>Ouvrir dans Google Earth</b> sur chaque repère."],
+    ["Question box at the top of Help. <b>Show me</b> takes you to the right button. Works with no signal.", "Case à questions en haut de l'Aide. <b>Montrez-moi</b> vous amène au bon bouton. Fonctionne sans réseau."],
+    ["<b>Stand finder:</b> picks the best spots for a stand from the ground, likely deer routes, wind and thermals. It knows ravines and brooks that carry scent, works out where bait should go, and can rule out spots where deer smell you.", "<b>Trouver un mirador :</b> choisit les meilleurs endroits selon le terrain, les passages probables, le vent et les thermiques. Il tient compte des ravins et ruisseaux qui transportent l'odeur, calcule où mettre l'appât et peut écarter les endroits où les chevreuils vous sentent."],
+    ["<b>Laser ground</b> layer: the bare ground with the trees taken off, for much of southern Canada.", "Couche <b>Sol au laser</b> : le sol nu, sans les arbres, dans une grande partie du sud du Canada."],
+    ["<b>🔎 Go to coordinates:</b> type or paste a spot, or a Google Maps link.", "<b>🔎 Aller à des coordonnées :</b> tapez ou collez un endroit, ou un lien Google Maps."],
+    ["The app is now free. You still need an access code after 7 days.", "L'application est maintenant gratuite. Il faut toujours un code d'accès après 7 jours."],
+    ["Bug fixes across the app.", "Corrections de bogues dans toute l'application."]]],
+  ['2026-12-20', [
+    ["Works right across Canada: Crown and public land, parks, wildlife areas, hunting closures and First Nation lands from each province's own maps, and property lines where they're published.", "Fonctionne partout au Canada : terres de la Couronne et publiques, parcs, aires fauniques, zones fermées à la chasse et terres des Premières Nations selon les cartes de chaque province, et limites de propriété là où elles sont publiées."],
+    ["The whole app in French, with a Language setting under More.", "Toute l'application en français, avec un réglage Langue sous Plus."],
+    ["Pick the colour and transparency of Crown land.", "Choix de la couleur et de la transparence des terres de la Couronne."],
+    ["Draw and save areas and lines on the map.", "Tracez et enregistrez des zones et des lignes sur la carte."]]],
+  ['2026-12-19', [
+    ["<b>Offline maps:</b> save your hunting area and use the whole map with no signal.", "<b>Cartes hors ligne :</b> enregistrez votre secteur et utilisez toute la carte sans réseau."],
+    ["<b>SOS screen:</b> your coordinates, 911, texts to your contacts and a whistle.", "<b>Écran SOS :</b> vos coordonnées, le 911, des textos à vos contacts et un sifflet."],
+    ["Hunt journal with patterns, and a blood trail tracker.", "Journal de chasse avec tendances, et suivi de piste de sang."],
+    ["Stand wind planner, pressure trend and contour lines.", "Planificateur de vent pour miradors, tendance de la pression et courbes de niveau."],
+    ["Red night mode, and sharing waypoints by text.", "Mode nuit rouge, et partage de repères par texto."],
+    ["Tilt the map down to ground level, and see thermals and your scent in 3D.", "Inclinez la carte au ras du sol, et voyez les thermiques et votre odeur en 3D."],
+    ["Slide through historical photos by date, and open a spot in Google Earth.", "Parcourez les photos historiques par date, et ouvrez un endroit dans Google Earth."],
+    ["Help tab with videos, install steps and the written guide.", "Onglet Aide avec vidéos, étapes d'installation et guide écrit."],
+    ["Faster start, smoother zooming and less battery use in 3D.", "Démarrage plus rapide, zoom plus fluide et moins de batterie en 3D."],
+    ["7-day trial and access codes.", "Essai de 7 jours et codes d'accès."]]],
+  ['2026-12-18', [
+    ["<b>The app is launched.</b> Live GPS and compass, satellite, topo and historical maps, 3D, waypoints, tracks, guiding you to a spot, measuring, wind forecast, thermals, scent cone, and Nova Scotia Crown land and wildlife areas.", "<b>Lancement de l'application.</b> GPS et boussole en direct, cartes satellite, topo et historiques, 3D, repères, traces, guidage, mesures, prévisions de vent, thermiques, cône d'odeur, et terres de la Couronne et aires fauniques de la Nouvelle-Écosse."],
+    ["Later that day: Solunar tab, moving wind and thermals, property lines, more units, full backup and Google Earth export.", "Plus tard ce jour-là : onglet solunaire, vent et thermiques animés, limites de propriété, plus d'unités, sauvegarde complète et exportation vers Google Earth."]]]
+];
+const updDay = d => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }); };
+const updatesHtml = () => `<details class="inst upd" id="hUpd"><summary>📋 ${L2('App updates', "Mises à jour de l'application")}<span class="mute sm"> · ${L2('latest', 'dernière')} ${esc(updDay(UPDATES[0][0]))}</span></summary>${UPDATES.map(([d, l]) => `<h3>${esc(updDay(d))}</h3><ul>${l.map(x => `<li>${L2(...x)}</li>`).join('')}</ul>`).join('')}</details>`;
 
 /* ---------- the question box in the Help tab (the answers and the matching are in help.js) ---------- */
 const helpApi = {
@@ -3043,6 +3193,7 @@ const panels = {
         : `<div class="vid soon"><span class="pl"><svg width="18" height="18" viewBox="0 0 24 24" fill="#111"><path d="M7 4.5v15l13-7.5z"/></svg></span><span><b>${esc(v.t)} · coming soon</b><span>${esc(v.s)}</span></span></div>`).join('');
       return `<h2>Help &amp; how-to</h2>
       <div id="hAsk"></div>
+      ${updatesHtml()}
       <h3>Videos</h3>${vids}
       <h3>Get the app on your Home Screen</h3>
       ${isStandalone() ? '<p class="sm mute">✓ You\'re using the Home Screen app. Here are the steps for friends:</p>' : ''}
@@ -3236,13 +3387,13 @@ const panels = {
         <div class="wbEnds sm mute"><span>‹ <span id="wbFirst">${esc(L[L.length - 1]?.date.slice(0, 4) || '')}</span></span><span>Slide through time</span><span><span id="wbLast">${esc(L[0]?.date.slice(0, 4) || '')}</span> ›</span></div>
         <div class="row"><button class="btn" id="wbOld" aria-label="Older">‹ Older</button><select id="wbSel" class="grow">${L.map(w => `<option value="${w.n}" ${w.n === L[wi]?.n ? 'selected' : ''}>${esc(w.date)}</option>`).join('')}</select><button class="btn" id="wbNew" aria-label="Newer">Newer ›</button></div>
         ${tog('wbChg', 'Only dates where the photo changes here', S.wbChg)}
-        <p class="mute sm" id="wbStat"></p>
+        <p class="sm" id="wbTaken"></p><p class="mute sm" id="wbStat"></p>
         <div class="lab"><span>Blend over today's imagery</span><b id="wbOpV">${Math.round(S.wbOp * 100)}%</b></div><input type="range" id="wbOp" min="0" max="100" value="${Math.round(S.wbOp * 100)}" aria-label="Historical imagery strength">
         <p class="mute sm">Each date is an archived version of the satellite map, back to 2014. Slide the date bar, or tap Older and Newer, and the map changes to that date as you go. With "Only dates where the photo changes here" on, the bar skips dates that show the same photo at the middle of the map. Turn it off to step through every date; out in the woods, several dates in a row can show the same photo. Slide the blend to compare then and now: cuts, regrowth, new roads.</p>`
         : `<p class="mute">${navigator.onLine ? 'Loading the list of imagery dates…' : 'Historical dates need a signal the first time.'}</p>`;
       return `<h2>Map layers</h2>
-      ${seg('baseSeg', [['sat', 'Satellite'], ['topo', 'Topo'], ['hist', 'Historical']], S.base)}
-      ${hist}
+      ${seg('baseSeg', [['sat', 'Satellite'], ['bare', L2('Leaves off', 'Sans feuilles')], ['topo', 'Topo'], ['hist', 'Historical']], S.base)}
+      ${S.base === 'sat' ? '<p class="mute sm" id="satTaken"></p>' : S.base === 'bare' ? '<div id="bareBox"></div>' : ''}${hist}
       <div class="row"><button class="btn grow" id="geBtn">🌍 Open this spot in Google Earth</button></div>
       <p class="mute sm">${EARTH_TIP} It opens the middle of the map.</p>
       <h3>Land <span class="mute sm" id="landWhere">${esc(landWhere())}</span></h3>
@@ -3264,7 +3415,8 @@ const panels = {
       ${offlHtml()}`;
     },
     bind() {
-      segBind('baseSeg', v => { S.base = v; saveS(); applyLayers(); rerender(); if (v === 'hist') { if (!wbList.length) loadWayback(); else wbLocalSoon(0); } });
+      segBind('baseSeg', v => { S.base = v; saveS(); applyLayers(); rerender(); if (v === 'hist') { if (!wbList.length) loadWayback(); else { setWb(S.wb); wbLocalSoon(0); } } else if (v === 'bare') { if (!wbList.length) loadWayback(); else { if (bareOn()) wbShow(bareW().url); bareSoon(0); } } });
+      if (S.base === 'bare') bareUi(); else if (S.base === 'sat') takenSoon();
       $('geBtn').onclick = () => openEarth();
       if ($('wbSel')) {
         wbUi();
@@ -3300,7 +3452,7 @@ const panels = {
       for (const el of $('sheetBody').querySelectorAll('[data-off]')) el.onclick = e => {
         const a = offl.find(x => x.id === el.dataset.off), b = e.target.closest('[data-oa]'); if (!a || !b) return;
         if (b.dataset.oa === 'show') { closeSheet(); setFollow(0); map.fitBounds([[a.bb[0], a.bb[1]], [a.bb[2], a.bb[3]]], { padding: 40, duration: 700 }); vis('offl', true); setTimeout(() => { if (panel !== 'layers' && !offFr) vis('offl', false); }, 6000); }
-        else if (b.dataset.oa === 'upd') { a.specs = offSpecs(a.dz, a.lay || [], a.bb); offRun(a); }
+        else if (b.dataset.oa === 'upd') { a.specs = offSpecs(a.dz, a.lay || [], a.bb, a.bn?.n); offRun(a); }
         else offDelete(a);
       };
       offCheck(); if (offDl) offProgUi();
@@ -3637,7 +3789,7 @@ function editWinds(w) {
 const OFFL = 'suha-offline-v1', OFF_MAX = 8000;
 let offl = LS.get('suha.offl', []), offDl = null, offFr = false;
 const DETAIL = [[16, 'Good', 'trails, cuts and clearings'], [17, 'Sharp', 'single trees'], [18, 'Sharpest', 'as close as the map goes']];
-const OFF_KB = { sat: 20, dem: 90, topo: 22, roads: 6, labels: 4, crown: 6, wild: 6, prop: 28, laser: 195 };
+const OFF_KB = { sat: 20, bare: 26, dem: 90, topo: 22, roads: 6, labels: 4, crown: 6, wild: 6, prop: 28, laser: 195 };
 const offKB = k => OFF_KB[k] || (LD.find(d => d.id === k)?.k === 'prop' ? 28 : 6);
 function mlBBox(x, y, z) { // MapLibre's own getTileBBox, step for step, so the addresses match the ones the map asks for
   y = (Math.pow(2, z) - y - 1);
@@ -3649,9 +3801,10 @@ function tileRange(bb, z, m = 0) {
   return [clamp(Math.floor(a[0]) - m, 0, n - 1), clamp(Math.floor(a[1]) - m, 0, n - 1), clamp(Math.floor(b[0]) + m, 0, n - 1), clamp(Math.floor(b[1]) + m, 0, n - 1)];
 }
 // The map asks a 256-pixel layer for tiles one zoom above the map's zoom, and a 512-pixel layer at the map's zoom.
-function offSpecs(dz, lay, bb) {
-  const src = id => LDI[id] ? landUrl(LDI[id]) : map.getSource(id)?.tiles?.[0], sp = [['sat', 10, dz], ['dem', 6, 14, 1]];
+function offSpecs(dz, lay, bb, bn) {
+  const src = id => id === 'bare' ? wbList.find(w => w.n === bn)?.url : LDI[id] ? landUrl(LDI[id]) : map.getSource(id)?.tiles?.[0], sp = [['sat', 10, dz], ['dem', 6, 14, 1]];
   const pv = bb && provsIn(bb), here = d => !bb || d.p === 'ca' || pv.includes(d.p);
+  if (lay.includes('bare') && bn) sp.push(['bare', 13, dz]);
   if (lay.includes('laser')) sp.push(['laser', 11, 16]);
   if (lay.includes('topo')) sp.push(['topo', 10, Math.min(dz, 17)]);
   if (lay.includes('roads')) sp.push(['roads', 10, dz], ['labels', 10, dz]);
@@ -3696,7 +3849,8 @@ function offFrameStart() {
 }
 function offFrameEnd() { offFr = false; document.body.classList.remove('framing'); $('offFrame').hidden = true; $('offBar').hidden = true; vis('offl', panel === 'layers'); }
 function offSetup(bb) {
-  const lay = [...(S.laser ? ['laser'] : []), ...(S.base === 'topo' ? ['topo'] : []), ...(S.roads || S.labels ? ['roads'] : []), ...(landIn(bb) && (S.crown || S.wild || S.fn) ? ['land'] : []), ...(propIn(bb) && S.prop ? ['prop'] : [])];
+  const bn = bareW() ? { n: S.bare.n, t: S.bare.t, res: S.bare.res, s: S.bare.s } : null, bhere = bn && phC.some(x => x.n === bn.n && x.t === bn.t && inRings([(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2], x.R));
+  const lay = [...(bhere && S.base === 'bare' ? ['bare'] : []), ...(S.laser ? ['laser'] : []), ...(S.base === 'topo' ? ['topo'] : []), ...(S.roads || S.labels ? ['roads'] : []), ...(landIn(bb) && (S.crown || S.wild || S.fn) ? ['land'] : []), ...(propIn(bb) && S.prop ? ['prop'] : [])];
   let dz = 17;
   const [kw, kh] = bbKm(bb);
   showModal(`<h2>Save this area for offline use</h2>
@@ -3705,24 +3859,24 @@ function offSetup(bb) {
     <label>Detail</label>${seg('oDz', DETAIL.map(([z, l]) => [String(z), l]), String(dz))}
     <p class="sm mute" id="oDzTxt"></p>
     <label>Also save</label>
-    ${tog('oLas', 'Laser ground (trees taken off)', lay.includes('laser'))}${tog('oTopo', 'Topo map', lay.includes('topo'))}${tog('oRoads', 'Roads &amp; place names', lay.includes('roads'))}
+    ${bhere ? tog('oBare', `${L2('Leaves-off photo', 'Photo sans feuilles')} <span class="mute sm">${esc(fDay(bn.t))}</span>`, lay.includes('bare')) : ''}${tog('oLas', 'Laser ground (trees taken off)', lay.includes('laser'))}${tog('oTopo', 'Topo map', lay.includes('topo'))}${tog('oRoads', 'Roads &amp; place names', lay.includes('roads'))}
     ${landIn(bb) ? tog('oLand', 'Land layers (Crown land, parks, wildlife areas, First Nation lands)', lay.includes('land')) : ''}${propIn(bb) ? tog('oProp', 'Property lines', lay.includes('prop')) : ''}
     <div class="callout" id="oEst"></div>
     <div class="row"><button class="btn pri grow" id="oGo">Download</button><button class="btn grow" id="oX">Cancel</button></div>`, () => {
-    const cur = () => [...($('oLas').checked ? ['laser'] : []), ...($('oTopo').checked ? ['topo'] : []), ...($('oRoads').checked ? ['roads'] : []), ...($('oLand')?.checked ? ['land'] : []), ...($('oProp')?.checked ? ['prop'] : [])];
+    const cur = () => [...($('oBare')?.checked ? ['bare'] : []), ...($('oLas').checked ? ['laser'] : []), ...($('oTopo').checked ? ['topo'] : []), ...($('oRoads').checked ? ['roads'] : []), ...($('oLand')?.checked ? ['land'] : []), ...($('oProp')?.checked ? ['prop'] : [])];
     const est = () => {
-      const c = offCount(bb, offSpecs(dz, cur(), bb)), big = c.n > OFF_MAX;
+      const c = offCount(bb, offSpecs(dz, cur(), bb, bn?.n)), big = c.n > OFF_MAX;
       set('oDzTxt', DETAIL.find(d => d[0] === dz)[2].replace(/^./, s => s.toUpperCase()) + '.');
       $('oEst').innerHTML = big ? `<b class="warn">Too big: about ${nf(c.n)} tiles.</b> Pick less detail, or go back and zoom in on a smaller area (up to ${nf(OFF_MAX)} tiles).` : `About <b>${nf(c.n)} tiles, ${fMB(c.mb)}</b>.${c.mb > 60 ? ' Use Wi-Fi if you can.' : ''}`;
       $('oGo').disabled = big; $('oGo').style.opacity = big ? 0.45 : '';
     };
     segBind('oDz', v => { dz = +v; for (const b of $('oDz').children) b.classList.toggle('on', b.dataset.v === v); est(); });
-    for (const id of ['oLas', 'oTopo', 'oRoads', 'oLand', 'oProp']) onChk(id, est);
+    for (const id of ['oBare', 'oLas', 'oTopo', 'oRoads', 'oLand', 'oProp']) onChk(id, est);
     est();
     $('oX').onclick = closeModal;
     $('oGo').onclick = () => {
       const a = { id: uid(), name: $('oName').value.trim() || `Hunting area ${offl.length + 1}`, bb: bb.map(v => +v.toFixed(6)), dz, lay: cur(), t: Date.now(), bytes: 0 };
-      a.specs = offSpecs(dz, a.lay, a.bb); offl.push(a); LS.set('suha.offl', offl); drawOffl(); offRun(a);
+      if (a.lay.includes('bare')) a.bn = bn; a.specs = offSpecs(dz, a.lay, a.bb, bn?.n); offl.push(a); LS.set('suha.offl', offl); drawOffl(); offRun(a);
     };
   });
 }
@@ -4219,7 +4373,6 @@ function showBtTrail(t) {
 
 
 /* ---------- coordinates typed or pasted in any common form ---------- */
-const L2 = (en, fr) => FR ? fr : en;
 function fromUTM(zone, band, E, N) { // WGS84, the reverse of toUTM
   const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), south = band && band.toUpperCase() < 'N';
   const M = (south ? N - 1e7 : N) / k0, mu = M / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
@@ -4884,6 +5037,7 @@ map.on('moveend', () => {
   if (!me || S.coneFrom === 'cross') thermPos(); else drawCone();
   if (!me || S.wxFrom === 'map') maybeWx();
   if (S.base === 'hist') wbLocalSoon();
+  bareSoon(); if (panel === 'layers' && S.base === 'sat') takenSoon();
   if (panel === 'more') panels.more.refresh();
   offFrameTxt();
   clearTimeout(viewT); viewT = setTimeout(() => { const c = map.getCenter(); LS.set('suha.view', { c: [c.lng, c.lat], z: map.getZoom(), b: map.getBearing(), p: Math.round(map.getPitch()) }); }, 1500);
@@ -5000,6 +5154,7 @@ $('offCan').onclick = offFrameEnd;
 $('windHud').onclick = () => openTab('wind');
 $('gpsChip').onclick = () => { if (watchId == null) startAll(); else openTab('track'); };
 $('recChip').onclick = () => openTab('track');
+$('photoChip').onclick = () => { if (panel !== 'layers') openTab('layers'); };
 $('crossInfo').onclick = () => { const i = FMTS.findIndex(f => f[0] === S.coord); S.coord = FMTS[(i + 1) % FMTS.length][0]; saveS(); updateCross(); toast(FMTS[(i + 1) % FMTS.length][1] + ' coordinates'); if (panel === 'more') rerender(); };
 $('navX').onclick = () => { navStop(); if (panel === 'marks') rerender(); };
 $('mAddC').onclick = () => { const c = map.getCenter(); meas.push([c.lng, c.lat]); drawMeas(); };

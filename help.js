@@ -518,11 +518,23 @@ Q: How do I switch between satellite and topo?
 K: satellite, topo map, change map, map type, switch map, base map, map view, aerial, topographic map, different map, map layers, layers, other maps, road map, change the background, change how the map looks, normal map, regular map, go back to satellite, paper map look, looks like a cartoon, cartoon map, drawing map, map looks fake
 A: Open **Layers** and choose **Satellite**, **Topo** or **Historical** at the top.
 
-@hist | tab:layers#baseSeg | earth,base,laser
+@bareleaf | tab:layers#baseSeg | laser,hist,offline
+Q: How do I see photos with the leaves off?
+K: leaves off, leaf off, winter photo, winter imagery, winter satellite, fall photo, fall imagery, fall satellite, no leaves, bare trees, snow photo, spring photo, see trails better, trails under trees, see through the leaves, too green, cant see the trails, november photo, april photo, winter map, see the ground
+A: Open **Layers**, tap **Leaves off**, and zoom in. The app finds the best photo from late fall, winter or early spring for the spot you're looking at.
+
+The label at the top left says the day it was taken. Tap it to pick another date. If there isn't one there, turn on **Laser ground** instead.
+
+@whatsnew | tab:help#hUpd | update,bareleaf,start
+Q: What's new in the app?
+K: whats new, new features, list of updates, app updates, update list, what changed, change log, changelog, recent updates, what did you add, latest features, new stuff
+A: Every update is listed in this **Help** tab, just below. Tap **App updates** to open it.
+
+@hist | tab:layers#baseSeg | bareleaf,earth,laser
 Q: How do I see old satellite photos?
 K: historical imagery, old photos, old satellite, past imagery, older pictures, previous years, history, date slider, how old is the photo, when was this picture taken, clear cuts, old cuts, updated imagery, newer photo, imagery date, imagery out of date, recent satellite, how old are these pictures, when were these photos taken, picture is out of date, map is old, new clearcut not showing, new road not showing, look back in time, years ago, before it was cut, what did it look like, last year photo, better satellite, clearer satellite, cut over, cutover, logged, harvested
 A: 1. Open **Layers** and tap **Historical**. It needs a signal.
-2. Drag the date bar, or tap **Older** and **Newer**, to go back as far as 2014.
+2. Drag the date bar, or tap **Older** and **Newer**. Under it you'll see the day the photo was really taken.
 3. Slide the blend to compare then and now.
 
 For winter photos and older ones, tap **Open this spot in Google Earth**.
@@ -719,7 +731,7 @@ A: Yes. Open **More** and turn on **Start GPS automatically when the app opens (
 
 @update | | slow,lost,install
 Q: How do I get the latest version?
-K: update app, new version, latest version, update, app was updated, reload, new features not showing, dont have that button, old version, feature missing, refresh app, cant find the button, not there, where did the button go, i dont see that button, i dont see that option, dont have that option, is there an update, whats new, new stuff, did it update, when was it updated, latest features, get the new features, my app looks different, my buddy has a button i dont, mine doesnt have that, where is that button, says reload, updated, newest one, the latest, on the newest version
+K: update app, new version, latest version, update, app was updated, reload, new features not showing, dont have that button, old version, feature missing, refresh app, cant find the button, not there, where did the button go, i dont see that button, i dont see that option, dont have that option, is there an update, did it update, when was it updated, get the new features, my app looks different, my buddy has a button i dont, mine doesnt have that, where is that button, says reload, updated, newest one, the latest, on the newest version
 A: Open the app with a signal. If a bar says **The app was updated**, tap **Reload**.
 
 No bar? Close the app fully, open it again, and do that once more if something is still missing. Updating keeps your waypoints, settings and code.
@@ -1317,11 +1329,23 @@ Q: Comment passer de satellite à topo?
 K: satellite, carte topo, changer la carte, type de carte, vue aérienne, topographique, couches, autre carte, autre fond de carte, carte normale, revenir au satellite, carte ordinaire
 A: Ouvrez **Couches** et choisissez **Satellite**, **Topo** ou **Historique** en haut.
 
+@bareleaf
+Q: Comment voir des photos sans feuilles?
+K: sans feuilles, photo d'hiver, photos d'hiver, imagerie d'hiver, photo d'automne, arbres nus, photo avec neige, photo du printemps, mieux voir les sentiers, trop vert, je vois pas les sentiers, carte d'hiver, voir le sol
+A: Ouvrez **Couches**, touchez **Sans feuilles** et rapprochez la carte. L'application trouve la meilleure photo de la fin de l'automne, de l'hiver ou du début du printemps là où vous regardez.
+
+L'étiquette en haut à gauche dit le jour où elle a été prise. Touchez-la pour choisir une autre date. S'il n'y en a pas, activez plutôt **Sol au laser**.
+
+@whatsnew
+Q: Quoi de neuf dans l'application?
+K: quoi de neuf, nouveautés, liste des mises à jour, mises à jour de l'application, ce qui a changé, nouvelles fonctions, dernières nouveautés
+A: Toutes les mises à jour sont dans cet onglet **Aide**, juste en dessous. Touchez **Mises à jour de l'application** pour ouvrir la liste.
+
 @hist
 Q: Comment voir de vieilles photos satellites?
 K: imagerie historique, vieilles photos, anciennes photos, historique, années passées, date de la photo, vieilles coupes, coupes à blanc, photo plus récente, photo dépassée, les photos datent de quand, quand les photos ont été prises, photo pas à jour, nouvelle coupe pas là, voir avant, il y a des années, nouveau chemin, meilleure photo satellite
 A: 1. Ouvrez **Couches** et touchez **Historique**. Il faut du réseau.
-2. Glissez la barre des dates, ou touchez **Plus ancienne** et **Plus récente**, jusqu'en 2014.
+2. Glissez la barre des dates, ou touchez **Plus ancienne** et **Plus récente**. En dessous, vous voyez le jour où la photo a vraiment été prise.
 3. Glissez le mélange pour comparer avant et maintenant.
 
 Pour des photos d'hiver ou plus vieilles, touchez **Ouvrir cet endroit dans Google Earth**.
@@ -1518,7 +1542,7 @@ A: Oui. Ouvrez **Plus** et activez **Démarrer le GPS automatiquement à l'ouver
 
 @update
 Q: Comment avoir la dernière version?
-K: mise à jour, mettre à jour l'application, nouvelle version, dernière version, recharger, je n'ai pas ce bouton, bouton manquant, vieille version, fonction manquante, quoi de neuf, nouveautés, bouton pas là, mon ami a un bouton, je vois pas le bouton, à jour
+K: mise à jour, mettre à jour l'application, nouvelle version, dernière version, recharger, je n'ai pas ce bouton, bouton manquant, vieille version, fonction manquante, bouton pas là, mon ami a un bouton, je vois pas le bouton, à jour
 A: Ouvrez l'application avec du réseau. Si une barre dit **L'application a été mise à jour**, touchez **Recharger**.
 
 Pas de barre? Fermez complètement l'application et rouvrez-la, une deuxième fois s'il manque encore quelque chose. La mise à jour garde vos repères, vos réglages et votre code.
