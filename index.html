@@ -1962,8 +1962,10 @@ function openWp(id) {
     ${isStand(w) ? standWpHtml(w) : ''}
     <div class="row">${isStand(w) ? '<button class="btn grow" id="mWind">🧭 Good winds</button>' : ''}<button class="btn grow" id="mShare">Share</button></div>
     <div class="row"><button class="btn pri grow" id="mGo">Go to</button><button class="btn grow" id="mCtr">Show on map</button><button class="btn grow" id="mEd">Edit</button></div>
+    <div class="row"><button class="btn grow" id="mGe">🌍 Open in Google Earth</button></div>
     <div class="row"><button class="btn grow" id="mMv">Move to crosshair</button><button class="btn red grow" id="mDel">Delete</button></div>
     <div class="row"><button class="btn grow" id="mX">Close</button></div>`, () => {
+    $('mGe').onclick = () => openEarth([w.lon, w.lat], true);
     $('mGo').onclick = () => navTo({ name: w.name, lon: w.lon, lat: w.lat });
     $('mCtr').onclick = () => { closeModal(); setFollow(0); map.flyTo({ center: [w.lon, w.lat], zoom: Math.max(map.getZoom(), 16) }); };
     $('mEd').onclick = () => editWp(w, false);
@@ -2705,7 +2707,8 @@ function guideHtml() {
       <li>Tap the <b>pin button</b> on the right to mark exactly where you're standing.</li>
       <li>Pick what it is (tree stand, rub, scrape, trail camera, your truck and more), give it a name, add notes if you like, and tap <b>Save</b>.</li>
       <li>To mark somewhere else, press and hold on the map and tap <b>Drop waypoint</b>.</li>
-      <li>The <b>Marks</b> tab lists your waypoints, nearest first, with the distance and direction to each one.</li></ul>`),
+      <li>The <b>Marks</b> tab lists your waypoints, nearest first, with the distance and direction to each one.</li>
+      <li>Tap a waypoint, then <b>🌍 Open in Google Earth</b> to see it there with a pin on the exact spot. <span class="new">NEW</span></li></ul>`),
     G('Navigating to a spot', `<ul>
       <li>In <b>Marks</b>, tap the arrow beside a waypoint, or press and hold on the map and tap <b>Go here</b>.</li>
       <li>The bar at the top shows the distance, the bearing, and how far to turn left or right.</li>
@@ -2849,7 +2852,8 @@ function guideHtmlFr() {
       <li>Touchez le <b>bouton épingle</b> à droite pour marquer exactement l'endroit où vous êtes.</li>
       <li>Choisissez ce que c'est (mirador, frottage, grattage, caméra de chasse, votre camion et plus), donnez-lui un nom, ajoutez des notes si vous voulez, et touchez <b>Enregistrer</b>.</li>
       <li>Pour marquer un autre endroit, appuyez longuement sur la carte et touchez <b>Déposer un repère</b>.</li>
-      <li>L'onglet <b>Repères</b> liste vos repères, du plus proche au plus loin, avec la distance et la direction de chacun.</li></ul>`),
+      <li>L'onglet <b>Repères</b> liste vos repères, du plus proche au plus loin, avec la distance et la direction de chacun.</li>
+      <li>Touchez un repère, puis <b>🌍 Ouvrir dans Google Earth</b> pour le voir là avec une épingle à l'endroit exact. <span class="new">NOUVEAU</span></li></ul>`),
     G('Se rendre à un endroit', `<ul>
       <li>Dans <b>Repères</b>, touchez la flèche à côté d'un repère, ou appuyez longuement sur la carte et touchez <b>Aller ici</b>.</li>
       <li>La barre en haut montre la distance, l'azimut et de combien tourner à gauche ou à droite.</li>
@@ -3892,13 +3896,15 @@ function sosUpd() {
 }
 
 /* ---------- open the same spot in Google Earth (for its historical photos) ---------- */
-function earthUrl(p, z) {
+function earthUrl(p, z, pin) {
+  // a waypoint: Google Earth looks up the coordinates, goes there and drops its red pin on them. (Adding a view after them loses the pin.)
+  if (pin) return `https://earth.google.com/web/search/${p[1].toFixed(6)},${p[0].toFixed(6)}/`;
   const lat = p[1], lon = p[0], d = clamp(Math.round(40075016 * Math.cos(lat * rad) / 2 ** z * 1.3), 250, 60000);
   return `https://earth.google.com/web/@${lat.toFixed(6)},${lon.toFixed(6)},0a,${d}d,35y,0h,0t,0r`;
 }
-function openEarth(p) {
+function openEarth(p, pin) {
   const c = map.getCenter(); p = p || [c.lng, c.lat];
-  const u = earthUrl(p, map.getZoom()), ll = `${p[1].toFixed(5)}, ${p[0].toFixed(5)}`;
+  const u = earthUrl(p, map.getZoom(), pin), ll = `${p[1].toFixed(5)}, ${p[0].toFixed(5)}`;
   // Google Earth doesn't always follow a link to a spot (it can open on its home screen), so the spot is copied too
   try { navigator.clipboard?.writeText(ll).catch(() => {}); } catch {}
   toast(`Copied ${ll}. If Google Earth doesn't go there, paste it into its search box.`);

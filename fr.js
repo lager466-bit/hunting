@@ -454,6 +454,7 @@ const t = {
   // ---------- layers ----------
   'Map layers': 'Couches de la carte',
   'Satellite': 'Satellite', 'Topo': 'Topo', 'Historical': 'Historique',
+  '🌍 Open in Google Earth': '🌍 Ouvrir dans Google Earth',
   '🌍 Open this spot in Google Earth': '🌍 Ouvrir cet endroit dans Google Earth',
   'It opens the middle of the map.': 'Ça ouvre le centre de la carte.',
   'Land': 'Terres',

@@ -529,10 +529,12 @@ For winter photos and older ones, tap **Open this spot in Google Earth**.
 
 @earth | tab:layers#geBtn | hist,export
 Q: How do I open a spot in Google Earth?
-K: google earth, open in google earth, google earth history, earth app, winter photos, leaf off, look at this in google earth, bring up google earth, jump to google earth, better pictures in google earth, view in earth
-A: Open **Layers** and tap **Open this spot in Google Earth**. It opens the middle of your map and copies the coordinates.
+K: google earth, open in google earth, open waypoint in google earth, open a pin in google earth, open my stand in google earth, see a waypoint in google earth, show my stand in google earth, google earth history, earth app, winter photos, leaf off, look at this in google earth, bring up google earth, jump to google earth, better pictures in google earth, view in earth
+A: **A waypoint:** tap it on the map or in **Marks**, then tap **Open in Google Earth**. It puts a pin on the exact spot.
 
-If Google Earth opens on its home screen, paste them into its search box. Then turn on **Historical imagery** there.
+**Anywhere else:** press and hold on the map and tap **Google Earth**, or use the button in **Layers** for the middle of your map.
+
+The coordinates get copied too. If Google Earth opens on its home screen, paste them into its search box.
 
 @laser | tab:layers#lyLaser | contours,threed,labels
 Q: What's Laser ground?
@@ -1326,10 +1328,12 @@ Pour des photos d'hiver ou plus vieilles, touchez **Ouvrir cet endroit dans Goog
 
 @earth
 Q: Comment ouvrir un endroit dans Google Earth?
-K: google earth, ouvrir dans google earth, historique google earth, photos d'hiver, voir dans google earth, aller dans google earth
-A: Ouvrez **Couches** et touchez **Ouvrir cet endroit dans Google Earth**. Le milieu de votre carte s'ouvre, et ses coordonnées sont copiées.
+K: google earth, ouvrir dans google earth, ouvrir un repère dans google earth, voir mon repère dans google earth, voir mon mirador dans google earth, historique google earth, photos d'hiver, voir dans google earth, aller dans google earth
+A: **Un repère :** touchez-le sur la carte ou dans **Repères**, puis **Ouvrir dans Google Earth**. Une épingle marque l'endroit exact.
 
-Si Google Earth s'ouvre sur son écran d'accueil, collez-les dans sa barre de recherche. Activez ensuite l'imagerie historique.
+**Ailleurs :** appuyez longuement sur la carte et touchez **Google Earth**, ou utilisez le bouton dans **Couches** pour le milieu de votre carte.
+
+Les coordonnées sont aussi copiées. Si Google Earth s'ouvre sur son écran d'accueil, collez-les dans sa barre de recherche.
 
 @laser
 Q: C'est quoi, le Sol au laser?
