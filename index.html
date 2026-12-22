@@ -2683,6 +2683,7 @@ function guideHtml() {
       <li><b>Just look at the map</b> lets you browse without GPS. <b>Start GPS &amp; compass</b> turns everything on: allow location and motion so your arrow follows you and turns as you turn.</li>
       <li>Always open the app from its Home Screen icon. That's where your settings, waypoints and tracks are saved.</li>
       <li>The buttons along the bottom open panels like this one. Tap the <b>circled ✕</b> at the top of a panel, or the same button again, to close it.</li>
+      <li>Stuck on something? Type your question in the box at the top of the <b>Help</b> tab, like "how do I delete a pin". <b>Show me</b> takes you to the right button. It works with no signal. <span class="new">NEW</span></li>
       <li>The app is free for 7 days. After that, you need an access code to keep using it (see <b>Access codes</b> below).</li></ul>`),
     G('The main map', `<ul>
       <li>You're the <b>orange arrow</b>. It points the way your phone faces; the beam shows your view.</li>
@@ -2826,6 +2827,7 @@ function guideHtmlFr() {
       <li><b>Juste regarder la carte</b> permet de naviguer sans GPS. <b>Démarrer le GPS et la boussole</b> active tout : autorisez la position et le mouvement pour que votre flèche vous suive et tourne avec vous.</li>
       <li>Ouvrez toujours l'application à partir de son icône sur l'écran d'accueil. C'est là que vos réglages, repères et traces sont enregistrés.</li>
       <li>Les boutons en bas ouvrent des panneaux comme celui-ci. Touchez le <b>✕ encerclé</b> en haut d'un panneau, ou le même bouton encore, pour le fermer.</li>
+      <li>Une question? Tapez-la dans la case en haut de l'onglet <b>Aide</b>, comme « comment supprimer un repère ». <b>Montrez-moi</b> vous amène au bon bouton. Ça fonctionne sans réseau. <span class="new">NOUVEAU</span></li>
       <li>L'application est gratuite pendant 7 jours. Ensuite, il faut un code d'accès pour continuer à l'utiliser (voir <b>Codes d'accès</b> plus bas).</li></ul>`),
     G('La carte', `<ul>
       <li>Vous êtes la <b>flèche orange</b>. Elle pointe dans la direction de votre téléphone; le faisceau montre votre champ de vision.</li>
@@ -2971,6 +2973,30 @@ Vidéo (en anglais) : ${VIDS[0].u}`;
 
 const invite = () => FR ? inviteTextFr() : inviteText();
 
+/* ---------- the question box in the Help tab (the answers and the matching are in help.js) ---------- */
+const helpApi = {
+  get FR() { return FR; }, closeSheet: () => { closeModal(); closeSheet(); }, tab: n => { closeModal(); if (panel !== n) openTab(n); },
+  act: { find: () => fdOpen(), goto: () => gotoOpen(), meas: () => measStart(), sos: () => sosOpen() },
+  install: () => installSteps(isAndroid ? 'android' : 'ios') + `<p class="sm mute">${isAndroid ? L2('For iPhone, see the steps further down this tab.', 'Pour iPhone, voyez les étapes plus bas dans cet onglet.') : L2('For Android, see the steps further down this tab.', 'Pour Android, voyez les étapes plus bas dans cet onglet.')}</p>`,
+  live() { // what's true on this phone right now, for the start of some answers
+    const g = trialState(), d = Math.ceil(g.left), p = locNow(), now = Date.now(), st = sunTimes(now, p[1], p[0]), w = wxAt(now), fresh = me && now - (me.rx || me.t) < 12e4;
+    return {
+      TRIAL: g.unlocked ? L2("This phone is already unlocked, so you're all set.", 'Ce téléphone est déjà débloqué. Tout est beau.') : g.over ? '' : L2(`You have **${leftText(g.left)}** left on this phone.`, `Il reste **${d > 1 ? d + ' jours' : 'moins de 24 heures'}** sur ce téléphone.`),
+      GPS: fresh ? L2(`Your GPS is working right now, accurate to about **${fAcc(me.acc)}**.`, `Votre GPS fonctionne en ce moment, précis à environ **${fAcc(me.acc)}**.`) : watchId == null ? L2('Your GPS is **off** right now.', 'Votre GPS est **éteint** en ce moment.') : L2("Your GPS is on but hasn't found you yet.", 'Votre GPS est allumé mais ne vous a pas encore trouvé.'),
+      WIND: w && !bad(w.ws) && !bad(w.wd) ? L2(`The forecast for right now is from the **${card(w.wd)}**, ${windU(w.ws)} ${windUnit()}.`, `La prévision en ce moment : du **${card(w.wd)}**, ${windU(w.ws)} ${windUnit()}.`) : '',
+      OFFL: offl.length ? L2(`You have **${offl.length} area${offl.length > 1 ? 's' : ''}** saved on this phone.`, `Vous avez **${offl.length} secteur${offl.length > 1 ? 's' : ''}** enregistré${offl.length > 1 ? 's' : ''} sur ce téléphone.`) : '',
+      LEGAL: st.rise && st.set ? L2(`Today ${me ? 'where you are' : 'at the map centre'}, the app has it as **${fTime(st.rise - legalOff(p))} to ${fTime(st.set + legalOff(p)).replace(/\.$/, '')}**.`, `Aujourd'hui ${me ? 'là où vous êtes' : 'au centre de la carte'}, l'application indique **${fTime(st.rise - legalOff(p))} à ${fTime(st.set + legalOff(p))}**.`) : ''
+    };
+  }
+};
+let helpLoad = null;
+function helpChat() { // help.js is only read when the Help tab is first opened, so it doesn't slow the start
+  const put = () => { const h = $('hAsk'); if (h && window.SUHA_HELP) SUHA_HELP.mount(h, helpApi); };
+  if (window.SUHA_HELP) { put(); return; }
+  helpLoad = helpLoad || loadJs('help.js');
+  helpLoad.then(put, () => { helpLoad = null; const h = $('hAsk'); if (h) h.innerHTML = `<p class="mute sm">${L2('The question box needs a signal the first time. The full guide is further down.', 'La boîte à questions a besoin de réseau la première fois. Le guide complet est plus bas.')}</p>`; });
+}
+
 const panels = {
   jrnl: {
     html() {
@@ -3012,6 +3038,7 @@ const panels = {
         ? `<a class="vid" href="${v.u}" target="_blank" rel="noopener"><span class="pl"><svg width="18" height="18" viewBox="0 0 24 24" fill="#111"><path d="M7 4.5v15l13-7.5z"/></svg></span><span><b>${esc(v.t)}${v.len ? ` · ${v.len}` : ''}</b><span>${esc(v.s)}</span></span></a>`
         : `<div class="vid soon"><span class="pl"><svg width="18" height="18" viewBox="0 0 24 24" fill="#111"><path d="M7 4.5v15l13-7.5z"/></svg></span><span><b>${esc(v.t)} · coming soon</b><span>${esc(v.s)}</span></span></div>`).join('');
       return `<h2>Help &amp; how-to</h2>
+      <div id="hAsk"></div>
       <h3>Videos</h3>${vids}
       <h3>Get the app on your Home Screen</h3>
       ${isStandalone() ? '<p class="sm mute">✓ You\'re using the Home Screen app. Here are the steps for friends:</p>' : ''}
@@ -3026,6 +3053,7 @@ const panels = {
       <div class="guide">${FR ? guideHtmlFr() : guideHtml()}</div>`;
     },
     bind() {
+      helpChat();
       $('hCopy').onclick = () => copy(APP_URL);
       $('hInv').onclick = () => { navigator.clipboard?.writeText(invite()).then(() => toast('Invite copied: paste it into a text'), () => toast("Couldn't copy")); };
       $('hShare').onclick = async () => {
