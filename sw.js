@@ -2,7 +2,7 @@
 // The app itself is cached on install. Map tiles, terrain and land-layer images are kept
 // as you view them, so areas you've looked at while you had signal still show without it.
 // Areas saved under Layers › Offline maps have their own store, which is never trimmed.
-const SHELL = 'suha-shell-v18';
+const SHELL = 'suha-shell-v19';
 const TILES = 'suha-tiles-v1';
 const DATA = 'suha-data-v1';
 const OFFL = 'suha-offline-v1';
@@ -58,11 +58,16 @@ async function tileFirst(req) {
   return res;
 }
 
+let dputs = 0;
+async function trimData(c) { // every forecast has its own address, so old ones pile up: keep the newest 60
+  const keys = await c.keys(); if (keys.length > 60) await Promise.all(keys.slice(0, keys.length - 60).map(k => c.delete(k)));
+}
+
 async function networkFirst(req) {
   const c = await caches.open(DATA);
   try {
     const res = await fetch(req);
-    if (res.ok) c.put(req, res.clone());
+    if (res.ok) { c.put(req, res.clone()); if (++dputs % 10 === 1) trimData(c); }
     return res;
   } catch (err) {
     const hit = await c.match(req, { ignoreSearch: false });

@@ -87,6 +87,7 @@ body.drawing .maplibregl-canvas-container,body.drawing .maplibregl-canvas{touch-
 <div id="top">
   <div style="display:flex;gap:6px;flex-wrap:wrap">
     <button id="gpsChip" class="chip"><i class="dot"></i>GPS off</button>
+    <button id="srchBtn" class="chip" aria-label="Go to coordinates, or find a stand spot">🔎</button>
     <button id="recChip" class="chip" hidden></button>
     <button id="cmpChip" class="chip" hidden>Tap to turn on the compass</button>
   </div>
@@ -131,6 +132,7 @@ body.drawing .maplibregl-canvas-container,body.drawing .maplibregl-canvas{touch-
   <div class="drwRow"><button class="chip" id="dAddC">+ Crosshair</button><button class="chip" id="dUndo">Undo</button><button class="chip" id="dClear">Clear</button><button class="chip" id="dCan">✕ Cancel</button></div>
 </div>
 <div id="bloodBar" class="glass" hidden></div>
+<div id="findBar" class="glass" hidden></div>
 <div id="offFrame" hidden></div>
 <div id="offBar" class="glass" hidden>
   <span id="offTxt">Fit your hunting area inside the box</span>
@@ -359,6 +361,27 @@ body.bt-on #windHud,body.framing #windHud,body.bt-on #measBar{display:none}
 .btn[disabled]{pointer-events:none}
 @media (max-width:359px){#tabs button{font-size:9px;letter-spacing:-.5px}#tabs svg{width:22px;height:22px}#bloodBar .chip{font-size:12.5px;padding:5px 8px}#bloodBar .row{gap:5px}}
 @media (max-height:600px){#rightCol{gap:7px}.fab{width:44px;height:44px}#compass{width:52px;height:52px}}
+/* stand finder */
+#findBar{position:fixed;left:10px;right:10px;bottom:calc(var(--tabH) + var(--sb) + 10px);z-index:4;padding:9px 10px;border-radius:16px}
+#findBar .t{display:flex;flex-direction:column;gap:1px;margin:0 2px 4px;font-weight:700;font-size:15px}
+#findBar .t .sm{font-weight:500}
+#findBar .row{margin:6px 0 0;gap:6px;align-items:center}
+#findBar .chip{min-height:38px;padding:6px 10px;flex:1 1 auto;justify-content:center}
+#findBar .fdP .chip{flex:none;width:44px}#findBar .fdP .chip.on{background:#fff;color:#111}
+#findBar .fdW{display:block}
+.w8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:4px}
+.w8 .wc{min-width:0;padding:8px 0;border:2px solid transparent}.w8 .wc.on{border-color:#fff}.w8 .wc.use{box-shadow:inset 0 -3px 0 rgba(0,0,0,.55)}
+.sm8{margin:4px 0 10px}.sm8 .wc{padding:3px 0}
+.dir8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:6px 0}
+.dir8 button{min-height:44px;border-radius:10px;background:#243226;border:2px solid transparent;font-weight:800;font-size:14px}
+.dir8 button.on{background:#1f5a2a;border-color:var(--ok);color:#fff}.dir8.deer button.on{background:#5a3d14;border-color:#d9a441}
+body.sheet-open #findBar{display:none}
+body.find-on #windHud,body.find-on #measBar{display:none}
+.gotoMk{cursor:pointer;line-height:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.fdMk{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#111;border:3px solid #111;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.fdMk.sel{background:#ff6b1a;color:#1a0b02;border-color:#fff;width:38px;height:38px;font-size:18px;z-index:2}
+.fdMk.pin{width:16px;height:16px;background:#3fa9ff;border:3px solid #fff;pointer-events:none}.fdMk.bait{background:#e2b012;border-color:#fff;pointer-events:none}
+.why>div{display:flex;gap:10px;margin:8px 0}.why span{flex:none;font-size:18px;line-height:1.3}.why p{margin:0;line-height:1.4}
 </style>
 
 <div id="modal" hidden><div class="card" id="mCard"></div></div>
@@ -366,9 +389,9 @@ body.bt-on #windHud,body.framing #windHud,body.bt-on #measBar{display:none}
 <div id="trialPop" hidden role="dialog" aria-modal="true" aria-labelledby="tpH">
   <div class="card">
     <svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#18221a"/><circle cx="32" cy="32" r="21" fill="none" stroke="#ff6b1a" stroke-width="3"/><path d="M32 4v9M32 51v9M4 32h9M51 32h9" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/></svg>
-    <h2 id="tpH">7-day free trial</h2>
+    <h2 id="tpH">Free for 7 days</h2>
     <p class="left" id="tpLeft"></p>
-    <p class="price">Try every feature free for 7 days. After that, it's <b>$25.00</b> to unlock the app for good.</p>
+    <p class="price">Every feature is open for 7 days. After that, you need an access code to keep using the app.</p>
     <p>Text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or Message on FB</p>
     <button class="btn pri" id="tpOk">Got it</button>
     <details><summary>I have an access code</summary>
@@ -381,8 +404,8 @@ body.bt-on #windHud,body.framing #windHud,body.bt-on #measBar{display:none}
 <div id="lock" hidden>
   <div class="in">
     <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#18221a"/><circle cx="32" cy="32" r="21" fill="none" stroke="#ff6b1a" stroke-width="3"/><path d="M32 4v9M32 51v9M4 32h9M51 32h9" stroke="#ff6b1a" stroke-width="3" stroke-linecap="round"/></svg>
-    <h2>Your 7-day free trial has ended</h2>
-    <p class="mute">It's <b>$25.00</b> to unlock the app for good.</p>
+    <h2>Your first 7 days are up</h2>
+    <p class="mute">You need an access code to keep using the app.</p>
     <p class="big"><b>Text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or Message on FB</b></p>
     <input id="lkCode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Access code" maxlength="12">
     <button id="lkGo" class="btn pri">Unlock</button>
@@ -429,8 +452,12 @@ const norm = d => ((d % 360) + 360) % 360;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
 const empty = { type: 'FeatureCollection', features: [] };
+const abortIn = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; }; // gives up on a request that hangs on a weak signal
+let fullT = 0;
+const storFull = () => { if (Date.now() - fullT < 20000) return; fullT = Date.now(); setTimeout(() => toast("The app's storage is full, so that wasn't saved. Export your old tracks, then delete them."), 60); }; // after, so it isn't hidden by "Saved"
+const keep = (k, v) => LS.set(k, v) || (storFull(), false);
 
-/* ---------- free trial and access codes ---------- */
+/* ---------- the first 7 days, and access codes ---------- */
 // Free for 7 days from the first time the app is opened on a phone; an access code unlocks it for good.
 // Only scrambled fingerprints of the codes are kept here (PBKDF2), so the codes can't be read from this file.
 // To cancel a code, delete its line below and upload the app again: that phone locks the next time it opens.
@@ -479,10 +506,16 @@ function trialState() {
 }
 const leftText = d => (d >= 1 ? `${Math.ceil(d)} day${Math.ceil(d) === 1 ? '' : 's'}` : d * 24 >= 1 ? `${Math.ceil(d * 24)} hours` : 'less than an hour');
 let gateOver = false;
+async function trialClock() { // the phone's clock was once set far ahead, which used up the 7 days for good: check with the web server's clock
+  try {
+    const d = Date.parse((await fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store' })).headers.get('date')), t = LS.get('suha.trial', null);
+    if (t && d > 1.7e12 && t.seen > d + 864e5 && Date.now() < d + 864e5) { t.seen = d; if (t.start > d) t.start = d; LS.set('suha.trial', t); gate(); }
+  } catch {}
+}
 function gate() {
-  const g = trialState(), was = gateOver; gateOver = g.over;
+  const g = trialState(), was = gateOver; gateOver = g.over; if (g.over && !was) trialClock();
   $('lock').hidden = !g.over;
-  set('trialNote', g.unlocked || g.over ? '' : `Free for ${leftText(g.left)}. Have an access code? Enter it under More.`);
+  set('trialNote', g.unlocked || g.over ? '' : `Free for ${leftText(g.left)}. After that, you need an access code.`);
   if (g.over && !was) { try { if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } } catch {} }
   return g;
 }
@@ -500,7 +533,7 @@ const DEF = {
   coord: 'dd', base: 'sat', wb: null, wbOp: 1, wbChg: true, labels: false, roads: false, hill: false, crown: false, wild: false, fn: false, prop: false, lang: 'auto',
   tview: 'flow', fT: true, fW: true, fP: true, tmode: 'drift', cone: true, coneFrom: 'me', cross: true, awake: true, decl: 'auto', declOff: 0, t3d: false, wxFrom: 'me',
   dUnit: 'auto-m', aUnit: 'm', sUnit: 'kmh', tUnit: 'c', trkColor: '#ff6b1a', solChip: true, autoGps: false,
-  contours: false, night: false, nightDim: 0.35, bdAt: 'me', jMap: true,
+  contours: false, night: false, nightDim: 0.35, bdAt: 'me', jMap: true, fd: null,
   crCol: '', crT: null, // Crown land colour ('' = each province's own) and transparency (null = as the province draws it)
   arLc: '#ffd60a', arLw: 3.5, arFill: true, arFc: '#ffd60a', arFo: 0.3 // the look of the last area saved, for the next one
 };
@@ -1046,7 +1079,7 @@ const map = new maplibregl.Map({
       dem: { type: 'raster-dem', tiles: [TERR], tileSize: 256, maxzoom: 14, encoding: 'terrarium', attribution: 'Terrain: AWS Terrain Tiles' },
       dem3d: { type: 'raster-dem', tiles: [TERR], tileSize: 256, maxzoom: 14, encoding: 'terrarium' },
       ...landSrc(),
-      acc: gj(), cone: gj(), trks: gj(), live: gj(), meas: gj(), nav: gj(), therm: gj(), parcel: gj(), pool: gj(), lift: gj(), offl: gj(), jrnl: gj(), bt: gj(), vq: gj(), areas: gj(), drw: gj()
+      acc: gj(), cone: gj(), trks: gj(), live: gj(), meas: gj(), nav: gj(), therm: gj(), parcel: gj(), pool: gj(), lift: gj(), offl: gj(), jrnl: gj(), bt: gj(), vq: gj(), areas: gj(), drw: gj(), find: gj()
     },
     layers: [
       { id: 'sat', type: 'raster', source: 'sat' },
@@ -1065,6 +1098,9 @@ const map = new maplibregl.Map({
       { id: 'ar-f', type: 'fill', source: 'areas', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['get', 'fc'], 'fill-opacity': ['get', 'fo'] } },
       { id: 'ar-l', type: 'line', source: 'areas', filter: ['!=', ['geometry-type'], 'Point'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['get', 'lc'], 'line-width': ['get', 'lw'] } },
       { id: 'ar-hit', type: 'line', source: 'areas', filter: ['!=', ['geometry-type'], 'Point'], paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 24 } },
+      { id: 'fd-r', type: 'line', source: 'find', filter: ['==', ['get', 'k'], 'ring'], paint: { 'line-color': '#fff', 'line-width': 2, 'line-opacity': 0.85, 'line-dasharray': [3, 2] } },
+      { id: 'fd-c', type: 'line', source: 'find', filter: ['==', ['get', 'k'], 'scent'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#f0ff5a', 'line-width': 2.6, 'line-opacity': 0.85 } },
+      { id: 'fd-s', type: 'line', source: 'find', filter: ['==', ['get', 'k'], 'shot'], paint: { 'line-color': '#fff', 'line-width': 2, 'line-dasharray': [1.5, 1.5] } },
       { id: 'acc', type: 'fill', source: 'acc', paint: { 'fill-color': '#3fa9ff', 'fill-opacity': 0.12 } },
       { id: 'acc-l', type: 'line', source: 'acc', paint: { 'line-color': '#3fa9ff', 'line-opacity': 0.55, 'line-width': 1 } },
       { id: 'cone', type: 'fill', source: 'cone', paint: { 'fill-color': '#ff6b1a', 'fill-opacity': 0.2 } },
@@ -1274,7 +1310,7 @@ function slopeAt(lon, lat, d, z) {
 }
 
 /* ---------- weather (Open-Meteo) ---------- */
-let wxBusy = false;
+let wxBusy = false, wxFail = 0;
 function wxAt(t) {
   if (!wx || !wx.h) return null;
   const now = Date.now();
@@ -1288,22 +1324,22 @@ async function fetchWx(p) {
   if (wxBusy) return; wxBusy = true;
   try {
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${p[1].toFixed(4)}&longitude=${p[0].toFixed(4)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m&hourly=temperature_2m,precipitation_probability,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl&wind_speed_unit=ms&timeformat=unixtime&timezone=auto&past_days=1&forecast_days=3`;
-    const r = await fetch(u); if (!r.ok) throw new Error(r.status);
+    const r = await fetch(u, { signal: abortIn(15000) }); if (!r.ok) throw new Error(r.status);
     const j = await r.json(), c = j.current, h = j.hourly;
     wx = {
       t: Date.now(), p,
       c: { t: c.time * 1000, temp: c.temperature_2m, rh: c.relative_humidity_2m, feel: c.apparent_temperature, pr: c.precipitation, cloud: c.cloud_cover, press: c.pressure_msl, ws: c.wind_speed_10m, wd: c.wind_direction_10m, wg: c.wind_gusts_10m },
       h: { t: h.time.map(x => x * 1000), temp: h.temperature_2m, pop: h.precipitation_probability, cloud: h.cloud_cover, ws: h.wind_speed_10m, wd: h.wind_direction_10m, wg: h.wind_gusts_10m, pr: h.pressure_msl }
     };
-    LS.set('suha.wx', wx);
+    LS.set('suha.wx', wx); wxFail = 0;
     thermSoon(true); thermPos(true); refreshHud(); flowSoon(0);
     if (panel === 'wind' || panel === 'therm') rerender();
     syncMarkers();
-  } catch { if (panel === 'wind') toast('Weather update failed. Showing the last saved forecast.'); }
+  } catch { wxFail = Date.now(); if (panel === 'wind') toast('Weather update failed. Showing the last saved forecast.'); }
   finally { wxBusy = false; }
 }
 function wxPoint() { const c = map.getCenter(); return S.wxFrom === 'map' || !me ? [c.lng, c.lat] : [me.lon, me.lat]; }
-function maybeWx(force) { const p = wxPoint(); if (force || !wx || Date.now() - wx.t > 10 * 6e4 || dist(wx.p, p) > 3000) fetchWx(p); }
+function maybeWx(force) { const p = wxPoint(); if (!force && (!navigator.onLine || Date.now() - wxFail < 2 * 6e4)) return; /* no signal: try again in 2 minutes, not on every GPS fix */ if (force || !wx || Date.now() - wx.t > 10 * 6e4 || dist(wx.p, p) > 3000) fetchWx(p); }
 
 /* ---------- thermal model ----------
    Slopes the sun is heating pull air (and scent) uphill; shaded or cooling slopes drain it downhill.
@@ -1783,7 +1819,7 @@ function trkStats(segs) {
   }
   return { dist: dsum, dur: t0 && t1 ? t1 - t0 : 0, moving: mov, asc, desc };
 }
-const saveRec = () => LS.set('suha.rec', rec);
+const saveRec = () => keep('suha.rec', rec);
 const recDur = () => rec ? (rec.paused ? rec.pAt : Date.now()) - rec.start - rec.pTot : 0;
 function recStart() { rec = { id: uid(), start: Date.now(), segs: [[]], paused: false, pAt: 0, pTot: 0, dist: 0, asc: 0, desc: 0, aRef: null, moving: 0 }; saveRec(); recPoint(); drawLive(); refreshAll(); wake(); if (watchId == null) startAll(); toast('Recording your track'); }
 function recPause() { if (!rec) return; if (rec.paused) { rec.pTot += Date.now() - rec.pAt; rec.paused = false; rec.segs.push([]); recPoint(); } else { rec.paused = true; rec.pAt = Date.now(); } saveRec(); refreshAll(); }
@@ -1865,7 +1901,7 @@ const TYPES = [
 ];
 const TY = Object.fromEntries(TYPES.map(t => [t[0], t]));
 const mk = new Map();
-function saveW() { LS.set('suha.wpts', wpts); syncMarkers(); if (panel === 'marks') rerender(); }
+function saveW() { const ok = keep('suha.wpts', wpts); syncMarkers(); if (panel === 'marks') rerender(); return ok; }
 function syncMarkers() {
   const ids = new Set(wpts.map(w => w.id));
   for (const [id, m] of mk) if (!ids.has(id)) { m.remove(); mk.delete(id); }
@@ -1953,7 +1989,7 @@ function navUpdate(light) {
 
 /* ---------- measure ---------- */
 let meas = null;
-function measStart() { if (drw) drwEnd(); meas = []; closeSheet(); setFollow(0); $('measBar').hidden = false; drawMeas(); }
+function measStart() { fdClose(); if (drw) drwEnd(); meas = []; closeSheet(); setFollow(0); $('measBar').hidden = false; drawMeas(); }
 function drawMeas() {
   const f = [];
   if (meas && meas.length) {
@@ -2509,12 +2545,13 @@ function restoreBackup(file) {
     for (const c of b.sos || []) if (c && c.p && !hs.has(c.p)) sosCts.push(c);
     const ha = new Set(areas.map(a => a.id));
     for (const a of b.areas || []) if (a && a.id && !ha.has(a.id) && Array.isArray(a.pts) && a.pts.length > 1) areas.push(a);
-    LS.set('suha.areas', areas); drawAreas();
-    saveJ(); LS.set('suha.bts', bts); LS.set('suha.sos', sosCts);
+    const okA = [LS.set('suha.areas', areas), saveJ(), LS.set('suha.bts', bts), LS.set('suha.sos', sosCts)]; drawAreas(); const lang0 = S.lang || 'auto';
     for (const w of b.wpts || []) if (w && w.id && !hw.has(w.id) && !bad(w.lat) && !bad(w.lon)) { wpts.push(w); nw++; }
     for (const t of b.tracks || []) if (t && t.id && !ht.has(t.id) && Array.isArray(t.segs)) { tracks.push(t); nt++; }
     Object.assign(S, DEF, b.settings || {}); delete S.units; delete S.therm;
-    saveS(); saveW(); saveT(); applyLayers(); set3D(!!S.t3d); flowSoon(0); thermSoon(true); refreshAll(); refreshHud(); updateCross(); gpsChip(); applyNight(); applyContours(); fetchStWx(true);
+    okA.push(saveS(), saveW(), saveT()); applyLayers(); set3D(!!S.t3d); flowSoon(0); thermSoon(true); refreshAll(); refreshHud(); updateCross(); gpsChip(); applyNight(); applyContours(); fetchStWx(true);
+    if (!okA.every(Boolean)) { fullT = 0; storFull(); return; }
+    if ((S.lang || 'auto') !== lang0) setTimeout(() => location.reload(), 1500); // the language is set when the app opens
     toast(`Restored settings, ${nw} waypoint${nw === 1 ? '' : 's'} and ${nt} track${nt === 1 ? '' : 's'}`);
   };
   rd.readAsText(file);
@@ -2541,7 +2578,8 @@ function importGpx(file) {
         const nm = [...t.children].find(c => c.tagName === 'name')?.textContent?.trim();
         tracks.push({ id: uid(), name: nm || 'Imported track', date: segs[0][0][3] || Date.now(), segs, ...trkStats(segs), c: COLORS[tracks.length % COLORS.length], vis: true }); nt++;
       }
-      saveW(); saveT(); rerender();
+      const ok = [saveW(), saveT()].every(Boolean); rerender();
+      if (!ok) { fullT = 0; storFull(); return; }
       toast(`Imported ${nw} waypoint${nw === 1 ? '' : 's'} and ${nt} track${nt === 1 ? '' : 's'}`);
     } catch { toast('That file could not be read as GPX'); }
   };
@@ -2625,7 +2663,7 @@ const FB_TIP = `<p class="sm"><b>Opened the link inside Facebook or Messenger?</
 const inviteText = () => `Here's Sam's Ultimate Hunting App: ${APP_URL}
 iPhone: open the link in Safari, tap ••• (or the Share button) › Share › Add to Home Screen › Add.
 Android: open it in Chrome, tap ⋮ › Add to Home screen › Install.
-Then always open it from the new icon. It's free for 7 days, then $25.00. Text Sam at 902-574-3543 for an access code.
+Then always open it from the new icon. It's free for 7 days. After that, text Sam at 902-574-3543 for an access code.
 How-to video: ${VIDS[0].u}
 What's new: ${VIDS[1].u}`;
 const G = (title, body, isNew) => `<details><summary>${title}${isNew ? '<span class="new">NEW</span>' : ''}</summary>${body}</details>`;
@@ -2635,7 +2673,7 @@ function guideHtml() {
       <li><b>Just look at the map</b> lets you browse without GPS. <b>Start GPS &amp; compass</b> turns everything on: allow location and motion so your arrow follows you and turns as you turn.</li>
       <li>Always open the app from its Home Screen icon. That's where your settings, waypoints and tracks are saved.</li>
       <li>The buttons along the bottom open panels like this one. Tap the <b>circled ✕</b> at the top of a panel, or the same button again, to close it.</li>
-      <li>The app is free for 7 days, then $25.00 to unlock it for good with an access code (see <b>Free trial &amp; access codes</b> below).</li></ul>`),
+      <li>The app is free for 7 days. After that, you need an access code to keep using it (see <b>Access codes</b> below).</li></ul>`),
     G('The main map', `<ul>
       <li>You're the <b>orange arrow</b>. It points the way your phone faces; the beam shows your view.</li>
       <li>The <b>GPS chip</b> (top left) shows how accurate your fix is: green under 10 m, yellow under 30 m, red is a weak signal.</li>
@@ -2696,6 +2734,16 @@ function guideHtml() {
       <li>In <b>Layers</b>, turn on <b>Contour lines</b>. They show once the screen covers about 10 km across or less. The thicker lines are labelled with their height.</li>
       <li>Lines close together mean steep ground; far apart means flat. Look for benches (a flat step on a slope, where the lines spread out), saddles (a low dip between two high points) and pinch points where the lines squeeze together.</li>
       <li>They're in feet if your elevation unit is feet (<b>More › Units</b>), otherwise in metres. They're made from the terrain map, so they work offline in a saved area.</li></ul>`, true),
+    G('Stand finder', `<ul>
+      <li>Drop a pin on the area you want to hunt and the app picks the best places for your stand. Open <b>Marks › 🎯 Find a stand spot</b>, or press and hold on the map and tap <b>Find the best stand near here</b>.</li>
+      <li>Use the crosshair, your GPS spot, or type the coordinates. Then set how far to look, where deer come from, the winds you usually get, and what you hunt with. <b>Fill in from the last 3 months here</b> looks up the real winds for you.</li>
+      <li>Already have bait or a food plot? Choose <b>I have bait or a food plot</b>, and it finds where to sit around it.</li>
+      <li>The orange glow shows the easiest routes for deer. <b>1</b> is the best spot, <b>2</b> and <b>3</b> are backups. Under each one, green winds are good there, yellow is borderline and red is wrong. Tap a wind to see where your scent goes, in yellow.</li>
+      <li><b>Why here?</b> gives the reasons and shows how your pin and your own stands compare. <b>Save stand</b> keeps it with its good winds already set.</li>
+      <li>It works on your phone and gives the same answer for the same settings. In much of southern Canada it uses laser-scanned ground and tree heights, so run it while you have a signal. It's an estimate: walk it and look for sign before you hang a stand.</li></ul>`, true),
+    G('Go to coordinates', `<ul>
+      <li>Tap <b>🔎</b> at the top left, then type or paste coordinates: decimal degrees, degrees/minutes/seconds, UTM, MGRS, or a Google Maps link.</li>
+      <li><b>Go there</b> flies the map to the spot and drops a marker. Tap the marker to save it, get directions, or find the best stand near it.</li></ul>`, true),
     G('Stand wind planner', `<ul>
       <li>Tap a tree stand or ground blind on the map (or in <b>Marks</b>), then tap <b>🧭 Good winds</b>.</li>
       <li>Tap every wind it hunts well in: the direction the wind blows <b>from</b>. Not sure? Tap where deer come from, and the app picks the winds that keep your scent off them.</li>
@@ -2722,7 +2770,7 @@ function guideHtml() {
       <li>Tap the red <b>SOS</b> button on the map. It shows your coordinates in big print to read to 911, with a button to call 911.</li>
       <li>Add the people to text under <b>Emergency contacts</b>. One tap opens a text to them with your location and a map link; you press Send.</li>
       <li>It also shows how much daylight is left, guides you back to your truck if you've marked it, and plays three loud whistle blasts, the signal for help.</li>
-      <li>The emergency screen still works after the free trial ends.</li></ul>`, true),
+      <li>The emergency screen always works, even when the app is waiting for an access code.</li></ul>`, true),
     G('Red night mode', `<ul>
       <li>Tap the <b>red eye button</b> on the right to turn the whole screen dim red, so it doesn't spoil your night vision or light up your face in the stand. Tap it again to go back.</li>
       <li>Set how dark it gets under <b>More › Night mode</b>, and turn your phone's own brightness down too.</li></ul>`, true),
@@ -2744,11 +2792,11 @@ function guideHtml() {
       <li>The compass uses True North to match the map. If it's off from a road you're lined up with, nudge the fine-tune slider.</li>
       <li>Settings save as soon as you change them. You can have the GPS start by itself when the app opens.</li>
       <li><b>Back up everything</b> makes one file of your settings, waypoints, tracks, areas, journal and emergency contacts to restore on a new phone. Export GPX for other GPS apps, or KMZ for Google Earth.</li></ul>`),
-    G('Free trial &amp; access codes', `<ul>
-      <li>The app is free for 7 days from the first time you open it. After that, it's <b>$25.00</b> to unlock it for good. <b>More</b> shows how many days are left.</li>
+    G('Access codes', `<ul>
+      <li>The app is free for 7 days from the first time you open it. After that, it asks for an access code. <b>More</b> shows how many days are left.</li>
       <li>To keep using it, text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or message him on FB.</li>
-      <li>Enter the code under <b>More</b>, or on the screen that appears when the trial ends. It unlocks the app for good on that phone.</li>
-      <li>Your waypoints and tracks stay on your phone, and you can save a backup of them even after the trial ends.</li></ul>`),
+      <li>Enter the code under <b>More</b>, or on the screen that appears after the 7 days. It unlocks the app for good on that phone.</li>
+      <li>Your waypoints and tracks stay on your phone, and you can save a backup of them even before you have a code.</li></ul>`),
     G('Before you head out', `<ul>
       <li>Save your hunting area under <b>Layers › Offline maps</b> while you have signal, so the whole map works in the woods with no service. (Maps you've looked at are kept too, but only the parts you viewed.)</li>
       <li>Add your emergency contacts on the <b>SOS</b> screen, and mark your truck when you park.</li>
@@ -2763,7 +2811,7 @@ function guideHtmlFr() {
       <li><b>Juste regarder la carte</b> permet de naviguer sans GPS. <b>Démarrer le GPS et la boussole</b> active tout : autorisez la position et le mouvement pour que votre flèche vous suive et tourne avec vous.</li>
       <li>Ouvrez toujours l'application à partir de son icône sur l'écran d'accueil. C'est là que vos réglages, repères et traces sont enregistrés.</li>
       <li>Les boutons en bas ouvrent des panneaux comme celui-ci. Touchez le <b>✕ encerclé</b> en haut d'un panneau, ou le même bouton encore, pour le fermer.</li>
-      <li>L'application est gratuite pendant 7 jours, puis 25,00 $ pour la débloquer pour de bon avec un code d'accès (voir <b>Essai gratuit et codes d'accès</b> plus bas).</li></ul>`),
+      <li>L'application est gratuite pendant 7 jours. Ensuite, il faut un code d'accès pour continuer à l'utiliser (voir <b>Codes d'accès</b> plus bas).</li></ul>`),
     G('La carte', `<ul>
       <li>Vous êtes la <b>flèche orange</b>. Elle pointe dans la direction de votre téléphone; le faisceau montre votre champ de vision.</li>
       <li>La <b>pastille GPS</b> (en haut à gauche) montre la précision de votre position : vert sous 10 m, jaune sous 30 m, rouge pour un signal faible.</li>
@@ -2824,6 +2872,16 @@ function guideHtmlFr() {
       <li>Dans <b>Couches</b>, activez <b>Courbes de niveau</b>. Elles apparaissent quand l'écran couvre environ 10 km de large ou moins. Les lignes plus épaisses indiquent leur altitude.</li>
       <li>Des lignes serrées veulent dire une pente raide; espacées, un terrain plat. Cherchez les replats (une marche plate dans une pente, où les lignes s'écartent), les cols (un creux entre deux sommets) et les passages étroits où les lignes se resserrent.</li>
       <li>Elles sont en pieds si votre unité d'altitude est le pied (<b>Plus › Unités</b>), sinon en mètres. Elles viennent de la carte du relief, alors elles fonctionnent hors ligne dans un secteur enregistré.</li></ul>`, true),
+    G('Trouver un mirador', `<ul>
+      <li>Placez un point dans le secteur que vous voulez chasser et l'application choisit les meilleurs endroits pour votre mirador. Ouvrez <b>Repères › 🎯 Trouver un mirador</b>, ou appuyez longuement sur la carte et touchez <b>Trouver le meilleur mirador près d'ici</b>.</li>
+      <li>Utilisez le réticule, votre position GPS, ou tapez les coordonnées. Réglez ensuite la distance de recherche, d'où arrivent les chevreuils, vos vents habituels et votre arme. <b>Remplir selon les 3 derniers mois ici</b> va chercher les vrais vents pour vous.</li>
+      <li>Vous avez déjà un appât ou une parcelle? Choisissez <b>J'ai un appât ou une parcelle</b>, et l'application trouve où vous installer autour.</li>
+      <li>La lueur orange montre les passages les plus faciles pour les chevreuils. <b>1</b> est le meilleur endroit, <b>2</b> et <b>3</b> sont d'autres choix. Sous chacun, les vents verts sont bons, les jaunes sont limites et les rouges sont mauvais. Touchez un vent pour voir où va votre odeur, en jaune.</li>
+      <li><b>Pourquoi ici?</b> donne les raisons et compare avec votre point et vos propres miradors. <b>Enregistrer</b> le garde avec ses bons vents déjà réglés.</li>
+      <li>Tout se calcule sur votre téléphone, et les mêmes réglages donnent toujours la même réponse. Dans une grande partie du sud du Canada, l'application utilise le terrain et la hauteur des arbres mesurés au laser : lancez-la quand vous avez du réseau. C'est une estimation : marchez-y et cherchez des signes avant d'installer un mirador.</li></ul>`, true),
+    G('Aller à des coordonnées', `<ul>
+      <li>Touchez <b>🔎</b> en haut à gauche, puis tapez ou collez des coordonnées : degrés décimaux, degrés/minutes/secondes, UTM, MGRS ou un lien Google Maps.</li>
+      <li><b>Y aller</b> déplace la carte et place un marqueur. Touchez le marqueur pour l'enregistrer, vous y rendre ou trouver le meilleur mirador tout près.</li></ul>`, true),
     G('Planificateur de vent pour miradors', `<ul>
       <li>Touchez un mirador ou une cache sur la carte (ou dans <b>Repères</b>), puis touchez <b>🧭 Bons vents</b>.</li>
       <li>Touchez chaque vent qui lui convient : la direction <b>d'où</b> souffle le vent. Pas certain? Touchez d'où arrivent les chevreuils, et l'application choisit les vents qui éloignent votre odeur.</li>
@@ -2850,7 +2908,7 @@ function guideHtmlFr() {
       <li>Touchez le bouton rouge <b>SOS</b> sur la carte. Il affiche vos coordonnées en gros caractères à lire au 911, avec un bouton pour appeler le 911.</li>
       <li>Ajoutez les personnes à texter sous <b>Contacts d'urgence</b>. Une touche ouvre un texto avec votre position et un lien vers la carte; vous n'avez qu'à l'envoyer.</li>
       <li>L'écran montre aussi combien de lumière il reste, vous guide jusqu'à votre camion si vous l'avez marqué, et fait trois coups de sifflet forts, le signal de détresse.</li>
-      <li>L'écran d'urgence fonctionne même après la fin de l'essai gratuit.</li></ul>`, true),
+      <li>L'écran d'urgence fonctionne toujours, même quand l'application attend un code d'accès.</li></ul>`, true),
     G('Mode nuit rouge', `<ul>
       <li>Touchez le <b>bouton œil rouge</b> à droite pour passer tout l'écran en rouge tamisé, pour ne pas nuire à votre vision de nuit ni éclairer votre visage dans le mirador. Touchez-le encore pour revenir.</li>
       <li>Réglez l'intensité sous <b>Plus › Mode nuit</b>, et baissez aussi la luminosité du téléphone.</li></ul>`, true),
@@ -2873,11 +2931,11 @@ function guideHtmlFr() {
       <li>Les réglages s'enregistrent dès que vous les changez. Vous pouvez faire démarrer le GPS tout seul à l'ouverture de l'application.</li>
       <li><b>Tout sauvegarder</b> crée un seul fichier avec vos réglages, repères, traces, zones, journal et contacts d'urgence, à restaurer sur un nouveau téléphone. Exportez en GPX pour d'autres apps GPS, ou en KMZ pour Google Earth.</li>
       <li><b>Langue :</b> l'application s'affiche en français quand votre téléphone est en français. Vous pouvez la changer sous <b>Plus › Langue</b>.</li></ul>`),
-    G('Essai gratuit et codes d\'accès', `<ul>
-      <li>L'application est gratuite pendant 7 jours à partir de la première ouverture. Ensuite, c'est <b>25,00 $</b> pour la débloquer pour de bon. <b>Plus</b> montre combien de jours il reste.</li>
+    G('Codes d\'accès', `<ul>
+      <li>L'application est gratuite pendant 7 jours à partir de la première ouverture. Ensuite, elle demande un code d'accès. <b>Plus</b> montre combien de jours il reste.</li>
       <li>Pour continuer à l'utiliser, textez Sam au <a href="sms:+19025743543" class="tel">902-574-3543</a> pour un code d'accès, ou écrivez-lui sur FB.</li>
-      <li>Entrez le code sous <b>Plus</b>, ou sur l'écran qui apparaît à la fin de l'essai. Il débloque l'application pour de bon sur ce téléphone.</li>
-      <li>Vos repères et vos traces restent sur votre téléphone, et vous pouvez en faire une sauvegarde même après la fin de l'essai.</li></ul>`),
+      <li>Entrez le code sous <b>Plus</b>, ou sur l'écran qui apparaît après les 7 jours. Il débloque l'application pour de bon sur ce téléphone.</li>
+      <li>Vos repères et vos traces restent sur votre téléphone, et vous pouvez en faire une sauvegarde même avant d'avoir un code.</li></ul>`),
     G('Avant de partir', `<ul>
       <li>Enregistrez votre secteur de chasse sous <b>Couches › Cartes hors ligne</b> pendant que vous avez du réseau, pour que toute la carte fonctionne en forêt sans service. (Les cartes que vous avez regardées sont gardées aussi, mais seulement les parties vues.)</li>
       <li>Ajoutez vos contacts d'urgence sur l'écran <b>SOS</b>, et marquez votre camion en vous stationnant.</li>
@@ -2888,7 +2946,7 @@ function guideHtmlFr() {
 const inviteTextFr = () => `Voici Sam's Ultimate Hunting App : ${APP_URL}
 iPhone : ouvrez le lien dans Safari, touchez ••• (ou le bouton Partager) › Partager › Sur l'écran d'accueil › Ajouter.
 Android : ouvrez-le dans Chrome, touchez ⋮ › Ajouter à l'écran d'accueil › Installer.
-Ouvrez-la ensuite toujours à partir de la nouvelle icône. C'est gratuit pendant 7 jours, puis 25,00 $. Textez Sam au 902-574-3543 pour un code d'accès.
+Ouvrez-la ensuite toujours à partir de la nouvelle icône. C'est gratuit pendant 7 jours. Ensuite, textez Sam au 902-574-3543 pour un code d'accès.
 Vidéo (en anglais) : ${VIDS[0].u}`;
 
 const invite = () => FR ? inviteTextFr() : inviteText();
@@ -2989,6 +3047,7 @@ const panels = {
       const list = sortedW();
       return `<h2>Waypoints</h2>
       <div class="row"><button class="btn pri grow" id="wHere">Mark my spot</button><button class="btn grow" id="wCross">Mark crosshair</button></div>
+      <div class="row"><button class="btn grow" id="wFind">🎯 Find a stand spot</button><button class="btn grow" id="wGoto">🔎 Go to coordinates</button></div>
       <p class="mute sm">Or press and hold anywhere on the map.</p>
       ${nav ? `<div class="callout">Heading to <b>${esc(nav.name)}</b> <button class="btn sm" id="wNavX">Stop</button></div>` : ''}
       ${!nav && wpts.some(w => w.type === 'truck') ? '<div class="row"><button class="btn grow" id="wTruck">🛻 Guide me back to the truck</button></div>' : ''}
@@ -2999,7 +3058,7 @@ const panels = {
       ${areasHtml()}`;
     },
     bind() {
-      $('wHere').onclick = markMe;
+      $('wHere').onclick = markMe; $('wFind').onclick = () => fdOpen(); $('wGoto').onclick = gotoOpen;
       $('wCross').onclick = () => { const c = map.getCenter(); newWpAt([c.lng, c.lat]); };
       $('wNavX') && ($('wNavX').onclick = () => { navStop(); rerender(); });
       $('wTruck') && ($('wTruck').onclick = () => { const h = me ? [me.lon, me.lat] : null, ts = wpts.filter(w => w.type === 'truck').sort((a, b) => h ? dist(h, [a.lon, a.lat]) - dist(h, [b.lon, b.lat]) : b.t - a.t); navTo({ name: ts[0].name, lon: ts[0].lon, lat: ts[0].lat }); });
@@ -3197,7 +3256,7 @@ const panels = {
     html() {
       const preset = S.dUnit === 'auto-m' && S.aUnit === 'm' && S.sUnit === 'kmh' && S.tUnit === 'c' ? 'metric' : S.dUnit === 'auto-yd' && S.aUnit === 'ft' && S.sUnit === 'mph' && S.tUnit === 'f' ? 'imperial' : '';
       return `<h2>Tools &amp; settings</h2>
-      ${(g => g.unlocked ? '<p class="sm mute">✓ Unlocked with an access code.</p>' : `<div class="kv"><span>Free trial</span><b>${leftText(g.left)} left</b></div>
+      ${(g => g.unlocked ? '<p class="sm mute">✓ Unlocked with an access code.</p>' : `<div class="kv"><span>Code needed in</span><b>${leftText(g.left)}</b></div>
       <div class="row"><input id="acCode" class="grow" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Access code" aria-label="Access code" maxlength="12"><button class="btn" id="acGo">Unlock</button></div>
       <p class="mute sm" id="acMsg">Text Sam at <a href="sms:+19025743543" class="tel">902-574-3543</a> for an Access Code or Message on FB</p>`)(trialState())}
       <div class="row"><button class="btn grow" id="mMeas">${ICON.ruler} Measure distance &amp; area</button></div>
@@ -3208,6 +3267,7 @@ const panels = {
       <div class="lab"><span>How dark</span><b id="nDimV">${Math.round(S.nightDim * 100)}%</b></div><input type="range" id="nDimSl" min="0" max="85" step="5" value="${Math.round(S.nightDim * 100)}" aria-label="Night mode darkness">
       <p class="mute sm">The red eye button on the map turns it on and off. Turn your phone's own brightness down too.</p>
       <h3>Coordinates</h3>
+      <div class="row"><button class="btn grow" id="mGoto">🔎 Go to coordinates</button><button class="btn grow" id="mFind">🎯 Find a stand spot</button></div>
       ${seg('fmtSeg', FMTS, S.coord)}
       <div class="kv"><span>Me</span><b id="cMe" class="mono">—</b><button class="btn sm" id="cpMe">Copy</button></div>
       <div class="kv"><span>Crosshair</span><b id="cCr" class="mono">—</b><button class="btn sm" id="cpCr">Copy</button></div>
@@ -3236,12 +3296,12 @@ const panels = {
       <div class="row"><button class="btn grow" id="bExp">Export GPX</button><button class="btn grow" id="bKmz">Export KMZ</button><label class="btn grow">Import GPX<input type="file" id="bImp" class="vh"></label></div>
       <div class="row"><button class="btn red grow" id="bDel">Delete all my data</button></div>
       <p class="mute sm">A backup file holds your settings, waypoints, tracks, areas, journal, blood trails and emergency contacts; save it to Files or iCloud Drive and restore it on a new phone. GPX opens in most GPS apps; KMZ opens in Google Earth. Waypoints and tracks are kept on this phone only, and removing the app from your Home Screen erases them, so back up now and then.</p>
-      <p class="mute sm">Data: imagery and topo © Esri and partners · historical imagery: Esri World Imagery Wayback · elevation: AWS Terrain Tiles · weather: Open-Meteo.com · land: ${esc([...new Set([...LD, ...VQ].map(d => d.by))].join(' · '))} · province outlines: Natural Earth · magnetic model: NOAA WMM2025.</p>`;
+      <p class="mute sm">Data: imagery and topo © Esri and partners · historical imagery: Esri World Imagery Wayback · elevation: AWS Terrain Tiles; stand finder: Natural Resources Canada laser terrain (HRDEM) and CanVec map · weather: Open-Meteo.com · land: ${esc([...new Set([...LD, ...VQ].map(d => d.by))].join(' · '))} · province outlines: Natural Earth · magnetic model: NOAA WMM2025.</p>`;
     },
     bind() {
       const unitsChanged = () => { saveS(); rerender(); refreshHud(); updateCross(); gpsChip(); recChip(); drawMeas(); navUpdate(); if (S.contours) applyContours(); };
       if ($('acGo')) { const go = async () => { if (await tryCode($('acCode').value, 'acMsg')) rerender(); }; $('acGo').onclick = go; $('acCode').onkeydown = e => { if (e.key === 'Enter') go(); }; }
-      $('mMeas').onclick = measStart;
+      $('mMeas').onclick = measStart; $('mGoto').onclick = gotoOpen; $('mFind').onclick = () => fdOpen();
       $('mDraw').onclick = () => drwStart();
       $('mSos').onclick = sosOpen;
       onChk('nightOn', v => { S.night = v; saveS(); applyNight(); });
@@ -3264,7 +3324,8 @@ const panels = {
       $('sSave').onclick = () => { toast(saveS() ? 'Settings saved on this phone' : 'Could not save: phone storage is full'); };
       $('sReset').onclick = async () => {
         if (!(await ask('Put every setting back to how it was when the app was new? Waypoints and tracks are kept.', 'Reset'))) return;
-        Object.assign(S, DEF); saveS(); applyLayers(); set3D(false); flowSoon(0); thermSoon(true); unitsChanged(); toast('Settings reset');
+        const lang0 = S.lang || 'auto'; Object.assign(S, DEF); saveS(); applyLayers(); set3D(false); flowSoon(0); thermSoon(true); unitsChanged(); applyNight(); applyContours(); drawJ(); solNow(); toast('Settings reset');
+        if (lang0 !== 'auto') setTimeout(() => location.reload(), 1200);
       };
       $('bAll').onclick = backupAll;
       $('bRes').onchange = e => { const f = e.target.files[0]; if (f) restoreBackup(f); e.target.value = ''; };
@@ -3335,12 +3396,14 @@ function pressMenu(ll) {
   showModal(`<h2>This spot</h2><p class="mono">${esc(fmtC(p[1], p[0]))}</p>${me ? `<p><b>${fDist(dist([me.lon, me.lat], p))}</b> from you, bearing <b>${Math.round(b)}° ${card(b)}</b></p>` : ''}
     <div class="row"><button class="btn pri grow" id="pWp">Drop waypoint</button><button class="btn grow" id="pGo">Go here</button></div>
     <div class="row"><button class="btn grow" id="pLand">Whose land is this?</button><button class="btn grow" id="pCp">Copy coordinates</button></div>
+    <div class="row"><button class="btn grow" id="pFind">🎯 Find the best stand near here</button></div>
     <div class="row"><button class="btn grow" id="pLog">Log a sighting here</button><button class="btn grow" id="pGe">🌍 Google Earth</button></div>
     <div id="pOut"></div><div class="row"><button class="btn grow" id="pX">Close</button></div>`, () => {
     $('pWp').onclick = () => newWpAt(p);
     $('pGo').onclick = () => navTo({ name: 'Dropped point', lon: p[0], lat: p[1] });
     $('pLand').onclick = () => landCheck(p, $('pOut'));
     $('pCp').onclick = () => copy(fmtC(p[1], p[0]));
+    $('pFind').onclick = () => fdOpen(p);
     $('pLog').onclick = () => logJ(null, { p });
     $('pGe').onclick = () => openEarth(p);
     $('pX').onclick = closeModal;
@@ -3413,7 +3476,7 @@ async function fetchStWx(force) {
   stBusy = true;
   try {
     const u = `https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p => p[1].toFixed(4)).join(',')}&longitude=${pts.map(p => p[0].toFixed(4)).join(',')}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timeformat=unixtime&timezone=auto&forecast_days=4`;
-    const r = await fetch(u); if (!r.ok) throw new Error(r.status);
+    const r = await fetch(u, { signal: abortIn(15000) }); if (!r.ok) throw new Error(r.status);
     let j = await r.json(); if (!Array.isArray(j)) j = [j];
     stWx = { t: Date.now(), sig, pts: j.map((x, i) => ({ p: pts[i], h: { t: x.hourly.time.map(v => v * 1000), ws: x.hourly.wind_speed_10m, wd: x.hourly.wind_direction_10m, wg: x.hourly.wind_gusts_10m } })) };
     LS.set('suha.stwx', stWx);
@@ -3458,7 +3521,7 @@ function winRate(w, win) {
 const WC = { g: '#34c759', y: '#ffcc00', r: '#ff453a' };
 function standsHtml() {
   const ss = wpts.filter(isStand);
-  if (!ss.length) return `<h3>Your stands</h3><p class="mute sm">Mark your tree stands and blinds in <b>Marks</b>, then tap one and set the winds it hunts well in. The app then rates every stand for the next few hunts and picks the best one.</p>`;
+  if (!ss.length) return `<h3>Your stands</h3><p class="mute sm">Mark your tree stands and blinds in <b>Marks</b> (or tap <b>🎯 Find a stand spot</b> there), then tap one and set the winds it hunts well in. The app then rates every stand for the next few hunts and picks the best one.</p>`;
   const ws_ = ss.filter(hasWinds), here = me ? [me.lon, me.lat] : null;
   let best = '';
   if (ws_.length) {
@@ -3572,7 +3635,7 @@ function offFrameTxt() {
   set('offTxt', `${w.toFixed(1)} × ${h.toFixed(1)} km · about ${nf(c.n)} tiles, ${fMB(c.mb)} at Sharp detail${c.n > OFF_MAX ? ' · too big: zoom in' : ''}`);
 }
 function offFrameStart() {
-  closeSheet(); setFollow(0); offFr = true; document.body.classList.add('framing');
+  closeSheet(); fdClose(); setFollow(0); offFr = true; document.body.classList.add('framing');
   if (map.getPitch() > 0) map.easeTo({ pitch: 0, duration: 400 });
   $('offFrame').hidden = false; $('offBar').hidden = false; vis('offl', true); offFrameTxt();
 }
@@ -3704,12 +3767,13 @@ function applyNight() {
 let actx = null;
 function tone(f, ms, at = 0, vol = 0.9, type = 'square') {
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume();
     const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + at / 1000;
     o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.02); g.gain.setValueAtTime(vol, t0 + ms / 1000 - 0.03); g.gain.linearRampToValueAtTime(0, t0 + ms / 1000);
     o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + ms / 1000 + 0.02);
   } catch {}
 }
+const audioOn = () => tone(200, 60, 0, 0.0001, 'sine'); // iPhone only allows sound that was first started by a tap, so a tap gets the later beep ready
 const whistle = () => { for (let k = 0; k < 3; k++) tone(3150, 900, k * 1500, 1, 'square'); };
 const beep = () => { tone(880, 180, 0, 0.6, 'sine'); tone(1320, 220, 240, 0.6, 'sine'); };
 
@@ -3757,7 +3821,7 @@ function sosBuild() {
   $('sosAdd').onclick = () => {
     const n = $('sosN').value.trim(), p = $('sosP').value.trim();
     if (!n || p.replace(/\D/g, '').length < 7) { toast('Enter a name and a phone number'); return; }
-    sosCts.push({ n, p }); LS.set('suha.sos', sosCts); sosBuild(); sosUpd(); toast('Contact saved');
+    sosCts.push({ n, p }); keep('suha.sos', sosCts); sosBuild(); sosUpd(); toast('Contact saved');
   };
   if ($('sosTruck')) $('sosTruck').onclick = () => { sosClose(); const h = me ? [me.lon, me.lat] : null, ts = wpts.filter(w => w.type === 'truck').sort((a, b) => h ? dist(h, [a.lon, a.lat]) - dist(h, [b.lon, b.lat]) : b.t - a.t); navTo({ name: ts[0].name, lon: ts[0].lon, lat: ts[0].lat }); };
   $('sosWh').onclick = whistle;
@@ -3810,8 +3874,7 @@ function parseShared(s) { // a link from Share, or plain coordinates like 45.961
   s = String(s || '');
   const m = /#wp=([A-Za-z0-9_-]+)/.exec(s);
   if (m) { try { const j = JSON.parse(ub64u(m[1])), lat = +j.a, lon = +j.o; if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !bad(lat) && !bad(lon)) return { name: String(j.n || 'Shared spot').slice(0, 60), type: TY[j.y] ? j.y : 'pin', lat, lon, notes: String(j.d || '').slice(0, 300) }; } catch {} }
-  const c = /(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})/.exec(s);
-  if (c && Math.abs(+c[1]) <= 90 && Math.abs(+c[2]) <= 180) return { name: 'Shared spot', type: 'pin', lat: +c[1], lon: +c[2], notes: '' };
+  const c = parseC(s); if (c) return { name: 'Shared spot', type: 'pin', lat: c.lat, lon: c.lon, notes: '' };
   return null;
 }
 function offerShared(sp, link) {
@@ -3945,7 +4008,7 @@ async function jFill() { // fill in the weather for entries logged with no forec
     for (const e of todo) { const k = `${Math.round(e.p[1] * 10)},${Math.round(e.p[0] * 10)}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
     for (const es of groups.values()) {
       const p = es[0].p, days = clamp(Math.ceil((now - Math.min(...es.map(e => e.t))) / 864e5) + 1, 1, 92);
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p[1].toFixed(3)}&longitude=${p[0].toFixed(3)}&hourly=temperature_2m,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timeformat=unixtime&past_days=${days}&forecast_days=1`);
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p[1].toFixed(3)}&longitude=${p[0].toFixed(3)}&hourly=temperature_2m,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timeformat=unixtime&past_days=${days}&forecast_days=1`, { signal: abortIn(20000) });
       if (!r.ok) continue;
       const H = (await r.json()).hourly, T = H.time.map(x => x * 1000);
       const at = (a, t) => { let bi = -1, bd = Infinity; for (let i = 0; i < T.length; i++) { const d = Math.abs(T[i] - t); if (d < bd) { bd = d; bi = i; } } return bi >= 0 && bd <= 90 * 6e4 && a[bi] != null ? a[bi] : null; };
@@ -3981,12 +4044,12 @@ function jCsv() {
     const d = new Date(e.t), w = e.w || {};
     rows.push([localDay(e.t), `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, (JK[e.k] || JK.note)[0], e.c?.b || 0, e.c?.d || 0, e.c?.f || 0, e.c?.u || 0, ACTS.find(a => a[0] === e.act)?.[1].replace('—', '') || '', e.dir != null ? DIR8[e.dir] : '', e.p[1], e.p[0], wpts.find(x => x.id === e.st)?.name || '', w.wd ?? '', w.ws ?? '', w.wg ?? '', w.temp ?? '', w.pr ?? '', w.d3 ?? '', w.cloud ?? '', Math.round(moon(e.t).ill * 100), e.notes || '']);
   }
-  saveFile(`sams-hunting-journal-${localDay()}.csv`, rows.map(r => r.map(q).join(',')).join('\n') + '\n', 'text/csv');
+  saveFile(`sams-hunting-journal-${localDay()}.csv`, '\ufeff' + rows.map(r => r.map(q).join(',')).join('\n') + '\n', 'text/csv');
 }
 
 /* ---------- blood trail ---------- */
 let bt = LS.get('suha.bt', null), bts = LS.get('suha.bts', []), btView = null, btStep = null;
-const saveBt = () => { LS.set('suha.bt', bt); drawBt(); btBar(); };
+const saveBt = () => { keep('suha.bt', bt); drawBt(); btBar(); };
 const btLast = t => [...(t?.drops || [])].reverse().find(d => d.a !== 'x');
 function btLen(t = bt) { const pts = [t.hit, ...t.drops.map(d => d.p)].filter(Boolean); let s = 0; for (let i = 1; i < pts.length; i++) s += dist(pts[i - 1], pts[i]); return s; }
 function drawBt() {
@@ -4002,7 +4065,7 @@ function drawBt() {
   src.setData({ type: 'FeatureCollection', features: F });
 }
 function btStart(o = {}) {
-  closeModal(); closeSheet();
+  closeModal(); closeSheet(); fdClose();
   if (bt) { btBar(); return; }
   bt = { id: uid(), t: Date.now(), name: `Blood trail ${fDate(Date.now())}`, shot: o.shot || null, hit: null, wait: null, drops: [] };
   btStep = bt.shot ? 'hit' : 'shot'; btView = null;
@@ -4013,17 +4076,17 @@ function btHitStep() { btStep = 'hit'; setFollow(0); crossVis(); if (bt.shot) ma
 const hereOrCross = () => { if (me && me.acc <= 30 && Date.now() - (me.rx || me.t) < 20000) return { p: [me.lon, me.lat], gps: true }; const c = map.getCenter(); return { p: [c.lng, c.lat], gps: false }; };
 function btDrop(a) {
   if (!bt) return;
-  let p;
+  let p, gps = false;
   if (S.bdAt === 'cross') { const c = map.getCenter(); p = [c.lng, c.lat]; }
-  else { const h = hereOrCross(); p = h.p; if (!h.gps) toast(me ? `Weak GPS (±${fAcc(me.acc)}), so marked at the crosshair` : 'No GPS fix, so marked at the crosshair'); }
+  else { const h = hereOrCross(); p = h.p; gps = h.gps; if (!gps) toast(me ? me.acc <= 30 ? 'GPS stopped updating, so marked at the crosshair' : `Weak GPS (±${fAcc(me.acc)}), so marked at the crosshair` : 'No GPS fix, so marked at the crosshair'); }
   bt.drops.push({ p: [+p[0].toFixed(7), +p[1].toFixed(7)], t: Date.now(), a }); saveBt();
-  if (S.bdAt !== 'cross' && me && me.acc <= 30) toast(a === 'x' ? 'Marked where the trail ran out' : a === 'h' ? 'Heavy blood marked' : 'Blood marked');
+  if (gps) toast(a === 'x' ? 'Marked where the trail ran out' : a === 'h' ? 'Heavy blood marked' : 'Blood marked');
 }
 function btSave(found) {
   if (!bt) return;
-  const keep = bt.drops.length || bt.hit;
+  const any = bt.drops.length || bt.hit;
   bt.end = Date.now(); bt.found = !!found;
-  if (keep) { bts.push(bt); LS.set('suha.bts', bts); }
+  if (any) { bts.push(bt); keep('suha.bts', bts); }
   bt = null; btStep = null; saveBt(); crossVis();
 }
 function btFound() {
@@ -4055,7 +4118,7 @@ function btBar() {
   } else if (btStep === 'wait') {
     b.innerHTML = `<div class="t">🩸 How long before you follow up?</div><div class="sm mute" style="margin:0 2px 4px">Common advice: 30 min or more for a heart or lung hit, 4 h or more for liver, 8 to 12 h for a gut hit. Not sure? Wait longer.</div>
       <div class="row">${chip('bw0', 'Go now')}${chip('bw30', '30 min')}${chip('bw60', '1 h')}${chip('bw240', '4 h')}${chip('bw480', '8 h')}</div>`;
-    for (const m of [0, 30, 60, 240, 480]) $('bw' + m).onclick = () => { bt.wait = m ? Date.now() + m * 6e4 : null; bt.waitDone = !m; btStep = null; saveBt(); if (!rec) recStart(); if (m) toast(`Timer set for ${m < 60 ? m + ' min' : m / 60 + ' h'}. The app beeps when it's time (keep it open).`); };
+    for (const m of [0, 30, 60, 240, 480]) $('bw' + m).onclick = () => { audioOn(); bt.wait = m ? Date.now() + m * 6e4 : null; bt.waitDone = !m; btStep = null; saveBt(); if (!rec) recStart(); if (m) toast(`Timer set for ${m < 60 ? m + ' min' : m / 60 + ' h'}. The app beeps when it's time (keep it open).`); };
   } else {
     b.innerHTML = `<div class="t s1" id="btS"></div>
       <div class="row">${chip('btD', '＋ Blood', 'background:#b3261e;color:#fff')}${chip('btH', '＋ Lots')}${chip('btX', 'Lost it')}${chip('btU', 'Undo')}</div>
@@ -4097,6 +4160,501 @@ function showBtTrail(t) {
   });
 }
 
+
+/* ---------- coordinates typed or pasted in any common form ---------- */
+const L2 = (en, fr) => FR ? fr : en;
+function fromUTM(zone, band, E, N) { // WGS84, the reverse of toUTM
+  const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), south = band && band.toUpperCase() < 'N';
+  const M = (south ? N - 1e7 : N) / k0, mu = M / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+  const p1 = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 * e1 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
+  const s = Math.sin(p1), c = Math.cos(p1), t = Math.tan(p1), C1 = ep2 * c * c, T1 = t * t, w = 1 - e2 * s * s, N1 = a / Math.sqrt(w), R1 = a * (1 - e2) / (w * Math.sqrt(w)), D = (E - 5e5) / (N1 * k0);
+  const lat = p1 - (N1 * t / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D ** 6 / 720);
+  const lon = ((zone - 1) * 6 - 177) * rad + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D ** 5 / 120) / c;
+  return { lat: lat * deg, lon: lon * deg };
+}
+function fromMGRS(zone, band, sq, e, n) {
+  const st = ((zone - 1) % 6) + 1, ci = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'][(st - 1) % 3].indexOf(sq[0]), ri = 'ABCDEFGHJKLMNPQRSTUV'.indexOf(sq[1]);
+  if (ci < 0 || ri < 0) return null;
+  const E = (ci + 1) * 1e5 + e, bi = 'CDEFGHJKLMNPQRSTUVWX'.indexOf(band); if (bi < 0) return null;
+  let N = ((ri - (st % 2 === 0 ? 5 : 0) + 20) % 20) * 1e5 + n;
+  const lo = toUTM(-80 + bi * 8 + 0.0001, (zone - 1) * 6 - 177).N - (bi < 10 ? 0 : 0); // the southern edge of the band
+  while (N < lo - 1e5) N += 2e6;
+  return fromUTM(zone, band, E, N);
+}
+// Reads decimal degrees, degrees/minutes/seconds, UTM, MGRS and map links. west: a longitude typed without its minus sign.
+function parseC(txt) {
+  let s = String(txt || '').replace(/[\u2032\u2019\u2018\u00b4`]/g, "'").replace(/''/g, '"').replace(/[\u2033\u201c\u201d]/g, '"').replace(/[\u00ba\u02da]/g, '°').replace(/[\u2212\u2013\u2014]/g, '-').replace(/[\u00a0\u202f\t]/g, ' ').replace(/%2C/gi, ',').trim();
+  const ok = (lat, lon, west) => {
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
+    if (west === undefined && lon >= 52 && lon <= 141.5 && lat >= 41 && lat <= 84) return { lat, lon: -lon, west: true }; // Canada is all west
+    return { lat, lon };
+  };
+  let m = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(s) || /[?&](?:q|query|ll|sll|daddr|destination|center|cp)=(?:loc:)?(-?\d+(?:\.\d+)?),\s*\+?(-?\d+(?:\.\d+)?)/i.exec(s) || /@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(s);
+  if (m) return ok(+m[1], +m[2], false);
+  m = /(?:^|[^\w.])(\d{1,2})\s*([C-HJ-NP-X])\s*([A-HJ-NP-Z]{2})\s*(\d{4,5})\s*(\d{4,5})(?![\d.])/i.exec(s) || /(?:^|[^\w.])(\d{1,2})\s*([C-HJ-NP-X])\s*([A-HJ-NP-Z]{2})\s*(\d{6}|\d{8}|\d{10})(?!\d)/i.exec(s);
+  if (m && +m[1] >= 1 && +m[1] <= 60) {
+    let e = m[4], n = m[5]; if (n === undefined) { const h = e.length / 2; n = e.slice(h); e = e.slice(0, h); }
+    if (e.length === n.length) { const k = 10 ** (5 - e.length), r = fromMGRS(+m[1], m[2].toUpperCase(), m[3].toUpperCase(), +e * k, +n * k); if (r) return ok(r.lat, r.lon, false); }
+  }
+  m = /(?:^|[^\w.])(\d{1,2})\s*([C-HJ-NP-X])?[\s,]+(\d{6})(?:\.\d+)?\s*m?\s*[EO]?[\s,]+(\d{7})(?:\.\d+)?\s*m?\s*N?/i.exec(s);
+  if (m && +m[1] >= 1 && +m[1] <= 60) { const r = fromUTM(+m[1], (m[2] || 'T').toUpperCase(), +m[3], +m[4]); return ok(r.lat, r.lon, false); }
+  if (/^-?\d{1,3},\d{2,}°?\s*[NS]?\s*[,;\s]\s*-?\d{1,3},\d{2,}°?\s*[EWO]?$/i.test(s)) s = s.replace(/(\d),(\d)/g, '$1.$2'); // 46,0174 -60,3379
+  const hemi = (la, h1, lo, h2) => { let a = +la, b = +lo; if (!h1 && !h2 && a <= -52 && a >= -141.5 && b >= 41 && b <= 84) [a, b] = [b, a]; /* longitude first */ if (/s/i.test(h1 || '')) a = -Math.abs(a); if (/[wo]/i.test(h2 || '')) b = -Math.abs(b); return ok(a, b, h2 ? false : undefined); };
+  m = /(-?\d{1,2}\.\d{3,})\s*°?\s*([NS])?\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})\s*°?\s*([EWO])?(?![\w.])/i.exec(s);
+  if (m) { const r = hemi(m[1], m[2], m[3], m[4]); if (r) return r; }
+  // degrees, minutes and seconds with any marks between them: 2, 4 or 6 numbers, and N/S E/W/O
+  const t = s.replace(/\b(lat(itude)?|lon(g(itude)?)?|lng|nord|north|sud|south|ouest|west|est|east|deg|min|sec|gps)\b\.?/gi, w => ({ n: 'N', s: /^sec/i.test(w) ? ' ' : 'S', o: 'W', w: 'W', e: 'E' })[w[0].toLowerCase()] || ' ');
+  if (/[^\d\s.,;:°'"+\-NSEWOnsewo/()]/.test(t)) return null;
+  const nums = t.match(/-?\d+(?:\.\d+)?/g) || [], hs = t.match(/[NSEWO]/gi) || [], k = nums.length / 2;
+  if (![1, 2, 3].includes(k)) return null;
+  const val = a => { const d = +a[0], mi = +(a[1] || 0), se = +(a[2] || 0); if (mi < 0 || se < 0 || mi >= 60 || se >= 60) return NaN; const v = Math.abs(d) + mi / 60 + se / 3600; return /^-/.test(a[0]) ? -v : v; };
+  let a = val(nums.slice(0, k)), b = val(nums.slice(k)); if (bad(a) || bad(b)) return null;
+  let h1 = hs[0], h2 = hs[1];
+  if (h1 && /[EWO]/i.test(h1)) { [a, b] = [b, a]; [h1, h2] = [h2, h1]; }              // longitude first, with letters
+  return hemi(a, h1, b, h2);
+}
+
+/* ---------- go to coordinates ---------- */
+let gotoMk = null;
+function gotoPin(p) { // a temporary marker: tap it for the spot's menu
+  gotoMk?.remove(); gotoMk = null; if (!p) return;
+  const el = document.createElement('div'); el.className = 'gotoMk'; el.innerHTML = '<svg viewBox="0 0 32 42" width="32" height="42"><path d="M16 1C8 1 2 7 2 15c0 10 14 26 14 26s14-16 14-26C30 7 24 1 16 1z" fill="#ff6b1a" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15" r="5" fill="#fff"/></svg>';
+  for (const ev of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(ev, e => e.stopPropagation());
+  el.addEventListener('click', e => { e.stopPropagation(); pressMenu({ lng: p[0], lat: p[1] }); });
+  gotoMk = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(p).addTo(map);
+}
+const cSay = r => { // what the app read, so a typing mistake shows before you go there
+  const p = [r.lon, r.lat], here = me ? [me.lon, me.lat] : null;
+  return `${fmtC(r.lat, r.lon, S.coord === 'dd' ? 'dms' : 'dd')}${here && dist(here, p) >= 5 ? ` · ${fDist(dist(here, p))} ${card(brg(here, p))} ${L2('of you', 'de vous')}` : ''}${r.west ? L2(' · read as West', ' · lu comme Ouest') : ''}`;
+};
+function gotoOpen() {
+  showModal(`<h2>🔎 ${L2('Go to coordinates', 'Aller à des coordonnées')}</h2>
+    <label>${L2('Coordinates', 'Coordonnées')}<input id="gcT" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="46.01738, -60.33792"></label>
+    <p class="sm mono" id="gcSay"></p>
+    <div class="row"><button class="btn grow" id="gcP">${L2('Paste', 'Coller')}</button><button class="btn pri grow" id="gcGo">${L2('Go there', 'Y aller')}</button></div>
+    <div class="row"><button class="btn grow" id="gcF">🎯 ${L2('Find the best stand near there', 'Trouver le meilleur mirador près de là')}</button></div>
+    <div class="row"><button class="btn grow" id="gcW">${L2('Save as a waypoint', 'Enregistrer comme repère')}</button><button class="btn grow" id="gcX">${L2('Cancel', 'Annuler')}</button></div>
+    <p class="sm mute">${L2('Type or paste decimal degrees, degrees/minutes/seconds, UTM, MGRS or a Google Maps link.', 'Tapez ou collez des degrés décimaux, degrés/minutes/secondes, UTM, MGRS ou un lien Google Maps.')}</p>`, () => {
+    const read = () => { const v = $('gcT').value.trim(), r = parseC(v); $('gcSay').textContent = !v ? '' : r ? '✓ ' + cSay(r) : L2("Can't read that yet. Example: 46.01738, -60.33792", 'Illisible pour le moment. Exemple : 46.01738, -60.33792'); $('gcSay').className = `sm mono ${!v ? '' : r ? 'ok' : 'warn'}`; return r; };
+    const need = f => () => { const r = read(); if (r) f(r); else toast(L2("Those don't look like coordinates", 'Ça ne ressemble pas à des coordonnées')); };
+    $('gcT').oninput = read; $('gcT').onkeydown = e => { if (e.key === 'Enter') $('gcGo').onclick(); };
+    $('gcP').onclick = async () => { try { $('gcT').value = (await navigator.clipboard.readText()).trim(); read(); } catch { toast(L2('Press and hold in the box, then tap Paste', 'Appuyez longuement dans la case, puis touchez Coller')); } };
+    $('gcGo').onclick = need(r => { closeModal(); closeSheet(); setFollow(0); gotoPin([r.lon, r.lat]); map.flyTo({ center: [r.lon, r.lat], zoom: Math.max(map.getZoom(), 15.5), duration: 900 }); });
+    $('gcF').onclick = need(r => fdOpen([r.lon, r.lat]));
+    $('gcW').onclick = need(r => { newWpAt([r.lon, r.lat]); map.jumpTo({ center: [r.lon, r.lat], zoom: Math.max(map.getZoom(), 15) }); setFollow(0); });
+    $('gcX').onclick = closeModal; $('gcT').focus();
+  });
+}
+
+/* ---------- laser-scanned terrain (Natural Resources Canada, HRDEM mosaic) ----------
+   Bare-ground height and treetop height, one national set of big map files. Only the few pieces needed are downloaded:
+   the file's index says where each 512 × 512 piece sits, and the 4 m version is plenty for a 10 m grid. */
+const HRD = 'https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-mosaic-1m/', cogH = new Map();
+async function byteRange(u, a, n, sig) { const r = await fetch(u, { headers: { Range: `bytes=${a}-${a + n - 1}` }, signal: sig }); if (r.status !== 206) throw new Error('range ' + r.status); return r.arrayBuffer(); }
+function lzw(src, outLen) { // TIFF LZW. Every new code is "the last string plus one more byte", which already sits in the output
+  const out = new Uint8Array(outLen), off = new Int32Array(4097), len = new Int32Array(4097);
+  let o = 0, i = 0, buf = 0, nb = 0, w = 9, next = 258, po = 0, pl = 0;
+  while (o < outLen) {
+    while (nb < w && i < src.length) { buf = ((buf << 8) | src[i++]) >>> 0; nb += 8; }
+    if (nb < w) break;
+    const c = (buf >>> (nb - w)) & ((1 << w) - 1); nb -= w; buf &= (1 << nb) - 1;
+    if (c === 257) break;
+    if (c === 256) { w = 9; next = 258; pl = 0; continue; }
+    if (pl && next < 4097) { off[next] = po; len[next] = pl + 1; next++; }
+    const st = o; let n = 1;
+    if (c < 256) out[o++] = c;
+    else { n = len[c]; let q = off[c]; const e = Math.min(outLen, o + n); while (o < e) out[o++] = out[q++]; }
+    po = st; pl = n;
+    if (next >= (1 << w) - 1 && w < 12) w++;
+  }
+  return out;
+}
+async function cogOpen(u, sig) { // the 4 m version's index
+  if (cogH.has(u)) return cogH.get(u);
+  const b = await byteRange(u, 0, 8192, sig), d = new DataView(b), U = p => Number(d.getBigUint64(p, true));
+  if (d.getUint16(0, true) !== 0x4949 || d.getUint16(2, true) !== 43) throw new Error('not a map file');
+  let at = U(8), full = 0;
+  for (let k = 0; at && at + 8 < b.byteLength && k < 12; k++) {
+    const n = U(at), T = {}; if (at + 8 + n * 20 + 8 > b.byteLength) break;
+    for (let i = 0; i < n; i++) { const e = at + 8 + i * 20, ty = d.getUint16(e + 2, true); T[d.getUint16(e, true)] = ty === 3 ? d.getUint16(e + 12, true) : ty === 4 ? (U(e + 4) === 1 ? d.getUint32(e + 12, true) : U(e + 12)) : U(e + 12); }
+    if (!k) full = T[256];
+    if (Math.round(full / T[256]) === 4) { if (T[259] !== 5 || T[322] !== 512 || T[258] !== 32) throw new Error('layout'); const h = { u, k: 4, w: Math.ceil(T[256] / 512), off: T[324], cnt: T[325], size: T[256] }; cogH.set(u, h); return h; }
+    at = U(at + 8 + n * 20);
+  }
+  throw new Error('no overview');
+}
+async function cogTiles(h, x0, y0, x1, y1, sig) { // the pieces covering a window of 4 m pixels → a reader
+  const a = x0 >> 9, b = y0 >> 9, c = x1 >> 9, d = y1 >> 9, i0 = b * h.w + a, i1 = d * h.w + c;
+  const [ob, cb] = await Promise.all([byteRange(h.u, h.off + i0 * 8, (i1 - i0 + 1) * 8, sig), byteRange(h.u, h.cnt + i0 * 4, (i1 - i0 + 1) * 4, sig)]);
+  const O = new DataView(ob), C = new DataView(cb), T = new Map(), jobs = [];
+  for (let ty = b; ty <= d; ty++) for (let tx = a; tx <= c; tx++) {
+    const i = ty * h.w + tx - i0, n = C.getUint32(i * 4, true); if (!n) continue;
+    jobs.push(byteRange(h.u, Number(O.getBigUint64(i * 8, true)), n, sig).then(q => T.set(ty * h.w + tx, new Float32Array(lzw(new Uint8Array(q), 1048576).buffer))));
+  }
+  await Promise.all(jobs);
+  return (x, y) => { const t = T.get((y >> 9) * h.w + (x >> 9)); if (!t) return NaN; const v = t[(y & 511) * 512 + (x & 511)]; return v > -500 && v < 9000 ? v : NaN; };
+}
+const LCC = (() => { // Canada's national map grid (EPSG:3979)
+  const a = 6378137, f = 1 / 298.257222101, e = Math.sqrt(f * (2 - f)), m = p => Math.cos(p) / Math.sqrt(1 - e * e * Math.sin(p) ** 2), t = p => Math.tan(Math.PI / 4 - p / 2) / ((1 - e * Math.sin(p)) / (1 + e * Math.sin(p))) ** (e / 2);
+  const p1 = 49 * rad, p2 = 77 * rad, n = (Math.log(m(p1)) - Math.log(m(p2))) / (Math.log(t(p1)) - Math.log(t(p2))), F = m(p1) / (n * t(p1) ** n), r0 = a * F * t(p1) ** n;
+  return (lon, lat) => { const r = a * F * t(lat * rad) ** n, th = n * (lon + 95) * rad; return [r * Math.sin(th), r0 - r * Math.cos(th)]; };
+})();
+
+/* ---------- stand finder ----------
+   Works on a 10 m grid around the spot, on the phone: (1) the ground, trees, water, roads and buildings; (2) the easiest routes for deer,
+   many times over with small random changes, from the sides they come from; (3) where scent drifts from every possible stand, for the usual
+   winds and times of day, with the same thermal model as the Thermals tab; (4) the spots close to the routes whose scent stays off them. */
+const FG = 10, FW = { bow: [22, 12, 40], xbow: [34, 18, 60], gun: [55, 38, 130] }, FB = { bow: [14, 32, 21], xbow: [18, 52, 32], gun: [35, 110, 70] };
+const FD0 = { mode: 'spot', R: 400, deer: Array(8).fill(false), winds: Array(8).fill(false), ww: null, when: 'all', gun: 'gun', kind: 'tree', walk: '' };
+let fdRes = null, fdSel = 0, fdWind = -1, fdMk = [], fdBusy = 0;
+const breathe = () => new Promise(r => setTimeout(r, 0));
+const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+function blur(a, n, sg) { // Gaussian, edges held
+  const r = Math.ceil(sg * 3), k = []; let s = 0; for (let i = -r; i <= r; i++) { const v = Math.exp(-i * i / (2 * sg * sg)); k.push(v); s += v; }
+  const t = new Float32Array(n * n), o = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; for (let i = -r; i <= r; i++) v += k[i + r] * a[y * n + (x + i < 0 ? 0 : x + i >= n ? n - 1 : x + i)]; t[y * n + x] = v / s; }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let v = 0; for (let i = -r; i <= r; i++) v += k[i + r] * t[(y + i < 0 ? 0 : y + i >= n ? n - 1 : y + i) * n + x]; o[y * n + x] = v / s; }
+  return o;
+}
+function gradE(z, n) { const e = new Float32Array(n * n), no = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = Math.max(0, x - 1), b = Math.min(n - 1, x + 1), c = Math.max(0, y - 1), d = Math.min(n - 1, y + 1); e[y * n + x] = (z[y * n + b] - z[y * n + a]) / ((b - a) * FG); no[y * n + x] = (z[c * n + x] - z[d * n + x]) / ((d - c) * FG); } return [e, no]; }
+function distTo(mask, n) { // metres to the nearest marked cell (two-pass)
+  const d = new Float32Array(n * n).fill(1e6), at = (x, y) => x < 0 || y < 0 || x >= n || y >= n ? 1e6 : d[y * n + x];
+  for (let i = 0; i < n * n; i++) if (mask[i]) d[i] = 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[y * n + x] = Math.min(d[y * n + x], at(x - 1, y) + 10, at(x, y - 1) + 10, at(x - 1, y - 1) + 14.1, at(x + 1, y - 1) + 14.1);
+  for (let y = n - 1; y >= 0; y--) for (let x = n - 1; x >= 0; x--) d[y * n + x] = Math.min(d[y * n + x], at(x + 1, y) + 10, at(x, y + 1) + 10, at(x + 1, y + 1) + 14.1, at(x - 1, y + 1) + 14.1);
+  return d;
+}
+const pctOf = (a, q) => { const b = Float32Array.from(a).sort(); return b[Math.min(b.length - 1, Math.floor(b.length * q))]; };
+async function fdGrid(p, half, say) {
+  const n = Math.ceil(2 * half / FG), N = n * n, mx = enu(p, [p[0] + 0.01, p[1]])[0] / 0.01, my = enu(p, [p[0], p[1] + 0.01])[1] / 0.01;
+  const g = { n, p, mx, my, src: 'basic', trees: false, map: false };
+  g.ll = (x, y) => [p[0] + (x - n / 2) * FG / mx, p[1] - (y - n / 2) * FG / my]; // x, y in cells from the north-west corner
+  g.xy = q => [(q[0] - p[0]) * mx / FG + n / 2, n / 2 - (q[1] - p[1]) * my / FG];
+  const z = g.z = new Float32Array(N).fill(NaN), inCa = p[1] > 41 && p[1] < 84 && p[0] > -142 && p[0] < -52;
+  if (inCa && navigator.onLine) try {
+    say(L2('Getting the laser-scanned ground and trees…', 'Téléchargement du terrain et des arbres au laser…'));
+    const sig = abortIn(30000), [cx, cy] = LCC(p[0], p[1]), col = Math.floor((cx + 3e6) / 5e5), row = Math.ceil((cy + 1e6) / 5e5), X0 = -3e6 + col * 5e5, Y0 = -1e6 + row * 5e5;
+    const [hd, hs] = await Promise.all(['dtm', 'dsm'].map(k => cogOpen(`${HRD}${col}_${row}-mosaic-1m-${k}.tif`, sig)));
+    const px = (x, y) => { const q = g.ll(x, y), c = LCC(q[0], q[1]); return [(c[0] - X0) / hd.k, (Y0 - c[1]) / hd.k]; }, C = [px(0, 0), px(n, 0), px(0, n), px(n, n)], lim = v => clamp(Math.floor(v), 0, hd.size - 1);
+    const w = [lim(Math.min(...C.map(c => c[0]))), lim(Math.min(...C.map(c => c[1]))), lim(Math.max(...C.map(c => c[0]))), lim(Math.max(...C.map(c => c[1])))];
+    const [gd, su] = await Promise.all([cogTiles(hd, ...w, sig), cogTiles(hs, ...w, sig)]);
+    // the national grid is turned a little against north; over a couple of km it's a straight-line change, so three corners are enough
+    const [a, b, c] = C, ux = [(b[0] - a[0]) / n, (b[1] - a[1]) / n], uy = [(c[0] - a[0]) / n, (c[1] - a[1]) / n];
+    const th = new Float32Array(N), op = new Float32Array(N), yg = new Float32Array(N); let miss = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      let s = 0, k = 0, t = 0, o = 0, yo = 0;
+      for (let q = 0; q < 9; q++) {
+        const fx = x + (q % 3 + 0.5) / 3, fy = y + (Math.floor(q / 3) + 0.5) / 3, X = Math.floor(a[0] + fx * ux[0] + fy * uy[0]), Y = Math.floor(a[1] + fx * ux[1] + fy * uy[1]);
+        const e = gd(X, Y); if (e !== e) continue; const h = clamp(su(X, Y) - e, 0, 45); s += e; k++; if (h > t) t = h; if (!(h >= 1.5)) o++; else if (h < 7) yo++;
+      }
+      const i = y * n + x; if (k) { z[i] = s / k; th[i] = t; op[i] = o / k; yg[i] = yo / k; } else miss++;
+    }
+    if (miss < N * 0.02) { g.src = 'laser'; g.trees = true; g.th = th; g.op = op; g.yg = yg; }
+  } catch (e) { console.warn('laser terrain:', e.message); }
+  if (g.src === 'basic') {
+    say(L2('Getting the terrain…', 'Téléchargement du relief…'));
+    const pts = []; for (let y = 0; y <= n; y += 8) for (let x = 0; x <= n; x += 8) pts.push(g.ll(x, y));
+    pts.push(g.ll(n, n), g.ll(0, n), g.ll(n, 0));
+    for (const Z of [14, 13, 12]) { // with no signal, whatever detail is on the phone
+      await demEnsure(pts, Z); let k = 0;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = g.ll(x + 0.5, y + 0.5), v = elev(q[0], q[1], Z); z[y * n + x] = v; if (v === v) k++; }
+      if (k > N * 0.9) break;
+    }
+  }
+  let sum = 0, cnt = 0; for (const v of z) if (v === v) { sum += v; cnt++; }
+  if (cnt < N * 0.9) throw new Error('terrain');
+  for (let i = 0; i < N; i++) if (z[i] !== z[i]) z[i] = sum / cnt;
+  // water, roads, buildings (and woods, where there are no tree heights) from the federal topographic map
+  g.water = new Uint8Array(N); g.road = new Uint8Array(N); const bl = new Uint8Array(N); let nb = 0;
+  if (inCa && navigator.onLine) try {
+    say(L2('Checking water, roads and buildings…', "Vérification de l'eau, des chemins et des bâtiments…"));
+    const nw = g.ll(0, 0), se = g.ll(n, n), sig = abortIn(15000), W = n * 2;
+    const layer = async l => {
+      const r = await fetch(`https://maps.geogratis.gc.ca/wms/canvec_en?service=WMS&version=1.3.0&request=GetMap&layers=${l}&styles=&crs=EPSG:4326&bbox=${se[1].toFixed(6)},${nw[0].toFixed(6)},${nw[1].toFixed(6)},${se[0].toFixed(6)}&width=${W}&height=${W}&format=image/png&transparent=TRUE`, { signal: sig });
+      if (!r.ok || !/png/.test(r.headers.get('content-type') || '')) throw new Error('map ' + r.status);
+      const im = await createImageBitmap(await r.blob()), c = document.createElement('canvas'); c.width = c.height = W; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(im, 0, 0);
+      const d = q.getImageData(0, 0, W, W).data, o = new Uint8Array(N); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 90) o[(y >> 1) * n + (x >> 1)]++; return o;
+    };
+    const [wa, ro, bu, wo] = await Promise.all([layer('waterbody_50k'), layer('road_segment_50k'), layer('building_50k,building_point_50k,residentialarea_50k'), g.trees ? null : layer('woodedarea_50k')]);
+    for (let i = 0; i < N; i++) { if (wa[i] >= 2) g.water[i] = 1; if (ro[i]) g.road[i] = 1; if (bu[i]) { bl[i] = 1; nb++; } }
+    if (wo) { g.op = new Float32Array(N); for (let i = 0; i < N; i++) g.op[i] = 1 - wo[i] / 4; g.wood = true; }
+    g.map = true;
+  } catch (e) { console.warn('federal map:', e.message); }
+  // water also shows as ground that is dead flat, whatever the map says
+  for (let y = 2; y < n - 2; y++) for (let x = 2; x < n - 2; x++) { let a = 1e9, b = -1e9; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const v = z[(y + i) * n + x + j]; if (v < a) a = v; if (v > b) b = v; } if (b - a < 0.02) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) g.water[(y + i) * n + x + j] = 1; }
+  g.db = nb ? distTo(bl, n) : null; g.dr = g.map ? distTo(g.road, n) : null;
+  const [de, dn] = gradE(blur(z, n, 0.7), n); g.sl = new Float32Array(N); for (let i = 0; i < N; i++) g.sl[i] = Math.atan(Math.hypot(de[i], dn[i])) * deg;
+  g.zs = blur(z, n, 1.6); [g.tE, g.tN] = gradE(blur(z, n, 2), n);
+  g.edge = new Float32Array(N); if (g.op) { const [a, b] = gradE(g.th ? blur(g.th, n, 1.5) : blur(g.op, n, 2.5), n), q = pctOf(a.map((v, i) => Math.hypot(v, b[i])), 0.95) || 1; for (let i = 0; i < N; i++) g.edge[i] = Math.min(1, Math.hypot(a[i], b[i]) / q) * (g.trees ? 1 : 0.5); }
+  return g;
+}
+// how hard each cell is for a deer to cross; higher = avoided
+function deerCost(g, ks, we, wo, pw, wob) {
+  const N = g.n * g.n, C = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    let c = Math.exp(-g.sl[i] / ks) * (1 + we * g.edge[i]) * (1 - wo * (g.op ? g.op[i] : 0));
+    if (g.water[i]) c *= 0.002; if (g.road[i]) c *= 0.5; if (g.db) c *= clamp((g.db[i] - 30) / 150, 0.06, 1);
+    C[i] = Math.min(1e6, Math.max(c, 1e-4) ** -pw * Math.exp(wob[i]));
+  }
+  return C;
+}
+function dijkstra(C, n, src) { // cheapest way from src to every cell → the step back toward src
+  const N = n * n, D = new Float32Array(N).fill(1e30), P = new Int32Array(N).fill(-1), done = new Uint8Array(N); let hk = new Float32Array(N * 4), hv = new Int32Array(N * 4), m = 0;
+  const push = (k, v) => { if (m >= hk.length) { const a = new Float32Array(m * 2), b = new Int32Array(m * 2); a.set(hk); b.set(hv); hk = a; hv = b; } let i = m++; while (i) { const q = (i - 1) >> 1; if (hk[q] <= k) break; hk[i] = hk[q]; hv[i] = hv[q]; i = q; } hk[i] = k; hv[i] = v; };
+  D[src] = 0; push(0, src);
+  const dx = [1, -1, 0, 0, 1, 1, -1, -1], dy = [0, 0, 1, -1, 1, -1, 1, -1];
+  while (m) {
+    const v = hv[0], lk = hk[--m], lv = hv[m]; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= m) break; if (c + 1 < m && hk[c + 1] < hk[c]) c++; if (hk[c] >= lk) break; hk[i] = hk[c]; hv[i] = hv[c]; i = c; } if (m) { hk[i] = lk; hv[i] = lv; }
+    if (done[v]) continue; done[v] = 1; const x = v % n, y = (v / n) | 0, d0 = D[v], c0 = C[v];
+    for (let q = 0; q < 8; q++) { const X = x + dx[q], Y = y + dy[q]; if (X < 0 || Y < 0 || X >= n || Y >= n) continue; const w = Y * n + X; if (done[w]) continue; const d = d0 + (c0 + C[w]) * (q < 4 ? 0.5 : 0.7071); if (d < D[w]) { D[w] = d; P[w] = v; push(d, w); } }
+  }
+  return P;
+}
+const FPAR = [[10, 0.8, 0.6, 1], [7, 0.8, 0.6, 1], [14, 0.5, 0.8, 1.5], [9, 1.2, 0.5, 1.5]];
+async function deerRoutes(g, o, say) { // D: how much deer traffic each cell gets; VE, VN: the side it comes from
+  const { n } = g, N = n * n, R = rng(3), dirs = o.deer.some(Boolean) ? o.deer.map((v, i) => v ? i : -1).filter(i => i >= 0) : [0, 1, 2, 3, 4, 5, 6, 7];
+  const rr = n / 2 - 3, cell = (b, r) => { const x = n / 2 + r * Math.sin(b * rad), y = n / 2 - r * Math.cos(b * rad); return clamp(Math.round(y), 1, n - 2) * n + clamp(Math.round(x), 1, n - 2); };
+  const wobble = () => { const a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = Math.sqrt(-2 * Math.log(R() + 1e-9)) * Math.cos(6.2832 * R()); const b = blur(a, n, 4); for (let i = 0; i < N; i++) b[i] *= 5; return b; };
+  const add = (acc, P, s, w) => { let v = s, k = 0; while (v >= 0 && k++ < 4 * n) { acc[v] += w; v = P[v]; } };
+  const raw = dirs.map(() => new Float32Array(N)), jit = () => (R() - 0.5) * 40;
+  if (o.mode === 'spot') {
+    const reps = clamp(Math.round(64 / (dirs.length * 4)), 1, 6), tot = reps * 4; let k = 0;
+    for (const par of FPAR) for (let r = 0; r < reps; r++) {
+      const C = deerCost(g, ...par, wobble());
+      for (let d = 0; d < dirs.length; d++) for (let q = 0; q < (dirs.length < 4 ? 2 : 1); q++) {
+        const sb = dirs[d] * 45 + jit(), s = cell(sb, rr); if (g.water[s] || (g.db && g.db[s] < 50)) continue;
+        const P = dijkstra(C, n, s); for (let e = -60; e <= 60; e += 20) { const t = cell(sb + 180 + e + jit() / 5, rr); if (!g.water[t]) add(raw[d], P, t, 1); }
+        await breathe();
+      }
+      say(`${L2('Working out deer routes…', 'Calcul des passages de chevreuils…')} ${Math.round(++k / tot * 100)}%`);
+    }
+  } else { // to the bait: straight in, or for about a third of them, around to the downwind side first
+    const W = o.winds.some(Boolean) ? o.winds.map((v, i) => v ? i : -1).filter(i => i >= 0) : [0, 1, 2, 3, 4, 5, 6, 7], pile = cell(0, 0), ww = W.map(i => o.ww && o.ww[i] ? o.ww[i] : 1), ws = ww.reduce((a, b) => a + b, 0); let k = 0;
+    for (const par of FPAR) for (let r = 0; r < 2; r++) {
+      const C = deerCost(g, ...par, wobble()), P = dijkstra(C, n, pile), st = dirs.map(d => [-1, 0, 1, 2].map(() => cell(d * 45 + jit(), rr)));
+      for (let d = 0; d < dirs.length; d++) for (const s of st[d]) if (!g.water[s]) add(raw[d], P, s, 0.65);
+      for (let w = 0; w < W.length; w++) { const c = cell(W[w] * 45 + 180 + jit(), 5.5), Q = dijkstra(C, n, c); for (let d = 0; d < dirs.length; d++) for (const s of st[d]) if (!g.water[s]) { add(raw[d], Q, s, 0.35 * ww[w] / ws); add(raw[d], P, c, 0.35 * ww[w] / ws); } await breathe(); }
+      say(`${L2('Working out deer routes…', 'Calcul des passages de chevreuils…')} ${Math.round(++k / 8 * 100)}%`);
+    }
+    let mass = 0; for (const a of raw) for (const v of a) mass += v; // deer stand around at the bait longer than anywhere else
+    for (const a of raw) { const y0 = Math.floor(n / 2), q = mass / raw.length * 0.02; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) a[(y0 + i) * n + y0 + j] += q * Math.exp(-(i * i + j * j) / 2); }
+  }
+  const D = new Float32Array(N), VE = new Float32Array(N), VN = new Float32Array(N), Rm = o.mode === 'spot' ? o.R / FG : 15, tight = raw.map(a => blur(a, n, 1.5)), wide = raw.map(a => blur(a, n, 4.5));
+  const inR = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) <= Rm) inR.push(y * n + x);
+  let mt = 0, mw = 0; for (let d = 0; d < raw.length; d++) for (const i of inR) { mt += tight[d][i]; mw += wide[d][i]; } mt = mt / inR.length || 1; mw = mw / inR.length || 1;
+  for (let d = 0; d < raw.length; d++) { const e = Math.sin(dirs[d] * 45 * rad), q = Math.cos(dirs[d] * 45 * rad); for (let i = 0; i < N; i++) { const v = 0.68 * Math.min(8, tight[d][i] / mt) + 0.32 * wide[d][i] / mw; D[i] += v; VE[i] += v * e; VN[i] += v * q; } }
+  return { D, VE, VN, inR, L: blur(D, n, 6) }; // L: how busy the neighbourhood is
+}
+function fdAir(g, o) { // the slope part of the air's movement at the times you hunt (the wind is added as scent drifts)
+  const now = Date.now(), p = g.p, st = sunTimes(now, p[1], p[0]), N = g.n * g.n, T = [];
+  const at = st.rise && st.set ? { am: [st.rise - 15 * 6e4, st.rise + 2.25 * 36e5], pm: [st.set - 2.25 * 36e5, st.set - 10 * 6e4] } : { am: [now], pm: [now] };
+  for (const t of o.when === 'am' ? at.am : o.when === 'pm' ? at.pm : [...at.am, ...at.pm]) {
+    const sun = sunPos(t, p[1], p[0]), a = { t, e: new Float32Array(N), n: new Float32Array(N), up: new Float32Array(N) };
+    for (let i = 0; i < N; i++) { const gs = Math.hypot(g.tE[i], g.tN[i]); if (gs < 1e-6) continue; const r = thermal({ slope: Math.atan(gs) * deg, up: norm(Math.atan2(g.tE[i], g.tN[i]) * deg) }, sun, { cloud: 35, ws: 0, wd: 0 }), s = r.k === 'up' || (r.k === 'mix' && r.heat > TH) ? 1 : -1; a.e[i] = s * r.tv * g.tE[i] / gs; a.n[i] = s * r.tv * g.tN[i] / gs; a.up[i] = s > 0 ? clamp(r.tv / 1.5, 0, 1) : 0; }
+    T.push(a);
+  }
+  return T;
+}
+const QN = K => Array.from({ length: K }, (_, i) => { const p = (i + 0.5) / K, t = Math.sqrt(-2 * Math.log(Math.min(p, 1 - p))), z = t - (2.30753 + 0.27061 * t) / (1 + 0.99229 * t + 0.04481 * t * t); return p < 0.5 ? -z : z; }), Q7 = QN(7), Q13 = QN(13);
+const supW = ws => clamp(1 - (ws - 2) / 8, 0.15, 1), FSP = [1.6, 4];
+function scentAt(g, F, A, x0, y0, wd, ws, tree, Q, trk) { // how much deer traffic the scent from a spot runs into (0.65 = average ground)
+  const n = g.n, b = norm(wd + 180) * rad, we = 0.35 * ws * Math.sin(b), wn = 0.35 * ws * Math.cos(b), k = supW(ws), sg = (ws >= 3 ? 16 : 26) * rad, st = 1.2; let hit = 0, tot = 0;
+  for (const q of Q) {
+    const ca = Math.cos(q * sg), sa = Math.sin(q * sg); let x = x0, y = y0; const line = trk ? [g.ll(x, y)] : null;
+    for (let s = 1; s <= 28; s++) {
+      const i = clamp(y | 0, 0, n - 1) * n + clamp(x | 0, 0, n - 1), e = A.e[i] * k + we, no = A.n[i] * k + wn, v = Math.hypot(e, no) + 1e-6;
+      x += (e * ca + no * sa) / v * st; y -= (no * ca - e * sa) / v * st; if (x < 0 || y < 0 || x >= n || y >= n) break;
+      const d = s * st * FG, w = Math.exp(-d / 160) * Math.min(1, (tree ? 0.35 : 0.8) + d / 80) * (1 - 0.45 * A.up[i]), c = (y | 0) * n + (x | 0), dx = x - x0, dy = y0 - y, dd = Math.hypot(dx, dy) + 1e-6;
+      hit += w * (0.65 * F.D[c] + 0.35 * (dx * F.VE[c] + dy * F.VN[c]) / dd); tot += w; if (trk && s % 2 === 0) line.push(g.ll(x, y));
+    }
+    if (trk) trk.push(line);
+  }
+  return tot ? hit / tot : 0;
+}
+// averaged over the times and wind speeds, and judged against how busy the place is: what matters is the share of the deer near you that smell you
+const windHit = (g, F, T, x, y, i8, tree, Q) => { let s = 0; for (const A of T) for (const ws of FSP) s += scentAt(g, F, A, x, y, i8 * 45, ws, tree, Q); return s / (T.length * FSP.length) / Math.max(1, 0.5 + 0.5 * F.L[clamp(y | 0, 0, g.n - 1) * g.n + clamp(x | 0, 0, g.n - 1)]); };
+const hitR = v => v < 0.5 ? 'g' : v < 0.8 ? 'y' : 'r';
+async function fdRun(p, o, say = () => {}) {
+  const spot = o.mode === 'spot', tree = o.kind === 'tree', g = await fdGrid(p, spot ? o.R + 480 : 640, say), { n } = g; await breathe();
+  const F = await deerRoutes(g, o, say), T = fdAir(g, o), c0 = n / 2; say(L2('Testing where your scent goes…', 'Test de votre odeur…')); await breathe();
+  const W = o.winds.some(Boolean) ? o.winds.map((v, i) => v ? [i, o.ww && o.ww[i] ? o.ww[i] : 1] : null).filter(Boolean) : [0, 1, 2, 3, 4, 5, 6, 7].map(i => [i, 1]), ws = W.reduce((a, w) => a + w[1], 0);
+  const [r0, rs, rx] = FW[o.gun], ker = []; { const m = Math.ceil(rx / FG); let s = 0; for (let y = -m; y <= m; y++) for (let x = -m; x <= m; x++) { const r = Math.hypot(x, y) * FG; if (r > rx) continue; const v = Math.exp(-(((r - r0) / rs) ** 2)) * (r < 12 ? 0.5 : 1); ker.push([x, y, v]); s += v; } for (const k of ker) k[2] /= s; }
+  const see = i => g.op ? clamp(0.6 + 0.4 * g.op[i] - (g.yg ? 0.35 * g.yg[i] : 0), 0.25, 1) : 0.7;
+  const tall = (x, y) => { let t = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const X = clamp((x | 0) + j, 0, n - 1), Y = clamp((y | 0) + i, 0, n - 1); t = Math.max(t, g.th[Y * n + X]); } return t; };
+  const cellOf = (x, y) => clamp(y | 0, 0, n - 1) * n + clamp(x | 0, 0, n - 1);
+  const opp = (x, y) => { if (spot) { let s = 0; for (const [a, b, w] of ker) { const X = (x | 0) + a, Y = (y | 0) + b; if (X >= 0 && Y >= 0 && X < n && Y < n) { const i = Y * n + X; s += w * (F.D[i] * see(i)) ** 2; } } return 2.2 * (1 - Math.exp(-Math.sqrt(s) / 1.6)); } // squared, so a busy route in range counts for more than the same deer spread thin
+    const r = Math.hypot(x - c0, y - c0) * FG, q = FB[o.gun]; return 1 - ((r - q[2]) / (q[1] - q[0])) ** 2 * 0.8 - 0.12 * Math.min(4, F.D[cellOf(x, y)]); };
+  const walk = o.walk === '' || o.walk == null ? null : +o.walk * 45 * rad;
+  const walkIn = (x, y) => { if (walk == null) return 0; let s = 0, k = 0; for (let d = 3; d <= 26; d++) { const X = x + d * Math.sin(walk), Y = y - d * Math.cos(walk); if (X < 0 || Y < 0 || X >= n || Y >= n) break; s += F.D[cellOf(X, Y)]; k++; } return k ? 0.22 * Math.min(3, s / k) : 0; };
+  let minT = tree && g.trees ? 10 : 0; const okAt = (x, y) => { const i = cellOf(x, y); return !g.water[i] && g.sl[i] < (tree ? 24 : 16) && !(g.db && g.db[i] < 60) && !(g.dr && g.dr[i] < 30) && !(minT && tall(x, y) < minT); };
+  const all = []; if (spot) for (const i of F.inR) all.push([i % n + 0.5, ((i / n) | 0) + 0.5]); else { const [a, b] = FB[o.gun]; for (let r = a; r <= b; r += Math.max(4, (b - a) / 9)) for (let t = 0; t < 360; t += 8) all.push([c0 + r / FG * Math.sin(t * rad), c0 - r / FG * Math.cos(t * rad)]); }
+  let cand = all.filter(c => okAt(...c)); if (cand.length < 25 && minT) { minT = 7; cand = all.filter(c => okAt(...c)); if (cand.length < 25) { minT = 0; cand = all.filter(c => okAt(...c)); } }
+  if (!cand.length) throw new Error('nowhere');
+  const score = (x, y, Q) => { let s = 0, best = 9; for (const [i, w] of W) { const v = windHit(g, F, T, x, y, i, tree, Q); s += w * (1 - Math.exp(-((v / 0.75) ** 1.5))); best = Math.min(best, v); } return opp(x, y) - 1.35 * s / ws - walkIn(x, y) - clamp((best - 0.45) * 1.5, 0, 1); }; // a wrong wind is a day you stay out, so past a point worse doesn't matter; but a stand needs at least one clean wind
+  // a fair sample of the ground, to say how a spot compares with it
+  const R2 = rng(11), base = []; for (let i = 0; i < Math.min(220, cand.length); i++) { const c = cand[Math.floor(R2() * cand.length)]; base.push(score(c[0], c[1], Q7)); if (i % 40 === 39) await breathe(); } base.sort((a, b) => a - b);
+  const pct = s => { let k = 0; while (k < base.length && base[k] < s) k++; return clamp(Math.round(k / base.length * 100), 1, 99); };
+  const th = !spot || o.R < 300 ? () => true : o.R < 600 ? c => ((c[0] | 0) + (c[1] | 0)) % 2 === 0 : c => !((c[0] | 0) % 2) && !((c[1] | 0) % 2); // every second cell first, then all of them around the best
+  let pool = cand.filter(th).map(c => [c, opp(...c)]).sort((a, b) => b[1] - a[1]); if (spot) pool = pool.slice(0, clamp(Math.round(20000 / W.length), 900, 2600));
+  const sc = []; for (let i = 0; i < pool.length; i++) { const c = pool[i][0]; sc.push([c, score(c[0], c[1], Q7)]); if (i % 60 === 59) { say(`${L2('Testing where your scent goes…', 'Test de votre odeur…')} ${Math.round(i / pool.length * 100)}%`); await breathe(); } }
+  sc.sort((a, b) => b[1] - a[1]);
+  if (spot && o.R > 300) { const seen = new Set(sc.map(([c]) => cellOf(...c))), more = []; for (const [c] of sc.slice(0, 30)) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const x = c[0] + j, y = c[1] + i, k = cellOf(x, y); if (seen.has(k) || Math.hypot(x - c0, y - c0) * FG > o.R || !okAt(x, y)) continue; seen.add(k); more.push([[x, y], score(x, y, Q7)]); } sc.push(...more); sc.sort((a, b) => b[1] - a[1]); await breathe(); }
+  const gap = spot ? Math.max(90, o.R * 0.28) / FG : FB[o.gun][2] / 14, picks = [], fine = sc.slice(0, 40).map(([c]) => [c, score(c[0], c[1], Q13)]).sort((a, b) => b[1] - a[1]).concat(sc.slice(40));
+  for (const [c, s] of fine) { if (picks.length === 3) break; if (picks.every(q => Math.hypot(q.x - c[0], q.y - c[1]) >= gap)) picks.push({ x: c[0], y: c[1], s }); }
+  const info = q => { // everything there is to say about a spot
+    const i = cellOf(q.x, q.y), ll = g.ll(q.x, q.y); q.p = [+ll[0].toFixed(6), +ll[1].toFixed(6)]; q.pct = pct(q.s); q.hit = Array.from({ length: 8 }, (_, w) => +windHit(g, F, T, q.x, q.y, w, tree, Q13).toFixed(2)); q.r = q.hit.map(hitR);
+    q.alt = g.z[i]; q.slope = Math.atan(Math.hypot(g.tE[i], g.tN[i])) * deg; q.face = norm(Math.atan2(-g.tE[i], -g.tN[i]) * deg); q.tree = g.trees ? Math.round(tall(q.x, q.y)) : null; q.db = g.db ? Math.round(g.db[i]) : null;
+    let bs = -1; const rm = spot ? rx : 999; for (let y = -15; y <= 15; y++) for (let x = -15; x <= 15; x++) { const r = Math.hypot(x, y) * FG; if (r < 15 || r > Math.min(rm, 150)) continue; const X = (q.x | 0) + x, Y = (q.y | 0) + y; if (X < 0 || Y < 0 || X >= n || Y >= n) continue; const v = F.D[Y * n + X] - r / 400; if (v > bs) { bs = v; q.rt = { d: r, b: norm(Math.atan2(x, -y) * deg), v: F.D[Y * n + X] }; } }
+    q.land = landform(g, q.x, q.y, q.slope); q.air = T.map(A => ({ t: A.t, up: A.up[i] > 0, v: Math.hypot(A.e[i], A.n[i]), b: norm(Math.atan2(A.e[i], A.n[i]) * deg) }));
+    q.trk = Array.from({ length: 8 }, () => null); q.scent = w => q.trk[w] || (q.trk[w] = (() => { const L = []; scentAt(g, F, T[0], q.x, q.y, w * 45, FSP[0], tree, Q13, L); return L.map(a => a.map(v => [+v[0].toFixed(6), +v[1].toFixed(6)])); })());
+    return q;
+  };
+  picks.forEach(info);
+  const near = wpts.filter(isStand).map(w => { const [x, y] = g.xy([w.lon, w.lat]); return { w, x, y, d: Math.hypot(x - c0, y - c0) * FG }; }).filter(s => s.d <= (spot ? o.R : 160)).sort((a, b) => a.d - b.d).slice(0, 5).map(s => { s.s = score(s.x, s.y, Q13); return info(s); });
+  return { t: Date.now(), p, o, W, g, F, picks, near, pin: spot ? info({ x: c0, y: c0, s: score(c0, c0, Q13) }) : null, shortTree: tree && g.trees && minT < 10 };
+}
+function landform(g, x, y, slope) { // what kind of ground it is, from the heights in a ring 70 m around it
+  const at = (X, Y) => g.zs[clamp(Y | 0, 0, g.n - 1) * g.n + clamp(X | 0, 0, g.n - 1)], z0 = at(x, y), d = Array.from({ length: 16 }, (_, k) => at(x + 7 * Math.sin(k * 22.5 * rad), y - 7 * Math.cos(k * 22.5 * rad)) - z0), m = d.reduce((a, b) => a + b, 0) / 16;
+  const s = d.map(v => v > 0.8 ? 1 : v < -0.8 ? -1 : 0).filter(Boolean); let ch = 0; for (let i = 0; i < s.length; i++) if (s[i] !== s[(i + 1) % s.length]) ch++;
+  const i = clamp(y | 0, 0, g.n - 1) * g.n + clamp(x | 0, 0, g.n - 1), big = Math.max(...d) - Math.min(...d);
+  if (ch >= 4 && Math.max(...d) > 1.5 && Math.min(...d) < -1.5) return 'saddle';
+  if (m < -2.5) return 'ridge'; if (m > 2.5) return 'draw'; if (big > 14 && g.sl[i] < 5.5) return 'bench'; return slope > 4 ? 'side' : 'flat';
+}
+const LAND = { saddle: ['a saddle: a dip between two high points, where deer like to cross', 'un col : un creux entre deux hauteurs, où les chevreuils aiment traverser'], ridge: ['high ground: a ridge or knob', 'une hauteur : crête ou bosse'], draw: ['low ground: a draw or hollow', 'un bas-fond : coulée ou creux'], bench: ['a bench: a flat step on the slope', 'un replat dans la pente'], side: ['a hillside', 'un flanc de colline'], flat: ['fairly flat ground', 'un terrain plutôt plat'] };
+const LANDS = { saddle: ['saddle', 'col'], ridge: ['high ground', 'hauteur'], draw: ['low ground', 'bas-fond'], bench: ['bench', 'replat'], side: ['hillside', 'flanc de colline'], flat: ['flat ground', 'terrain plat'] };
+const dList = a => a.map(i => DIR8[i]).join(', '), fdGood = q => q.r.map(v => v === 'g'), idx = (r, k) => r.map((v, i) => v === k ? i : -1).filter(i => i >= 0);
+
+function dirRow(id, sel, cls = '') { return `<div class="dir8 ${cls}" id="${id}">${DIR8.map((d, i) => `<button type="button" data-i="${i}" class="${sel[i] ? 'on' : ''}" aria-pressed="${!!sel[i]}">${d}</button>`).join('')}</div>`; }
+function fdOpen(p0, mode) {
+  const o = Object.assign({}, FD0, S.fd || {}); if (mode) o.mode = mode; o.deer = (o.deer || FD0.deer).slice(); o.winds = (o.winds || FD0.winds).slice();
+  const c = map.getCenter(); let p = p0 || [c.lng, c.lat]; const imp = impD();
+  const bait = wpts.filter(w => w.type === 'bait' || w.type === 'food').map(w => ({ w, d: dist(p, [w.lon, w.lat]) })).filter(b => b.d < 3000).sort((a, b) => a.d - b.d).slice(0, 4);
+  showModal(`<h2>🎯 ${L2('Stand finder', 'Trouver un mirador')}</h2>
+    <p class="sm mute">${L2('Checks the ground, trees, likely deer routes, wind and thermals, and picks the best places for your stand.', "Analyse le terrain, les arbres, les passages probables, le vent et les thermiques, et choisit les meilleurs endroits pour votre mirador.")}</p>
+    ${seg('fdMode', [['spot', L2('Find a spot near here', 'Trouver un endroit près d’ici')], ['bait', L2('I have bait or a food plot', "J'ai un appât ou une parcelle")]], o.mode)}
+    <label><span id="fdLab"></span><input id="fdC" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(`${p[1].toFixed(6)}, ${p[0].toFixed(6)}`)}"></label>
+    <p class="sm mono" id="fdSay"></p>
+    <div class="row"><button class="btn sm grow" id="fdCr">${L2('Crosshair', 'Réticule')}</button><button class="btn sm grow" id="fdMe">${L2('My GPS spot', 'Ma position GPS')}</button></div>
+    <div class="row" id="fdBt" ${bait.length ? '' : 'hidden'}>${bait.map((b, i) => `<button class="btn sm grow" data-b="${i}">${TY[b.w.type][2]} ${esc(b.w.name)}</button>`).join('')}</div>
+    <div id="fdRb"><label>${L2('Look within', 'Chercher dans un rayon de')}</label>${seg('fdR', [['200', imp ? '⅛ mile' : '200 m'], ['400', imp ? '¼ mile' : '400 m'], ['800', imp ? '½ mile' : '800 m']], String(o.R))}</div>
+    <label>${L2('Deer mostly come from', 'Les chevreuils arrivent surtout du')}</label>${dirRow('fdD', o.deer, 'deer')}
+    <label>${L2('Winds you usually get (blowing from)', "Vents habituels (d'où ils soufflent)")}</label>${dirRow('fdW', o.winds)}
+    <div class="row"><button class="btn sm grow" id="fdFill">${L2('Fill in from the last 3 months here', "Remplir selon les 3 derniers mois ici")}</button></div><p class="sm mute" id="fdWs"></p>
+    <label>${L2('When you hunt', 'Quand vous chassez')}</label>${seg('fdT', [['all', L2('All day', 'Toute la journée')], ['am', L2('Mornings', 'Matins')], ['pm', L2('Evenings', 'Soirs')]], o.when)}
+    <label>${L2('You hunt with', 'Vous chassez avec')}</label>${seg('fdG', [['bow', L2('Bow', 'Arc')], ['xbow', L2('Crossbow', 'Arbalète')], ['gun', L2('Gun', 'Arme à feu')]], o.gun)}
+    <label>${L2('From a', 'Depuis')}</label>${seg('fdK', [['tree', L2('Tree stand', 'Un mirador')], ['blind', L2('Ground blind', 'Une cache au sol')]], o.kind)}
+    <label>${L2('You walk in from the', 'Vous arrivez du')}</label><select id="fdWk"><option value="">${L2('Not sure yet', 'Pas encore certain')}</option>${DIR8.map((d, i) => `<option value="${i}" ${String(o.walk) === String(i) ? 'selected' : ''}>${d}</option>`).join('')}</select>
+    <div class="row"><button class="btn pri grow" id="fdGo">${L2('Find the best spots', 'Trouver les meilleurs endroits')}</button><button class="btn grow" id="fdX">${L2('Cancel', 'Annuler')}</button></div>
+    <p class="sm mute">${L2('Works best with a signal the first time: in much of southern Canada it reads laser-scanned ground and tree heights. With no signal it uses the terrain saved on your phone.', "Fonctionne mieux avec du réseau la première fois : dans une grande partie du sud du Canada, l'application lit le terrain et la hauteur des arbres mesurés au laser. Sans réseau, elle utilise le relief enregistré sur votre téléphone.")}</p>`, () => {
+    const lab = () => { $('fdLab').textContent = o.mode === 'spot' ? L2('Middle of the area to search', 'Centre du secteur à chercher') : L2('Where the bait or food plot is', "Où se trouve l'appât ou la parcelle"); $('fdRb').hidden = o.mode !== 'spot'; $('fdBt').hidden = !(bait.length && o.mode === 'bait'); };
+    const read = () => { const r = parseC($('fdC').value); $('fdSay').textContent = r ? cSay(r) : L2("Can't read those coordinates", 'Coordonnées illisibles'); $('fdSay').className = `sm mono ${r ? 'mute' : 'warn'}`; if (r) p = [r.lon, r.lat]; return r; };
+    const put = q => { $('fdC').value = `${q[1].toFixed(6)}, ${q[0].toFixed(6)}`; read(); };
+    const sg = (id, f) => segBind(id, v => { for (const b of $(id).children) b.classList.toggle('on', b.dataset.v === v); f(v); });
+    const rowB = (id, a, f) => { $(id).onclick = e => { const b = e.target.closest('button[data-i]'); if (!b) return; const i = +b.dataset.i; a[i] = !a[i]; b.classList.toggle('on', a[i]); b.setAttribute('aria-pressed', a[i]); f?.(); }; };
+    sg('fdMode', v => { o.mode = v; lab(); }); sg('fdR', v => { o.R = +v; }); sg('fdT', v => { o.when = v; }); sg('fdG', v => { o.gun = v; }); sg('fdK', v => { o.kind = v; });
+    const wTxt = () => { $('fdWs').textContent = o.ww ? L2('Share of the wind: ', 'Part du vent : ') + o.winds.map((v, i) => v && o.ww[i] ? `${DIR8[i]} ${Math.round(o.ww[i] * 100)}%` : '').filter(Boolean).join(' · ') : ''; };
+    rowB('fdD', o.deer); rowB('fdW', o.winds, wTxt); lab(); read(); wTxt();
+    $('fdC').oninput = read; $('fdCr').onclick = () => { const q = map.getCenter(); put([q.lng, q.lat]); }; $('fdMe').onclick = () => { if (me) put([me.lon, me.lat]); else toast(L2('No GPS fix yet', 'Pas encore de position GPS')); };
+    for (const b of $('fdBt').querySelectorAll('[data-b]')) b.onclick = () => { const w = bait[+b.dataset.b].w; put([w.lon, w.lat]); };
+    $('fdFill').onclick = async () => {
+      const b = $('fdFill'), was = b.textContent; b.disabled = true; b.textContent = L2('Checking the past winds…', 'Vérification des vents passés…');
+      try { const r = await pastWinds(p, o.when); o.ww = r.f; for (let i = 0; i < 8; i++) { o.winds[i] = r.on[i]; const k = $('fdW').children[i]; k.classList.toggle('on', r.on[i]); k.setAttribute('aria-pressed', r.on[i]); } wTxt(); } catch { toast(L2('Could not get the past winds. Tap them in yourself.', "Impossible d'obtenir les vents passés. Touchez-les vous-même.")); }
+      if ($('fdFill') === b) { b.disabled = false; b.textContent = was; }
+    };
+    $('fdX').onclick = closeModal;
+    $('fdGo').onclick = () => { if (!read()) { toast(L2("Those don't look like coordinates", 'Ça ne ressemble pas à des coordonnées')); return; } o.walk = $('fdWk').value; S.fd = o; saveS(); fdStart(p, o); };
+  });
+}
+async function pastWinds(p, when) { // how often the wind blew from each side in hunting hours over the last 92 days
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p[1].toFixed(2)}&longitude=${p[0].toFixed(2)}&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timeformat=unixtime&past_days=92&forecast_days=1`, { signal: abortIn(20000) }); if (!r.ok) throw new Error(r.status);
+  const H = (await r.json()).hourly, c = Array(8).fill(0), sun = new Map(); let n = 0;
+  for (let i = 0; i < H.time.length; i++) {
+    const t = H.time[i] * 1000, wd = H.wind_direction_10m[i], ws = H.wind_speed_10m[i]; if (t > Date.now() || wd == null || ws < 0.8) continue;
+    const k = dayStart(t); if (!sun.has(k)) sun.set(k, sunTimes(k + 12 * 36e5, p[1], p[0])); const s = sun.get(k); if (!s.rise || !s.set || t < s.rise - 18e5 || t > s.set + 18e5) continue;
+    if ((when === 'am' && t > s.noon) || (when === 'pm' && t < s.noon)) continue; c[Math.round(norm(wd) / 45) % 8]++; n++;
+  }
+  if (n < 50) throw new Error('few'); const f = c.map(v => v / n), ord = f.map((v, i) => i).sort((a, b) => f[b] - f[a]), on = Array(8).fill(false); let s = 0;
+  for (const i of ord) { if (s >= 0.62 || f[i] < 0.08) break; on[i] = true; s += f[i]; } return { f, on };
+}
+async function fdStart(p, o) {
+  const id = ++fdBusy; closeSheet(); fdClose(); setFollow(0); gotoPin(null);
+  map.easeTo({ center: p, zoom: Math.max(map.getZoom(), 14.5), duration: 500 });
+  showModal(`<h2>🎯 ${L2('Stand finder', 'Trouver un mirador')}</h2><div class="prog"><i id="fdPb" style="width:4%"></i></div><p id="fdPt" class="sm">…</p><div class="row"><button class="btn grow" id="fdStop">${L2('Stop', 'Arrêter')}</button></div>`, () => { $('fdStop').onclick = () => { fdBusy++; closeModal(); }; });
+  let k = 4; const say = s => { if (id !== fdBusy) throw new Error('stopped'); $('fdPt') && ($('fdPt').textContent = s); k += (97 - k) * 0.075; if ($('fdPb')) $('fdPb').style.width = k + '%'; }; wake();
+  try { const r = await fdRun(p, o, say); if (id !== fdBusy) return; fdRes = r; fdSel = 0; fdWind = -1; closeModal(); fdShow(true); }
+  catch (e) {
+    if (id !== fdBusy || e.message === 'stopped') return; closeModal(); console.warn('finder:', e);
+    const m = e.message === 'terrain' ? (navigator.onLine ? L2("Couldn't get the terrain here. Try again in a minute.", "Impossible d'obtenir le relief ici. Réessayez dans une minute.") : L2('No terrain saved for this spot. Try again with a signal, or save the area under Layers › Offline maps first.', "Aucun relief enregistré ici. Réessayez avec du réseau, ou enregistrez d'abord le secteur sous Couches › Cartes hors ligne.")) : e.message === 'nowhere' ? L2('Nowhere in that area works: it is all water, too steep, or right beside roads and buildings. Move the spot or widen the search.', 'Aucun endroit ne convient ici : eau, pente trop raide, ou trop près des chemins et bâtiments. Déplacez le point ou élargissez la recherche.') : L2('Something went wrong. Try again.', "Un problème est survenu. Réessayez.");
+    showModal(`<h2>🎯 ${L2('Stand finder', 'Trouver un mirador')}</h2><p>${m}</p><div class="row"><button class="btn pri grow" id="fdRe">${L2('Change it', 'Modifier')}</button><button class="btn grow" id="fdX2">${L2('Close', 'Fermer')}</button></div>`, () => { $('fdRe').onclick = () => fdOpen(p); $('fdX2').onclick = closeModal; });
+  }
+}
+function fdHeat(r) { // the likely routes as a glow on the map
+  const { n } = r.g, c = document.createElement('canvas'), K = 3; c.width = c.height = n * K; const q = c.getContext('2d'), im = q.createImageData(n * K, n * K), lim = (r.o.mode === 'spot' ? r.o.R + 120 : 260) / FG;
+  const at = (x, y) => { const X = clamp(x - 0.5, 0, n - 1.001), Y = clamp(y - 0.5, 0, n - 1.001), i = X | 0, j = Y | 0, a = X - i, b = Y - j, D = r.F.D; return (D[j * n + i] * (1 - a) + D[j * n + i + 1] * a) * (1 - b) + (D[(j + 1) * n + i] * (1 - a) + D[(j + 1) * n + i + 1] * a) * b; };
+  for (let y = 0; y < n * K; y++) for (let x = 0; x < n * K; x++) { const X = (x + 0.5) / K, Y = (y + 0.5) / K, e = clamp((lim - Math.hypot(X - n / 2, Y - n / 2)) / 8, 0, 1); if (!e) continue; const v = clamp((at(X, Y) - 1.15) / 3.2, 0, 1), i = (y * n * K + x) * 4; im.data[i] = 255; im.data[i + 1] = Math.round(120 + 120 * v); im.data[i + 2] = Math.round(30 + 40 * v); im.data[i + 3] = Math.round(205 * Math.sqrt(v) * e); }
+  q.putImageData(im, 0, 0); return c.toDataURL('image/png');
+}
+function fdDraw() {
+  const r = fdRes, src = map.getSource('find'); for (const m of fdMk) m.remove(); fdMk = [];
+  if (!r) { src?.setData(empty); if (map.getLayer('find-h')) map.removeLayer('find-h'); if (map.getSource('find-h')) map.removeSource('find-h'); return; }
+  const n = r.g.n, sel = r.picks[fdSel], f = [], ring = r.o.mode === 'spot' ? r.o.R : null;
+  if (ring) f.push({ type: 'Feature', properties: { k: 'ring' }, geometry: { type: 'LineString', coordinates: circle(r.p, ring, 72) } });
+  if (r.o.mode === 'bait') f.push({ type: 'Feature', properties: { k: 'shot' }, geometry: { type: 'LineString', coordinates: [sel.p, r.p] } });
+  if (fdWind >= 0) for (const l of sel.scent(fdWind)) f.push({ type: 'Feature', properties: { k: 'scent' }, geometry: { type: 'LineString', coordinates: l } });
+  src?.setData({ type: 'FeatureCollection', features: f });
+  if (!map.getSource('find-h')) { map.addSource('find-h', { type: 'image', url: fdHeat(r), coordinates: [r.g.ll(0, 0), r.g.ll(n, 0), r.g.ll(n, n), r.g.ll(0, n)] }); map.addLayer({ id: 'find-h', type: 'raster', source: 'find-h', paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 0 } }, 'roads'); }
+  const mk = (p, html, cls, fn) => { const el = document.createElement('div'); el.className = 'fdMk ' + cls; el.innerHTML = html; for (const ev of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(ev, e => e.stopPropagation()); if (fn) el.addEventListener('click', e => { e.stopPropagation(); fn(); }); fdMk.push(new maplibregl.Marker({ element: el }).setLngLat(p).addTo(map)); };
+  mk(r.p, r.o.mode === 'bait' ? '🌽' : '', r.o.mode === 'bait' ? 'bait' : 'pin');
+  r.picks.map((q, i) => [q, i]).reverse().forEach(([q, i]) => mk(q.p, String(i + 1), i === fdSel ? 'sel' : '', () => { fdSel = i; fdBar(); fdDraw(); }));
+}
+const fdFrom = q => { const d = dist(fdRes.p, q.p); return d < 8 ? L2('at your pin', 'à votre point') : `${fDist(d)} ${card(brg(fdRes.p, q.p))} ${fdRes.o.mode === 'bait' ? L2('of the bait', "de l'appât") : L2('of your pin', 'de votre point')}`; };
+function fdShow(fit) {
+  const r = fdRes; $('findBar').hidden = false; document.body.classList.add('find-on'); fdBar(); fdDraw();
+  if (fit) { const R = r.o.mode === 'spot' ? r.o.R * 1.04 : 190; setFollow(0); map.fitBounds([dest(dest(r.p, 270, R), 180, R), dest(dest(r.p, 90, R), 0, R)], { padding: { top: 70, bottom: $('findBar').offsetHeight + 80, left: 14, right: 66 }, duration: 700, pitch: 0, bearing: 0, maxZoom: 17.5 }); }
+}
+function fdClose() { fdRes = null; fdDraw(); $('findBar').hidden = true; document.body.classList.remove('find-on'); }
+function fdBar() {
+  const r = fdRes, q = r.picks[fdSel], chip = (id, l, st = '') => `<button class="chip" id="${id}" ${st ? `style="${st}"` : ''}>${l}</button>`;
+  $('findBar').innerHTML = `<div class="t"><span>🎯 ${fdSel === 0 ? L2('Best spot', 'Meilleur endroit') : `${L2('Backup', 'Autre choix')} ${fdSel}`}</span><span class="mute sm">${fdFrom(q)} · ${L2(...LANDS[q.land])}</span></div>
+    <div class="row fdP">${r.picks.map((x, i) => `<button class="chip${i === fdSel ? ' on' : ''}" data-p="${i}">${i + 1}</button>`).join('')}<span class="sm">${L2(`Beats <b>${q.pct}%</b> of the ground here`, `Mieux que <b>${q.pct} %</b> du terrain ici`)}</span></div>
+    <div class="row fdW"><span class="sm mute">${L2('Tap a wind to see your scent:', 'Touchez un vent pour voir votre odeur :')}</span><div class="w8">${DIR8.map((d, i) => `<button class="wc ${q.r[i]}${fdWind === i ? ' on' : ''}${r.W.length < 8 && r.W.some(w => w[0] === i) ? ' use' : ''}" data-w="${i}">${d}</button>`).join('')}</div></div>
+    <div class="row">${chip('fdWhy', L2('Why here?', 'Pourquoi ici?'), 'background:var(--acc);color:#1a0b02')}${chip('fdSv', L2('Save stand', 'Enregistrer'))}${chip('fdCh', L2('Change', 'Modifier'))}${chip('fdDn', L2('Done', 'Fermer'))}</div>`;
+  for (const b of $('findBar').querySelectorAll('[data-p]')) b.onclick = () => { fdSel = +b.dataset.p; fdBar(); fdDraw(); };
+  for (const b of $('findBar').querySelectorAll('[data-w]')) b.onclick = () => { fdWind = fdWind === +b.dataset.w ? -1 : +b.dataset.w; fdBar(); fdDraw(); };
+  $('fdWhy').onclick = () => fdWhy(q); $('fdSv').onclick = () => fdSave(q); $('fdCh').onclick = () => fdOpen(r.p); $('fdDn').onclick = fdClose;
+}
+function fdWhyList(q) { // the reasons, in plain words
+  const r = fdRes, a = [], chosen = r.W.length < 8 ? r.W.map(w => w[0]) : null, good = idx(q.r, 'g'), badW = idx(q.r, 'r'), badC = chosen ? chosen.filter(i => q.r[i] === 'r') : [], okC = chosen ? chosen.filter(i => q.r[i] === 'g') : good, midC = chosen ? chosen.filter(i => q.r[i] === 'y') : [];
+  a.push(['⛰️', L2(`It sits on ${LAND[q.land][0]}${q.slope >= 3 ? `, on a ${Math.round(q.slope)}° slope facing ${card(q.face)}` : ''}, at ${fAlt(q.alt)}.`, `C'est ${LAND[q.land][1]}${q.slope >= 3 ? `, sur une pente de ${Math.round(q.slope)}° orientée ${card(q.face)}` : ''}, à ${fAlt(q.alt)}.`)]);
+  if (r.o.mode === 'spot' && q.rt) a.push(['🦌', L2(`The busiest likely deer route near it passes about ${fDist(Math.round(q.rt.d / 5) * 5)} to the ${card(q.rt.b)}, with about ${Math.max(1, q.rt.v).toFixed(1)} times the traffic of average ground here.`, `Le passage probable le plus fréquenté est à environ ${fDist(Math.round(q.rt.d / 5) * 5)} au ${card(q.rt.b)}, avec environ ${nf(Math.max(1, q.rt.v), 1)} fois le trafic du terrain moyen ici.`)]);
+  if (r.o.mode === 'bait') { const b = brg(q.p, r.p); a.push(['🎯', L2(`Your shot to the bait is ${fDist(dist(q.p, r.p))}, facing ${card(b)}.`, `Votre tir vers l'appât est de ${fDist(dist(q.p, r.p))}, face au ${card(b)}.`)]); }
+  a.push(['🌬️', chosen ? L2(`${okC.length ? `Your scent stays off most of the deer in ${okC.length === chosen.length ? 'all your usual winds' : 'these winds of yours'}: ${dList(okC)}.` : 'None of your usual winds is clean here; it is the best of the bunch.'}${midC.length ? ` Borderline: ${dList(midC)}.` : ''}${badC.length ? ` Stay out in: ${dList(badC)}.` : ''}`, `${okC.length ? `Votre odeur évite la plupart des chevreuils par ${okC.length === chosen.length ? 'tous vos vents habituels' : 'ces vents'} : ${dList(okC)}.` : "Aucun de vos vents habituels n'est propre ici; c'est le moins pire."}${midC.length ? ` Limite : ${dList(midC)}.` : ''}${badC.length ? ` N'y allez pas par : ${dList(badC)}.` : ''}`)
+    : L2(`Clean winds here: ${good.length ? dList(good) : 'none'}.${badW.length ? ` Wrong winds: ${dList(badW)}.` : ''}`, `Bons vents ici : ${good.length ? dList(good) : 'aucun'}.${badW.length ? ` Mauvais vents : ${dList(badW)}.` : ''}`)]);
+  if (q.slope >= 2) { // the slope's own air, when the wind is light
+    const w = x => x.up ? L2(`rising toward the ${card(x.b)}`, `monte vers le ${card(x.b)}`) : L2(`falling toward the ${card(x.b)}`, `descend vers le ${card(x.b)}`), same = q.air.every(x => w(x) === w(q.air[0]));
+    a.push(['🌡️', same ? L2(`On light-wind days the thermal here is ${w(q.air[0])} the whole time you hunt.`, `Par vent faible, la thermique ici ${w(q.air[0])} pendant toute la chasse.`) : L2(`On light-wind days the thermal here is ${q.air.map(x => `${w(x)} at ${fTime(x.t)}`).join(', ')}.`, `Par vent faible, la thermique ici ${q.air.map(x => `${w(x)} à ${fTime(x.t)}`).join(', ')}.`)]);
+  } else a.push(['🌡️', L2('The ground is nearly flat, so thermals are weak and the wind decides.', 'Le terrain est presque plat : les thermiques sont faibles et le vent décide.')]);
+  if (q.tree != null) a.push(['🌲', r.o.kind === 'tree' ? L2(`Tallest trees within about ${fAcc(15)}: ${fAlt(q.tree)}.`, `Arbres les plus hauts à environ ${fAcc(15)} : ${fAlt(q.tree)}.`) : L2(`Trees around it reach ${fAlt(q.tree)}.`, `Les arbres autour atteignent ${fAlt(q.tree)}.`)]);
+  if (q.db != null && q.db < 500) a.push(['🏠', L2(`A building shows on the map about ${fDist(q.db)} away. Check your province's distance rules.`, `Un bâtiment figure sur la carte à environ ${fDist(q.db)}. Vérifiez les distances exigées dans votre province.`)]);
+  return a;
+}
+function fdWhy(q) {
+  const r = fdRes, cmp = [...(r.pin && dist(r.p, q.p) > 25 ? [[L2('Your pin', 'Votre point'), r.pin]] : []), ...r.near.map(s => [s.w.name, s])];
+  showModal(`<h2>${L2('Why this spot', 'Pourquoi cet endroit')}</h2><p class="mono sm">${esc(fmtC(q.p[1], q.p[0]))}</p>
+    <div class="why">${fdWhyList(q).map(([i, t]) => `<div><span>${i}</span><p>${esc(t)}</p></div>`).join('')}</div>
+    ${cmp.length ? `<h3>${L2('Compared with', 'Comparé à')}</h3><div class="list">${[[L2('This spot', 'Cet endroit'), q], ...cmp].map(([nm, s]) => `<div class="kv"><span>${esc(nm)}</span><b>${s.pct}%</b></div><div class="w8 sm8">${DIR8.map((d, i) => `<span class="wc ${s.r[i]}">${d}</span>`).join('')}</div>`).join('')}</div><p class="sm mute">${L2('The percent is how much of the ground in the area each spot beats. Green winds are good there, yellow is borderline, red is wrong.', "Le pourcentage indique la part du terrain que chaque endroit surpasse. Vert : bon vent; jaune : limite; rouge : mauvais vent.")}</p>` : ''}
+    <div class="row"><button class="btn pri grow" id="fwSv">${L2('Save as a stand', 'Enregistrer comme mirador')}</button><button class="btn grow" id="fwGo">${L2('Go here', 'Y aller')}</button></div>
+    <div class="row"><button class="btn grow" id="fwLd">${L2('Whose land is this?', 'À qui est ce terrain?')}</button><button class="btn grow" id="fwCp">${L2('Copy coordinates', 'Copier les coordonnées')}</button></div><div id="fwOut"></div>
+    <p class="sm mute">${r.g.src === 'laser' ? L2('Worked out from laser-scanned ground and tree heights (Natural Resources Canada). ', "Calculé à partir du terrain et de la hauteur des arbres mesurés au laser (Ressources naturelles Canada). ") : L2("Worked out from the basic terrain map: tree heights aren't available here, so check there's a good tree. ", "Calculé à partir du relief de base : la hauteur des arbres n'est pas disponible ici, alors vérifiez qu'il y a un bon arbre. ")}${r.shortTree ? L2('Tall trees are scarce here, so try it with a ground blind too. ', 'Les grands arbres sont rares ici : essayez aussi avec une cache au sol. ') : ''}${r.g.map ? '' : L2("The map of water, roads and buildings didn't load, so check those yourself. ", "La carte de l'eau, des chemins et des bâtiments n'a pas chargé : vérifiez-les vous-même. ")}${L2("It's an estimate from maps, not a sighting: walk it, look for sign, and make sure you have permission and are allowed to hunt there. Baiting rules differ by province.", "C'est une estimation tirée de cartes, pas une observation : marchez-y, cherchez des signes, et assurez-vous d'avoir la permission et le droit d'y chasser. Les règles sur les appâts varient selon la province.")}</p>
+    <div class="row"><button class="btn grow" id="fwX">${L2('Close', 'Fermer')}</button></div>`, () => {
+    $('fwSv').onclick = () => fdSave(q); $('fwGo').onclick = () => navTo({ name: L2('Stand spot', 'Emplacement'), lon: q.p[0], lat: q.p[1] }); $('fwLd').onclick = () => landCheck(q.p, $('fwOut')); $('fwCp').onclick = () => copy(fmtC(q.p[1], q.p[0])); $('fwX').onclick = closeModal;
+  });
+}
+function fdSave(q) {
+  const ty = fdRes.o.kind === 'tree' ? 'stand' : 'blind', w = { id: uid(), name: defName(ty), type: ty, lon: q.p[0], lat: q.p[1], alt: Math.round(q.alt * 10) / 10, t: Date.now(), notes: `${L2('Stand finder', 'Trouver un mirador')}: ${L2(...LANDS[q.land])}, ${fdFrom(q)}` };
+  if (fdGood(q).some(Boolean)) { w.winds = fdGood(q); if (fdRes.o.deer.some(Boolean)) w.deer = fdRes.o.deer.slice(); }
+  editWp(w, true);
+}
 
 /* ---------- map events ---------- */
 map.on('load', () => {
@@ -4236,6 +4794,7 @@ $('tiltBtn').onclick = () => set3D(!S.t3d);
 $('markBtn').onclick = markMe;
 $('nightBtn').onclick = () => { S.night = !S.night; saveS(); applyNight(); toast(S.night ? 'Red night mode on' : 'Red night mode off'); if (panel === 'more') rerender(); };
 $('sosBtn').onclick = sosOpen;
+$('srchBtn').onclick = gotoOpen;
 $('lkSos').onclick = sosOpen;
 $('offNext').onclick = () => { const bb = frameBB(), c = offCount(bb, offSpecs(16, [])); if (c.n > OFF_MAX) { toast('That area is too big. Zoom in a bit.'); return; } offFrameEnd(); offSetup(bb); };
 $('offCan').onclick = offFrameEnd;
@@ -4271,10 +4830,10 @@ setInterval(() => { if (!document.hidden) { fetchStWx(); syncMarkers(); jFill();
 addEventListener('online', () => { jFill(); fetchStWx(); });
 setFollow(0); gpsChip(); recChip(); refreshHud(); applyNight(); btBar();
 const g0 = gate();
-// every start-up during the free trial: say what it is, what it costs after, and who to contact
+// every start-up during the first 7 days: say that a code is needed after, and who to contact
 if (!g0.unlocked && !g0.over) {
   set('tpLeft', g0.left >= 6.99 ? 'Starts today' : `${leftText(g0.left)} left`);
-  $('tpOk').textContent = g0.left >= 6.99 ? 'Start my free trial' : 'Got it';
+  $('tpOk').textContent = g0.left >= 6.99 ? "Let's go" : 'Got it';
   $('trialPop').hidden = false;
 }
 $('tpOk').onclick = () => { $('trialPop').hidden = true; };
@@ -4302,7 +4861,7 @@ window.SUHA = { tr, sosBody, wpShareText, get FR() { return FR; }, applyLayers, 
   parseShared, wpLink, wpShareText, earthUrl, offerShared, logJ, openJ, jBuckets, patternsHtml, jFill, get jr() { return jr; }, set jr(v) { jr = v; saveJ(); }, wxSnap,
   btStart, btDrop, btFound, btBar, get bt() { return bt; }, get bts() { return bts; }, get btStep() { return btStep; },
   sosOpen, sosBody, smsHref, applyNight, applyContours, get wpts() { return wpts; }, saveW, editWinds, openWp, syncMarkers,
-  get areas() { return areas; }, get drw() { return drw; }, drwStart, drwMode, drwSave, drwEnd, openArea, drawAreas, arStat, crSync, crOn, crKey, CRP, crPaint, simplify, backupAll, restoreBackup };
+  get areas() { return areas; }, get drw() { return drw; }, drwStart, drwMode, drwSave, drwEnd, openArea, drawAreas, arStat, crSync, crOn, crKey, CRP, crPaint, simplify, backupAll, restoreBackup, parseC, fdRun, fdOpen, fdShow, fdClose, fdGrid, pastWinds, gotoOpen, lzw, LCC, get fdRes() { return fdRes; }, set fdRes(v) { fdRes = v; }, FD0, maybeWx, trialState };
 })();
 </script>
 </body>
