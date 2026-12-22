@@ -2,7 +2,7 @@
 // The app itself is cached on install. Map tiles, terrain and land-layer images are kept
 // as you view them, so areas you've looked at while you had signal still show without it.
 // Areas saved under Layers › Offline maps have their own store, which is never trimmed.
-const SHELL = 'suha-shell-v19';
+const SHELL = 'suha-shell-v20';
 const TILES = 'suha-tiles-v1';
 const DATA = 'suha-data-v1';
 const OFFL = 'suha-offline-v1';
@@ -16,7 +16,7 @@ const SHELL_URLS = ['./', './index.html', './manifest.webmanifest', './icon-180.
 const TILE_HOSTS = ['server.arcgisonline.com', 'wayback.maptiles.arcgis.com', 's3.amazonaws.com', 'nsgiwa.novascotia.ca', 'nsgiwa2.novascotia.ca', 'novarocmaps.novascotia.ca',
   // land layers across Canada
   'geonb.snb.ca', 'servicescarto.mern.gouv.qc.ca', 'ws.lioservices.lrc.gov.on.ca', 'gis.saskatchewan.ca', 'geospatial.alberta.ca', 'geoweb-ags.bc-er.ca',
-  'gov.nl.ca', 'gis.princeedwardisland.ca', 'maps-cartes.ec.gc.ca', 'proxyinternet.nrcan-rncan.gc.ca'];
+  'gov.nl.ca', 'gis.princeedwardisland.ca', 'maps-cartes.ec.gc.ca', 'proxyinternet.nrcan-rncan.gc.ca', 'datacube.services.geo.ca'];
 const DATA_HOSTS = ['api.open-meteo.com', 's3-us-west-2.amazonaws.com'];
 const MAX_TILES = 12000;
 

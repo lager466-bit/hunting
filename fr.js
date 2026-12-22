@@ -388,6 +388,8 @@ const t = {
   'Moved to the crosshair': 'Déplacé au réticule',
   'Mark my spot': 'Marquer ma position',
   'Mark crosshair': 'Marquer le réticule',
+  'Laser ground': 'Sol au laser', ': the woods with the trees taken off': ' : la forêt sans les arbres', 'Laser ground strength': 'Intensité du sol au laser', 'Laser ground (trees taken off)': 'Sol au laser (sans les arbres)', 'Zoom in closer to see the ground': 'Rapprochez-vous pour voir le sol',
+  'Shows ravines, benches, old roads and trails under the trees. It covers much of southern Canada; where there\'s no scan, you just see the map. It can take a few seconds to load.': 'Montre les ravins, les replats, les vieux chemins et les sentiers sous les arbres. Couvre une grande partie du sud du Canada; là où il n\'y a pas de relevé, vous voyez simplement la carte. Le chargement peut prendre quelques secondes.',
   '🎯 Find a stand spot': '🎯 Trouver un mirador', '🔎 Go to coordinates': '🔎 Aller à des coordonnées', '🎯 Find the best stand near here': '🎯 Trouver le meilleur mirador près d\'ici',
   'Go to coordinates, or find a stand spot': 'Aller à des coordonnées ou trouver un mirador',
   '(or tap': '(ou touchez', 'there), then tap one and set the winds it hunts well in. The app then rates every stand for the next few hunts and picks the best one.': 'à cet endroit), puis touchez-en un et réglez les vents qui lui conviennent. L\'application note ensuite chaque mirador pour les prochaines chasses et choisit le meilleur.',
